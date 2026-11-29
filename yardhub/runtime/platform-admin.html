@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<script src="yardhub-storage-scope.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>YARDHUB · Platform DEV ROOT</title>
+<link rel="stylesheet" href="yardhub-connect.css">
+<link rel="stylesheet" href="yardhub-platform.css">
+</head>
+<body class="yardhub-github-locked">
+<div id="yardhub-github-connect-overlay" role="main" aria-labelledby="platformTitle">
+  <div class="yardhub-github-connect-card yardhub-platform-card">
+    <header class="yardhub-github-connect-brand" aria-label="YARD HUB — Yard Operations Core"><div class="yardhub-github-connect-wordmark"><span>YARD</span><strong>HUB</strong><sup>®</sup></div><p>YARD OPERATIONS CORE</p></header>
+    <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
+    <div class="yardhub-github-connect-kicker" id="platformKicker">PLATFORM · DEV ROOT</div>
+    <h1 id="platformTitle">Loading…</h1>
+
+    <!-- Platform mode off -->
+    <section id="viewDisabled" hidden>
+      <p>Multi-company mode is <strong>not enabled</strong> on this site. YARDHUB is running as a single-company app.</p>
+      <p class="yardhub-platform-devlink"><a href="index.html">&larr; BACK TO YARDHUB</a></p>
+    </section>
+
+    <!-- One-time DEV ROOT setup -->
+    <section id="viewSetup" hidden>
+      <p>Set up the single <strong>DEV ROOT</strong> account. DEV ROOT creates and manages companies. It has no PIN board and cannot open any company&rsquo;s YARDHUB data.</p>
+      <p class="yardhub-github-connect-note">Setup needs a fine-grained GitHub token that can <strong>write the platform registry repository</strong> <code id="setupRegistryName"></code>. A visitor to this public site does not have one, so nobody else can claim DEV ROOT. After setup the token is stored only encrypted with your DEV password.</p>
+      <form id="setupForm" class="yardhub-platform-form" autocomplete="off">
+        <label>DEV username<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
+        <label>PIN (optional)<input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4–8 digits"></label>
+        <label>DEV password<small>At least 12 characters</small><input name="password" type="password" autocomplete="new-password" required minlength="12"></label>
+        <label>Confirm DEV password<small>&nbsp;</small><input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="12"></label>
+        <label class="wide">DEV registry token<small>Fine-grained · Only select repositories: the platform registry repository · Contents: Read and write. Not a classic token.</small><input name="registryToken" type="password" autocomplete="off" required></label>
+        <label class="wide">Repository-creation token (optional)<small>Fine-grained · All repositories · Repository creation: Read and write only · no Contents permission. Lets DEV create each company&rsquo;s private repository. Leave blank to create those repositories on GitHub yourself.</small><input name="creatorToken" type="password" autocomplete="off"></label>
+        <button class="yardhub-platform-button wide" type="submit">SET UP DEV ROOT</button>
+      </form>
+      <p class="yardhub-platform-message" id="setupMessage" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- DEV ROOT login -->
+    <section id="viewLogin" hidden>
+      <p>Sign in as <strong>DEV ROOT</strong> to create and manage companies.</p>
+      <form id="loginForm" class="yardhub-platform-form" autocomplete="on">
+        <label>DEV username<input name="username" autocomplete="username" required></label>
+        <label>PIN (if set)<input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+        <label class="wide">DEV password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="yardhub-platform-button wide" type="submit">SIGN IN AS DEV ROOT</button>
+      </form>
+      <p class="yardhub-platform-message" id="loginMessage" role="status" aria-live="polite"></p>
+      <p class="yardhub-platform-devlink"><a href="index.html">&larr; COMPANY LOGIN</a></p>
+    </section>
+
+    <!-- DEV ROOT home: manage companies (no PIN board, no company modules) -->
+    <section id="viewHome" hidden>
+      <div class="yardhub-platform-topbar">
+        <div class="yardhub-platform-who">SIGNED IN · <strong id="homeUser"></strong> · REGISTRY <span class="yardhub-platform-repo" id="homeRegistry"></span></div>
+        <button class="yardhub-platform-button secondary small" type="button" id="logoutBtn">LOG OUT</button>
+      </div>
+
+      <div class="yardhub-platform-section" id="createSection">
+        <h2>Create company</h2>
+        <form id="createForm" class="yardhub-platform-form" autocomplete="off">
+          <label>Company name<input name="name" required maxlength="80" placeholder="e.g. Acme Recycling"></label>
+          <label>Company username<input name="username" required minlength="3" maxlength="32" placeholder="used on the company login"></label>
+          <label>Company password<small>At least 12 characters</small><input name="password" type="password" autocomplete="new-password" required minlength="12"></label>
+          <label>Confirm company password<small>&nbsp;</small><input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="12"></label>
+          <p class="wide yardhub-platform-empty" style="margin:0">Private data repository: <span class="yardhub-platform-repo" id="createRepoName">—</span></p>
+          <button class="yardhub-platform-button wide" type="button" id="createRepoBtn">1 · CREATE PRIVATE REPOSITORY</button>
+          <ol class="wide yardhub-platform-steps" id="tokenSteps">
+            <li>On GitHub: <strong>Settings → Developer settings → Fine-grained tokens → Generate new token</strong>.</li>
+            <li>Repository access: <strong>Only select repositories</strong> → this company&rsquo;s repository only.</li>
+            <li>Permissions: <strong>Contents: Read and write</strong> (Metadata: Read is added automatically). Nothing else.</li>
+            <li>Paste it below. YARDHUB checks it opens only this repository, then stores it encrypted with the company password. It is never shown again.</li>
+          </ol>
+          <label class="wide">Company repository token<input name="companyToken" type="password" autocomplete="off"></label>
+          <button class="yardhub-platform-button wide" type="submit" id="registerBtn">2 · VERIFY TOKEN AND SAVE COMPANY</button>
+        </form>
+        <p class="yardhub-platform-message" id="createMessage" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="yardhub-platform-section">
+        <h2>Companies</h2>
+        <table class="yardhub-platform-table" id="companyTable">
+          <thead><tr><th>Company</th><th>Login</th><th>Repository</th><th>Status</th><th></th></tr></thead>
+          <tbody id="companyRows"></tbody>
+        </table>
+        <p class="yardhub-platform-empty" id="companyEmpty" hidden>No companies yet.</p>
+        <form id="resetForm" class="yardhub-platform-form yardhub-platform-reset" autocomplete="off" hidden>
+          <p class="wide" style="margin:0">Reset password for <strong id="resetName"></strong>. The company token is encrypted with the company password, so paste that company&rsquo;s repository token again (DEV cannot decrypt it).</p>
+          <label>New company password<input name="newPassword" type="password" autocomplete="new-password" required minlength="12"></label>
+          <label>Confirm new password<input name="newPasswordConfirm" type="password" autocomplete="new-password" required minlength="12"></label>
+          <label class="wide">Company repository token<input name="companyToken" type="password" autocomplete="off" required></label>
+          <button class="yardhub-platform-button" type="submit">SAVE NEW PASSWORD</button>
+          <button class="yardhub-platform-button secondary" type="button" id="resetCancel">CANCEL</button>
+        </form>
+        <p class="yardhub-platform-message" id="listMessage" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </div>
+</div>
+<script type="module" src="platform-admin.js"></script>
+</body>
+</html>

@@ -30,3 +30,12 @@ jobs:
           name: yardhub-browser-e2e
           path: artifacts/
           if-no-files-found: ignore
+      - name: Multi-company browser test (platform mode, in-memory fake GitHub, no real data)
+        run: npm run test:platform-browser
+      - name: Upload multi-company screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yardhub-multi-company-screens
+          path: ci-screens/multi-company/
+          if-no-files-found: ignore

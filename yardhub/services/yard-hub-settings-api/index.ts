@@ -28,7 +28,9 @@ const safeUser = (user: any) => ({
 });
 
 function isRootDev(user: any, legacyTier: string) {
-  return String(user?.username || "").trim().toUpperCase() === "DEV" && legacyTier === "OWNER";
+  // Only the immutable root can hold the OWNER tier ("DEV" in single-company installs,
+  // the company's first OWNER in multi-company mode).
+  return legacyTier === "OWNER";
 }
 function isHubSettingsAdmin(user: any, hubTier: string, legacyTier: string) {
   return isRootDev(user, legacyTier) || hubTier === "DEVACC" || hubTier === "ADMIN";
@@ -189,7 +191,7 @@ Deno.serve(async (req: Request) => {
     const profiles = Object.values(bank.staff?.profiles || {}) as any[];
     const eligibleUsers = (Array.isArray(bank.users) ? bank.users : []).filter((account: any) => {
       if (activeRootUserIds.has(String(account.userId || "").toLowerCase())) return false;
-      if (String(account.username || "").trim().toUpperCase() === "DEV" || account.enabled !== true ||
+      if (String(account.username || "").trim().toUpperCase() === "DEV" || account.tier === "OWNER" || account.enabled !== true ||
           account.status !== "ACTIVE" || account.provisioning || account.tier != null ||
           !account.userId || !account.staffId) return false;
       return profiles.some((profile: any) => profile &&
@@ -228,7 +230,7 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f-]{36}$/i.test(targetUserId) || !/^[0-9a-f-]{36}$/i.test(targetStaffId)) return json({ error: "Immutable USER and STAFF IDs are required." }, 400);
     const target = (Array.isArray(bank.users) ? bank.users : []).find((account: any) =>
       String(account.userId || "").toLowerCase() === targetUserId.toLowerCase());
-    if (!target || String(target.username || "").trim().toUpperCase() === "DEV" ||
+    if (!target || String(target.username || "").trim().toUpperCase() === "DEV" || target.tier === "OWNER" ||
         target.enabled !== true || target.status !== "ACTIVE" || target.provisioning || target.tier != null ||
         String(target.staffId || "").toLowerCase() !== targetStaffId.toLowerCase()) {
       return json({ error: "Target must be an active canonical USER/STAFF pair and cannot be immutable DEV." }, 409);
@@ -461,7 +463,7 @@ Deno.serve(async (req: Request) => {
     if (!target) return json({ error: "Central user account not found." }, 404);
     if (target.provisioning || target.yardRoleId) return json({ error: "Canonical YARD ROLE identities cannot be assigned legacy YARD HUB tiers." }, 409);
     const targetLegacyTier = String(target.tier || "USER").toUpperCase();
-    if (String(target.username).trim().toUpperCase() === "DEV" && targetLegacyTier === "OWNER" && nextTier !== "OWNER") {
+    if (targetLegacyTier === "OWNER" && nextTier !== "OWNER") {
       return json({ error: "The DEV root account must remain assigned to the OWNER YARD HUB tier." }, 403);
     }
     const root = isRootAdmin(user, hubTier, legacyTier);
@@ -472,7 +474,7 @@ Deno.serve(async (req: Request) => {
     if (!root && !editableByAdmin.includes(nextTier as any) && nextTier !== previousTier) {
       return json({ error: "ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR YARD HUB tiers." }, 403);
     }
-    if (nextTier === "OWNER" && !(String(target.username).trim().toUpperCase() === "DEV" && targetLegacyTier === "OWNER")) {
+    if (nextTier === "OWNER" && targetLegacyTier !== "OWNER") {
       return json({ error: "DEV is the only OWNER YARD HUB account." }, 403);
     }
     if (nextTier === "DEVACC" && previousTier !== "DEVACC" && !isRootDev(user, legacyTier)) {
@@ -510,7 +512,7 @@ Deno.serve(async (req: Request) => {
     if (!root && !editableByAdmin.includes(assignedHubTier(configRow.payload, target.username) as any)) {
       return json({ error: "ADMIN cannot remove protected YARD HUB tier assignments." }, 403);
     }
-    if (String(target.username).trim().toUpperCase() === "DEV") return json({ error: "The DEV OWNER assignment cannot be removed." }, 403);
+    if (String(target.username).trim().toUpperCase() === "DEV" || String(target.tier || "").toUpperCase() === "OWNER") return json({ error: "The DEV OWNER assignment cannot be removed." }, 403);
     if (!root && String(target.username).toLowerCase() === String(user.username).toLowerCase()) {
       return json({ error: "Administrators cannot remove their own YARD HUB tier assignment." }, 403);
     }

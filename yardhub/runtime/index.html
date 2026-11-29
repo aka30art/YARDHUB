@@ -693,9 +693,9 @@ body.section-page-open .shell{grid-template-columns:minmax(0,1fr)!important}
 body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;gap:9px}
 @media(max-width:600px){body.section-page-open main{padding-top:12px}body.section-page-open #returnMainMenu{width:100%;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){body.section-page-open *{scroll-behavior:auto!important;transition:none!important}}
-</style><link rel="stylesheet" href="yardhub-connect.css">
+</style><link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="yardhub-platform.css">
 </head>
-<body><div id="authGate"><div class="authbox authbox-central"><div class="auth-brand" aria-label="YARD HUB — Yard Operations Core"><div class="auth-brand-wordmark"><span>YARD</span><strong>HUB<sup>®</sup></strong></div><p>YARD OPERATIONS CORE</p></div><div class="auth-divider" aria-hidden="true"><span></span><i></i><span></span></div><h2>DOWNTIME · CENTRAL LOGIN</h2><p class="muted">Select your USER and enter your PIN.</p><label for="centralUsername">USERNAME</label><select id="centralUsername" class="input" aria-label="Select central USER"><option value="">SELECT USER</option></select><label for="teamPin" class="auth-field-label">4–8 DIGIT PIN</label><input id="teamPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4–8 digit PIN" aria-label="Central account PIN"><div class="pinpad" data-pinpad="teamPin"><div class="pinpad-grid"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">CLEAR</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button></div></div><button id="unlockBtn" class="primary">SIGN IN</button><button type="button" id="refreshAppBtn" class="quiet" style="width:100%;margin-top:8px">RESET LOGIN FORM</button><details id="firstDevBootstrapPanel" hidden style="margin-top:12px;padding:12px;border:1px solid #856d19;border-radius:10px;background:#241f10"><summary style="cursor:pointer;font-weight:900;color:#ffd21b">INITIALISE FIRST ROOT ACCOUNT · DEV</summary><p class="muted">First installation only. Create the immutable DEV owner account using the one-time setup code, then sign in with the PIN you choose.</p><label for="devBootstrapPin">SET DEV PIN · 4–8 DIGITS</label><input id="devBootstrapPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><label for="devBootstrapPinConfirm">CONFIRM DEV PIN</label><input id="devBootstrapPinConfirm" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><button type="button" id="initialiseDevBtn" class="primary">INITIALISE DEV OWNER</button></details><div id="authMsg" role="status" aria-live="polite"></div></div></div>
+<body><div id="authGate"><div class="authbox authbox-central"><div class="auth-brand" aria-label="YARD HUB — Yard Operations Core"><div class="auth-brand-wordmark"><span>YARD</span><strong>HUB<sup>®</sup></strong></div><p>YARD OPERATIONS CORE</p></div><div class="auth-divider" aria-hidden="true"><span></span><i></i><span></span></div><h2>DOWNTIME · CENTRAL LOGIN</h2><p class="muted">Select your USER and enter your PIN.</p><label for="centralUsername">USERNAME</label><select id="centralUsername" class="input" aria-label="Select central USER"><option value="">SELECT USER</option></select><label for="teamPin" class="auth-field-label">4–8 DIGIT PIN</label><input id="teamPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4–8 digit PIN" aria-label="Central account PIN"><div class="pinpad" data-pinpad="teamPin"><div class="pinpad-grid"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">CLEAR</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button></div></div><button id="unlockBtn" class="primary">SIGN IN</button><button type="button" id="refreshAppBtn" class="quiet" style="width:100%;margin-top:8px">RESET LOGIN FORM</button><details id="firstDevBootstrapPanel" hidden style="margin-top:12px;padding:12px;border:1px solid #856d19;border-radius:10px;background:#241f10"><summary id="firstOwnerSummary" style="cursor:pointer;font-weight:900;color:#ffd21b">INITIALISE FIRST ROOT ACCOUNT · DEV</summary><p class="muted" id="firstOwnerIntro">First installation only. Create the immutable DEV owner account using the one-time setup code, then sign in with the PIN you choose.</p><label for="firstOwnerUsername" id="firstOwnerUsernameLabel" hidden>FIRST OWNER USERNAME</label><input id="firstOwnerUsername" hidden maxlength="32" autocomplete="off" placeholder="e.g. your name"><label for="devBootstrapPin">SET DEV PIN · 4–8 DIGITS</label><input id="devBootstrapPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><label for="devBootstrapPinConfirm">CONFIRM DEV PIN</label><input id="devBootstrapPinConfirm" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><button type="button" id="initialiseDevBtn" class="primary">INITIALISE DEV OWNER</button></details><div id="authMsg" role="status" aria-live="polite"></div></div></div>
 <div id="operatorGate" style="display:none"></div>
 <div id="spectatorView" style="display:none"></div>
 
@@ -2169,7 +2169,9 @@ async function loadCentralUsers(){
    const firstRunPanel=$('firstDevBootstrapPanel');
    const bootstrapAvailable=Boolean(globalThis.__YARDHUB_BOOTSTRAP_CODE__);
    if(firstRunPanel)firstRunPanel.hidden=centralUsers.length>0||!bootstrapAvailable;
-   if(status)status.textContent=centralUsers.length?'Select your USER and enter your PIN.':bootstrapAvailable?'No active USER accounts are available. Initialise the first DEV owner below.':'No active USER accounts are available. Reconnect as the installation owner to issue a new one-time DEV setup code.';
+   const companyFirstOwner=globalThis.__YARDHUB_FIRST_OWNER_MODE__==='company';
+   if(companyFirstOwner)configureCompanyFirstOwnerPanel();
+   if(status)status.textContent=centralUsers.length?'Select your USER and enter your PIN.':bootstrapAvailable?(companyFirstOwner?'This company has no USER accounts yet. Create the first OWNER below.':'No active USER accounts are available. Initialise the first DEV owner below.'):'No active USER accounts are available. Reconnect as the installation owner to issue a new one-time DEV setup code.';
    return centralUsers;
   }catch(error){
    if(username)username.disabled=true;
@@ -2178,21 +2180,34 @@ async function loadCentralUsers(){
    throw error;
   }finally{if(pin)pin.value=''}
 }
+// Multi-company mode: the company names its own first OWNER (no automatic DEV account).
+function configureCompanyFirstOwnerPanel(){
+ const set=(id,text)=>{const node=$(id);if(node)node.textContent=text};
+ set('firstOwnerSummary','CREATE FIRST OWNER · THIS COMPANY');
+ set('firstOwnerIntro','This company has no users yet. Choose the first OWNER username and PIN. This account manages the company\'s users, staff and settings.');
+ const label=$('firstOwnerUsernameLabel'),input=$('firstOwnerUsername');if(label)label.hidden=false;if(input)input.hidden=false;
+ const pinLabel=document.querySelector('label[for="devBootstrapPin"]'),confirmLabel=document.querySelector('label[for="devBootstrapPinConfirm"]');
+ if(pinLabel)pinLabel.textContent='SET OWNER PIN · 4–8 DIGITS';if(confirmLabel)confirmLabel.textContent='CONFIRM OWNER PIN';
+ set('initialiseDevBtn','CREATE FIRST OWNER');
+}
 async function initialiseDevOwner(){
+ const companyFirstOwner=globalThis.__YARDHUB_FIRST_OWNER_MODE__==='company';
+ const ownerName=companyFirstOwner?String($('firstOwnerUsername')?.value||'').trim():'DEV';
  const pin=$('devBootstrapPin')?.value||'',confirmation=$('devBootstrapPinConfirm')?.value||'',button=$('initialiseDevBtn'),status=$('authMsg');
- if(!/^[0-9]{4,8}$/.test(pin)){if(status)status.textContent='DEV PIN must contain 4–8 digits.';return}
- if(pin!==confirmation){if(status)status.textContent='DEV PIN confirmation does not match.';return}
+ if(companyFirstOwner&&!/^[A-Za-z0-9_.-]{2,32}$/.test(ownerName)){if(status)status.textContent='OWNER username must be 2–32 letters, numbers, dots, underscores or hyphens.';return}
+ if(!/^[0-9]{4,8}$/.test(pin)){if(status)status.textContent=(companyFirstOwner?'OWNER':'DEV')+' PIN must contain 4–8 digits.';return}
+ if(pin!==confirmation){if(status)status.textContent=(companyFirstOwner?'OWNER':'DEV')+' PIN confirmation does not match.';return}
  if(button)button.disabled=true;
- if(status)status.textContent='Initialising the first immutable DEV owner account…';
+ if(status)status.textContent=companyFirstOwner?'Creating the first OWNER account…':'Initialising the first immutable DEV owner account…';
  try{
   const bootstrapCode=globalThis.__YARDHUB_BOOTSTRAP_CODE__;
   if(!bootstrapCode)throw new Error('The one-time DEV setup code is unavailable or expired. Reconnect to the private data repository to generate a fresh code.');
-  await window.DowntimeCentral.bootstrap({bootstrapCode,username:'DEV',pin});
-  $('devBootstrapPin').value='';$('devBootstrapPinConfirm').value='';
+  await window.DowntimeCentral.bootstrap({bootstrapCode,username:ownerName,pin});
+  $('devBootstrapPin').value='';$('devBootstrapPinConfirm').value='';if($('firstOwnerUsername'))$('firstOwnerUsername').value='';
   const panel=$('firstDevBootstrapPanel');if(panel)panel.hidden=true;
   await loadCentralUsers();
-  const username=$('centralUsername');if(username)username.value='DEV';
-  if(status)status.textContent='DEV owner created. Enter the PIN you just set to sign in.';
+  const username=$('centralUsername');if(username)username.value=ownerName;
+  if(status)status.textContent=companyFirstOwner?'First OWNER '+ownerName+' created. Enter the PIN you just set to sign in.':'DEV owner created. Enter the PIN you just set to sign in.';
  }catch(error){if(status)status.textContent=error?.message||'DEV owner initialisation failed.';if(button)button.disabled=false}
 }
 $('initialiseDevBtn')?.addEventListener('click',initialiseDevOwner);

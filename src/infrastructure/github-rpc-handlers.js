@@ -562,13 +562,13 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const actorUsername = cleanText(args.p_actor_username, 80).toUpperCase();
     const actorDisplayName = cleanText(args.p_actor_display_name, 120);
     const sessionHash = cleanText(args.p_actor_session_hash, 200);
-    if (!actorUserId || actorUsername !== "DEV" || !actorDisplayName || !sessionHash) {
+    if (!actorUserId || !actorUsername || !actorDisplayName || !sessionHash) {
       throw new Error("Identity reset requires the authenticated DEV actor and active session");
     }
     const bootstrap = rows(tables, "downtime_roots_bootstrap").find(x => x.singleton === true);
     if (!bootstrap || bootstrap.user_id !== actorUserId) throw new Error("Identity reset actor is not the immutable current DEV bootstrap");
     const sessions = rows(tables, "downtime_central_sessions");
-    if (!sessions.some(x => x.token_hash === sessionHash && String(x.username).trim().toUpperCase() === "DEV" && Date.parse(x.expires_at) > now().getTime())) {
+    if (!sessions.some(x => x.token_hash === sessionHash && String(x.username).trim().toUpperCase() === actorUsername && Date.parse(x.expires_at) > now().getTime())) {
       throw new Error("The authenticated DEV session is no longer active");
     }
     if (rows(tables, "downtime_identity_reset_runs").some(x => x.singleton === true)) {
@@ -578,7 +578,9 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     if (!bank || !bank.payload || typeof bank.payload !== "object") throw new Error("Central USER directory is unavailable");
     if (Number(bank.version) !== Number(args.p_expected_version)) throw Object.assign(new Error("IDENTITY_RESET_VERSION_CONFLICT"), { status: 409 });
     const users = Array.isArray(bank.payload.users) ? bank.payload.users : [];
-    const devUser = users.find(account => String(account.userId).toLowerCase() === actorUserId.toLowerCase() && String(account.username).trim().toUpperCase() === "DEV" && account.enabled !== false);
+    // The immutable root is bound by bootstrap USER ID; its name is "DEV" in single-company
+    // installs or the company's chosen first OWNER name in multi-company mode.
+    const devUser = users.find(account => String(account.userId).toLowerCase() === actorUserId.toLowerCase() && String(account.username).trim().toUpperCase() === actorUsername && (actorUsername === "DEV" || account.tier === "OWNER") && account.enabled !== false);
     if (!devUser) throw new Error("The existing DEV USER record is missing or disabled");
 
     const previousUserCount = users.length;
@@ -637,7 +639,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     bank.payload = nextPayload;
     bank.version = Number(bank.version) + 1;
     bank.updated_at = now().toISOString();
-    tables.downtime_central_sessions = sessions.filter(x => x.token_hash === sessionHash && String(x.username).trim().toUpperCase() === "DEV");
+    tables.downtime_central_sessions = sessions.filter(x => x.token_hash === sessionHash && String(x.username).trim().toUpperCase() === actorUsername);
     rows(tables, "downtime_identity_reset_runs").push({
       singleton: true, old_dev_user_id: actorUserId, new_dev_user_id: actorUserId,
       performed_at: now().toISOString()
