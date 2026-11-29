@@ -82,14 +82,14 @@
         body:JSON.stringify({action:'yard-hub-menu'})
       });
       let result={};try{result=await response.json()}catch{}
-      if(!response.ok)throw new Error(result.error||'YARD HUB menu configuration is unavailable.');
+      if(!response.ok)throw new Error(result.error||'WS PILOT menu configuration is unavailable.');
       const departments=result.yardHubMenu?.departments;
-      if(!Array.isArray(departments)||!departments.length)throw new Error('Published YARD HUB menu is empty or invalid.');
+      if(!Array.isArray(departments)||!departments.length)throw new Error('Published WS PILOT menu is empty or invalid.');
       menu={departments:departments.slice().sort((a,b)=>Number(a.order)-Number(b.order)),version:Number(result.publishedVersion)||0};
       renderMenu();
       return menu;
     })().catch(error=>{
-      console.warn('YARD HUB menu configuration could not be loaded; using the built-in launcher.',error);
+      console.warn('WS PILOT menu configuration could not be loaded; using the built-in launcher.',error);
       return null;
     }).finally(()=>{loading=null});
     return loading;
@@ -158,9 +158,9 @@
     workspace=document.createElement('section');workspace.className='yard-structure-screen';workspace.hidden=true;
     workspace.setAttribute('aria-label','Department workspace');workspace.setAttribute('role','main');workspace.tabIndex=-1;
     const header=document.createElement('header');header.className='yard-structure-header';
-    const back=document.createElement('button');back.type='button';back.className='yard-hub-back yard-structure-back';back.textContent='‹ BACK TO YARD HUB';
+    const back=document.createElement('button');back.type='button';back.className='yard-hub-back yard-structure-back';back.textContent='‹ BACK TO WS PILOT';
     back.addEventListener('click',returnHome);
-    const eyebrow=document.createElement('div');eyebrow.className='yard-hub-settings-eyebrow';eyebrow.textContent='YARD OPERATIONS CORE · DEPARTMENT WORKSPACE';
+    const eyebrow=document.createElement('div');eyebrow.className='yard-hub-settings-eyebrow';eyebrow.textContent='WORKSITE PILOT · DEPARTMENT WORKSPACE';
     const title=document.createElement('h1');title.className='yard-structure-title';
     const description=document.createElement('p');description.className='yard-structure-description';
     header.append(back,eyebrow,title,description);
@@ -213,7 +213,7 @@
       const openStaff=window.openYardHubStaffManagement;
       if(typeof openStaff!=='function'){
         const status=document.getElementById('yardFloorStatus');
-        if(status)status.textContent='STAFF MANAGEMENT UNAVAILABLE · RELOAD YARDHUB';
+        if(status)status.textContent='STAFF MANAGEMENT UNAVAILABLE · RELOAD WS PILOT';
         return;
       }
       Promise.resolve().then(()=>openStaff()).catch(error=>{

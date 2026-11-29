@@ -40,6 +40,8 @@ test("no JSON data tables, staff image folders or data snapshots are committed",
     const rel = relative(root, file);
     assert.doesNotMatch(rel, /\/(database|tables|snapshots|events)\//, rel);
     assert.doesNotMatch(rel, /staff-images\.json|\/originals\//, rel);
+    // The only committed images are the WS PILOT app icons (favicon / home-screen sizes).
+    if (/^yardhub\/runtime\/assets\/brand\/(favicon-16|favicon-32|apple-touch-icon|icon-192|icon-512)\.png$/.test(rel.split("\\").join("/"))) continue;
     assert.doesNotMatch(rel, /\.(png|jpe?g|webp)$/i, rel);
   }
 });
@@ -77,7 +79,7 @@ test("GitHub connection gate uses the shared YARD HUB visual tokens on every pag
     const html = await read("yardhub/runtime/" + page);
     assert.match(html, /<link rel="stylesheet" href="yardhub-connect\.css">/);
     assert.doesNotMatch(html, /id="yardhub-github-connect-style"|DOWNTIMEUI · INDEPENDENT|data-create-private/);
-    assert.match(html, /class="yardhub-github-connect-wordmark"><span>YARD<\/span><strong>HUB<\/strong>/);
+    assert.match(html, /class="yardhub-github-connect-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets\/brand\/wspilot-logo-compact\.svg" width="650" height="108" alt="WS PILOT"><\/div>/);
   }
 });
 
@@ -90,4 +92,24 @@ test("DOWNTIME settings changes wait for the confirmed GitHub commit and roll ba
   const persistSettingsCalls = index.match(/persistSettings\(\)/g) || [];
   // The Day to Day daily-setup unlock (the second caller) was removed with the LOCK DAILY SETUP area.
   assert.equal(persistSettingsCalls.length, 1, "only the definition may use the unconfirmed save");
+});
+
+test("WS PILOT brand: the product is never called YARD HUB on any served page, and the logo and icons ship as files", async () => {
+  const served = [...runtimeFiles.filter(file => /\.(html|js|css)$/.test(file) && !/[\\/](vendor|functions)[\\/]/.test(file)),
+    ...(await walk(resolve(root, "yardhub/services"))).filter(file => /\.(ts|mjs|js)$/.test(file))];
+  for (const file of served) assert.doesNotMatch(await readFile(file, "utf8"), /YARD\s+HUB|YARD OPERATIONS CORE/i, relative(root, file));
+  const index = await read("yardhub/runtime/index.html");
+  assert.match(index, /<title>WS PILOT<\/title>/);
+  assert.match(index, /<meta name="apple-mobile-web-app-title" content="WS PILOT">/);
+  assert.match(index, /<link rel="icon" href="assets\/brand\/wspilot-icon\.svg" type="image\/svg\+xml">/);
+  assert.match(index, /<link rel="apple-touch-icon" href="assets\/brand\/apple-touch-icon\.png" sizes="180x180">/);
+  assert.match(index, /<p class="yardhub-boot-splash-text">Opening WS PILOT…<\/p>/);
+  assert.match(index, /<span>WS PILOT · WORKSITE PILOT<\/span>/);
+  assert.match(index, /Connect WS PILOT to GitHub/);
+  assert.doesNotMatch(index, /placeholder="e\.g\. YARDHUB/);
+  for (const name of ["wspilot-logo.svg", "wspilot-logo-light.svg", "wspilot-logo-compact.svg", "wspilot-logo-compact-light.svg", "wspilot-icon.svg"]) {
+    const svg = await read("yardhub/runtime/assets/brand/" + name);
+    // Outlined artwork: no <text>, no web font and no external reference.
+    assert.doesNotMatch(svg, /<text|font-family|@import|href=/i, name);
+  }
 });

@@ -100,7 +100,7 @@ $("createForm").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
-  busy(form, true); message("createMessage", "Checking the token opens only this company’s repository, then preparing the empty YARDHUB structure…");
+  busy(form, true); message("createMessage", "Checking the token opens only this company’s repository, then preparing the empty WS PILOT structure…");
   try {
     const company = await dev.registerCompany(values);
     form.reset(); createdRepository = null; updateRepoName();

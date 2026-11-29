@@ -37,13 +37,13 @@ export function createRepositoryGuardedFetch({ owner, repo, fetchImpl = globalTh
   const guarded = async (input, init) => {
     const raw = typeof input === "string" ? input : input?.url;
     let url;
-    try { url = new URL(String(raw || "")); } catch { return refusal("YARDHUB company session refused an invalid request URL."); }
-    if (url.origin !== api.origin) return refusal("YARDHUB company session refused a request outside GitHub.");
+    try { url = new URL(String(raw || "")); } catch { return refusal("WS PILOT company session refused an invalid request URL."); }
+    if (url.origin !== api.origin) return refusal("WS PILOT company session refused a request outside GitHub.");
     let path;
-    try { path = decodeURIComponent(url.pathname).toLowerCase(); } catch { return refusal("YARDHUB company session refused an encoded request path."); }
-    if (path.includes("/../") || path.endsWith("/..") || path.includes("\\")) return refusal("YARDHUB company session refused a path traversal.");
+    try { path = decodeURIComponent(url.pathname).toLowerCase(); } catch { return refusal("WS PILOT company session refused an encoded request path."); }
+    if (path.includes("/../") || path.endsWith("/..") || path.includes("\\")) return refusal("WS PILOT company session refused a path traversal.");
     if (path !== allowedRoot && !path.startsWith(allowedRoot + "/")) {
-      return refusal("YARDHUB company session is pinned to " + owner + "/" + repo + " and refused " + url.pathname + ".");
+      return refusal("WS PILOT company session is pinned to " + owner + "/" + repo + " and refused " + url.pathname + ".");
     }
     return fetchImpl(input, init);
   };

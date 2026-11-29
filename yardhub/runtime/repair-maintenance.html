@@ -3,7 +3,7 @@
 <head>
 <script src="yardhub-storage-scope.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061524">
-<title>R&amp;M — Repairs &amp; Maintenance</title>
+<title>R&amp;M — Repairs &amp; Maintenance</title><link rel="icon" href="assets/brand/wspilot-icon.svg" type="image/svg+xml"><link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/brand/favicon-16.png" sizes="16x16" type="image/png"><link rel="icon" href="assets/brand/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" sizes="180x180">
 <style>
 :root{--navy:#061524;--navy2:#0a1d2e;--panel:#10263a;--panel2:#172d41;--line:#617488;--yellow:#ffd21a;--white:#f3f6fa;--muted:#b5c2d0;--red:#e6242b;--gray:#aab5c0;--green:#46c58a;--shadow:0 18px 48px #0007}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 18% 0,#18344a 0,#091a2a 48%,#03111d 100%);color:var(--white);font:15px/1.4 Inter,Arial,sans-serif}body{min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}a{color:inherit}.app{max-width:1500px;margin:auto;padding:clamp(10px,2.7vw,34px);min-height:100vh}.frame{position:relative;min-height:calc(100vh - 40px)}
@@ -164,17 +164,17 @@
 </style>
 <link rel="stylesheet" href="shared-ui-system.css?v=20261124-2">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
-<link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="yardhub-platform.css">
+<link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="wspilot-brand.css"><link rel="stylesheet" href="yardhub-platform.css">
 </head>
 <body>
 <div class="app rm-module-root" id="appRoot"><div class="frame">
 <header class="hero">
   <div class="hero-top"><div><div class="downtime-mark">DOWNTIME<sup>®</sup></div><div class="mark-rule"></div></div>
-  <div class="hero-actions"><div class="session-label">HUB AUTHENTICATED AS<strong id="sessionUser">—</strong></div><button class="icon-button refresh-icon" id="rmRefreshBtn" type="button" aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data">↻</button><button class="icon-button report-icon" id="openReports" type="button" aria-label="Open PDF EXPORTS" title="PDF EXPORTS">▤</button><a class="icon-button" id="backToHub" href="index.html" aria-label="Return to YARD HUB" title="Return to YARD HUB">⌂</a></div></div>
+  <div class="hero-actions"><div class="session-label">HUB AUTHENTICATED AS<strong id="sessionUser">—</strong></div><button class="icon-button refresh-icon" id="rmRefreshBtn" type="button" aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data">↻</button><button class="icon-button report-icon" id="openReports" type="button" aria-label="Open PDF EXPORTS" title="PDF EXPORTS">▤</button><a class="icon-button" id="backToHub" href="index.html" aria-label="Return to WS PILOT" title="Return to WS PILOT">⌂</a></div></div>
   <div class="hero-word"><span class="slash">/</span><span class="r">R</span><span>&amp;</span><span class="m">M</span></div>
   <p class="hero-tag">REPAIRS &amp; MAINTENANCE</p>
 </header>
-<div id="loadingView" class="loading">VERIFYING YARD HUB SESSION…</div>
+<div id="loadingView" class="loading">VERIFYING WS PILOT SESSION…</div>
 <section id="selectorView" class="view operations-mode" hidden>
   <div class="rm-mode-banner operations-banner" role="status"><span class="rm-mode-icon" aria-hidden="true">▤</span><span><strong>OPERATIONS WORKSPACE</strong><small>FAULT REGISTER · LIVE MACHINERY · REPAIRS</small></span><span class="rm-mode-tag">WORKING AREA</span></div>
   <div class="section-head">
@@ -226,7 +226,7 @@
   <div class="statusbar" id="dashboardStatus" role="status"></div>
 </section>
 <div class="bottomline"><div class="rule"></div><div class="stripes"><i></i><i></i><i></i></div></div>
-</div><section id="accessDenied" class="access-denied"><h2>ACCESS NOT AVAILABLE</h2><p id="accessDeniedMessage">Your current account does not have permission to access R&amp;M.</p><button class="btn primary" id="retrySession" type="button" style="margin-top:12px">RETRY SESSION VERIFICATION</button><a class="btn" href="index.html" style="display:inline-flex;text-decoration:none;margin-top:12px">RETURN TO YARD HUB</a></section></div>
+</div><section id="accessDenied" class="access-denied"><h2>ACCESS NOT AVAILABLE</h2><p id="accessDeniedMessage">Your current account does not have permission to access R&amp;M.</p><button class="btn primary" id="retrySession" type="button" style="margin-top:12px">RETRY SESSION VERIFICATION</button><a class="btn" href="index.html" style="display:inline-flex;text-decoration:none;margin-top:12px">RETURN TO WS PILOT</a></section></div>
 
 <!-- R&M individual machinery registry -->
 <div class="overlay" id="assetOverlay" style="z-index:30" role="dialog" aria-modal="true" aria-labelledby="assetEditorTitle">
@@ -369,16 +369,16 @@
 </style>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
   <div class="yardhub-github-connect-card">
-    <header class="yardhub-github-connect-brand" aria-label="YARD HUB — Yard Operations Core"><div class="yardhub-github-connect-wordmark"><span>YARD</span><strong>HUB</strong><sup>®</sup></div><p>YARD OPERATIONS CORE</p></header>
+    <header class="yardhub-github-connect-brand" aria-label="WS PILOT — Worksite Pilot"><div class="yardhub-github-connect-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div><p>WORKSITE PILOT</p></header>
     <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
     <div class="yardhub-github-connect-kicker">GITHUB DATA CONNECTION</div>
-    <h1 id="yardhub-github-connect-title">Connect YARDHUB to GitHub</h1>
-    <p>Connect the <strong>private</strong> GitHub repository that stores this YARDHUB installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
+    <h1 id="yardhub-github-connect-title">Connect WS PILOT to GitHub</h1>
+    <p>Connect the <strong>private</strong> GitHub repository that stores this WS PILOT installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
     <p class="yardhub-github-connect-note">Use a fine-grained GitHub token restricted to that one private repository with Contents read/write and Metadata read. No repository-creation permission is needed.</p>
     <p class="yardhub-github-connect-note">The token is stored in this browser profile so it reconnects after reload. Anyone with access to this browser profile can use it; configure the same token separately on each device.</p>
     <form id="yardhub-github-connect-form">
       <label>GitHub owner<input name="owner" value="aka30art" autocomplete="username" required></label>
-      <label>Private data repository<input name="repo" placeholder="e.g. YARDHUB-APP-DATA" autocomplete="off" required></label>
+      <label>Private data repository<input name="repo" placeholder="e.g. APP-DATA" autocomplete="off" required></label>
       <label>Data branch<input name="branch" placeholder="Leave blank to use the repository default" autocomplete="off"></label>
       <label>Fine-grained GitHub token<input name="token" type="password" autocomplete="off" required></label>
       <button type="submit">CONNECT DATA REPOSITORY</button>

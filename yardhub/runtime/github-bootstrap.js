@@ -77,9 +77,9 @@ async function verifyPrivateRepository(connection,fetchImpl=nativeFetch){
   });
   let metadata={};try{metadata=await response.json()}catch{}
   if(!response.ok){const error=new Error(metadata.message||"GitHub could not open the configured data repository.");error.status=response.status;throw error}
-  if(metadata.private!==true){const error=new Error("The YARDHUB operational data repository must be private.");error.status=403;throw error}
-  if(metadata.archived===true){const error=new Error("The YARDHUB operational data repository is archived and cannot be changed.");error.status=403;throw error}
-  if(metadata.permissions?.push!==true){const error=new Error("The GitHub token must have read and write (Contents) access to the private YARDHUB data repository.");error.status=403;throw error}
+  if(metadata.private!==true){const error=new Error("The WS PILOT operational data repository must be private.");error.status=403;throw error}
+  if(metadata.archived===true){const error=new Error("The WS PILOT operational data repository is archived and cannot be changed.");error.status=403;throw error}
+  if(metadata.permissions?.push!==true){const error=new Error("The GitHub token must have read and write (Contents) access to the private WS PILOT data repository.");error.status=403;throw error}
   return metadata;
 }
 async function verifyRepositoryWriteAccess(connection,fetchImpl=nativeFetch){
@@ -92,13 +92,13 @@ async function verifyRepositoryWriteAccess(connection,fetchImpl=nativeFetch){
   });
   let result={};try{result=await response.json()}catch{}
   if(!response.ok){
-    const error=new Error(result.message||"The GitHub token must grant Contents: read and write on this private YARDHUB repository.");
+    const error=new Error(result.message||"The GitHub token must grant Contents: read and write on this private WS PILOT repository.");
     error.status=response.status;
     error.code="YARDHUB_CONTENTS_WRITE_NOT_VERIFIED";
     throw error;
   }
   if(typeof result.sha!=="string"||!result.sha){
-    const error=new Error("GitHub did not confirm the YARDHUB Contents write capability.");
+    const error=new Error("GitHub did not confirm the WS PILOT Contents write capability.");
     error.status=502;
     error.code="YARDHUB_CONTENTS_WRITE_NOT_VERIFIED";
     throw error;
@@ -111,9 +111,9 @@ async function connect(connection,{company=null}={}){
   // A company session may only ever talk to its own repository (enforced on every request).
   const repoFetch=company?createRepositoryGuardedFetch({owner:connection.owner,repo:connection.repo,fetchImpl:nativeFetch}):nativeFetch;
   const forbidden=(connection.owner+"/"+connection.repo).toLowerCase();
-  if(forbidden==="aka30art/downtime"||forbidden==="aka30art/downtimeui"||forbidden==="aka30art/yardhub")throw new Error("Application source repositories (DOWNTIME, DowntimeUI, YARDHUB) cannot be used for operational data.");
+  if(forbidden==="aka30art/downtime"||forbidden==="aka30art/downtimeui"||forbidden==="aka30art/yardhub")throw new Error("Application source repositories (DOWNTIME, DowntimeUI and the WS PILOT source) cannot be used for operational data.");
   // YARDHUB-DATA holds the DowntimeUI preview lab's data. YARDHUB never reads or transfers it.
-  if(forbidden==="aka30art/yardhub-data")throw new Error("YARDHUB-DATA belongs to the DowntimeUI preview and already contains its data. Create a new, empty private repository for YARDHUB (for example YARDHUB-APP-DATA).");
+  if(forbidden==="aka30art/yardhub-data")throw new Error("YARDHUB-DATA belongs to the DowntimeUI preview and already contains its data. Create a new, empty private repository for WS PILOT (for example APP-DATA).");
   connection.branch=String(connection.branch||"").trim();
   let store=null,offline=false;
   try{
@@ -133,7 +133,7 @@ async function connect(connection,{company=null}={}){
     status("Verifying GitHub Contents write permission…");
     if(writeCheck.status==="rejected")throw writeCheck.reason;
     connection.writeAccessVerified=true;
-    status("Preparing the empty YARDHUB data structure…");
+    status("Preparing the empty WS PILOT data structure…");
     store=createGitHubDataStore({
       owner:connection.owner,repo:connection.repo,branch:connection.branch,
       token:connection.token,systemId:"YARDHUB-PRIMARY",fetchImpl:repoFetch,
@@ -152,9 +152,9 @@ async function connect(connection,{company=null}={}){
       owner:connection.owner,repo:connection.repo,branch:connection.branch,
       token:connection.token,systemId:"YARDHUB-PRIMARY",fetchImpl:nativeFetch
     });
-    status("GitHub is unavailable. Checking this device's last cached YARDHUB data…");
+    status("GitHub is unavailable. Checking this device's last cached WS PILOT data…");
     const cached=await store.readDatabase();
-    if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("GitHub is offline and this device has no previously loaded YARDHUB data. Reconnect to load the shared repository.");
+    if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("GitHub is offline and this device has no previously loaded WS PILOT data. Reconnect to load the shared repository.");
     offline=true;
   }
   // Company repositories created by the platform DEV ROOT name their own first OWNER
@@ -234,7 +234,7 @@ if(saved){
   })).catch(error=>{status(error?.message||"Company sign-in could not start.",true);reveal("company-error")});
 }else{
   showOverlay();
-  status("Connect your private YARDHUB data repository using its fine-grained token.");
+  status("Connect your private WS PILOT data repository using its fine-grained token.");
   reveal("connect");
 }
 window.YARDHUB_GITHUB_READY=()=>Boolean(window.YARDHUB_GITHUB_CONNECTED);

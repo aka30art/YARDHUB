@@ -36,6 +36,6 @@ export async function buildRepairMaintenancePdf(records:Fault[],filter:string|nu
    cells.forEach((cell,i)=>{cell.forEach((str,j)=>text(page,str,x+4,top+4+j*9,7,i===0?bold:regular,i===3&&values[3]==="HIGH"?rgb(.7,.12,.15):ink));x+=widths[i]});top+=height;n++}
   top+=14
  }
- const pages=doc.getPages();pages.forEach((p,i)=>{p.drawLine({start:{x:M,y:31},end:{x:W-M,y:31},thickness:.6,color:line});p.drawText("YARD HUB / R&M / INTERNAL MAINTENANCE REPORT",{x:M,y:18,size:7,font:regular,color:muted});p.drawText("PAGE "+(i+1)+" OF "+pages.length,{x:W-M-64,y:18,size:7,font:bold,color:muted})});
+ const pages=doc.getPages();pages.forEach((p,i)=>{p.drawLine({start:{x:M,y:31},end:{x:W-M,y:31},thickness:.6,color:line});p.drawText("WS PILOT / R&M / INTERNAL MAINTENANCE REPORT",{x:M,y:18,size:7,font:regular,color:muted});p.drawText("PAGE "+(i+1)+" OF "+pages.length,{x:W-M-64,y:18,size:7,font:bold,color:muted})});
  return await doc.save()
 }

@@ -35,7 +35,7 @@
     let result={};
     try{result=await response.json()}catch{}
     if(!response.ok){
-      const error=new Error(result.error||"YARDHUB GitHub data request failed.");
+      const error=new Error(result.error||"WS PILOT GitHub data request failed.");
       error.status=response.status;error.code=result.code||"YARDHUB_DATA_REQUEST_FAILED";
       throw error;
     }
@@ -54,7 +54,7 @@
     }catch{}
   }
   async function configureGitHubRuntime(runtime){
-    if(!runtime||typeof runtime.handlers!=="object")throw new TypeError("A running GitHub-native YARDHUB service runtime is required.");
+    if(!runtime||typeof runtime.handlers!=="object")throw new TypeError("A running GitHub-native WS PILOT service runtime is required.");
     runtimeReady=true;
     return true;
   }
@@ -70,7 +70,7 @@
       return session.user;
     }catch(error){session=null;persistSession();throw error}
   }
-  async function completeBrokerLogin(){throw new Error("GitHub App OAuth has been retired. Connect the private GitHub data repository, then sign in with your YARDHUB USER and PIN.")}
+  async function completeBrokerLogin(){throw new Error("GitHub App OAuth has been retired. Connect the private GitHub data repository, then sign in with your WS PILOT USER and PIN.")}
   async function logout(){
     try{if(session?.token&&runtimeReady)await call("logout").catch(()=>{})}
     finally{session=null;persistSession()}
@@ -80,7 +80,7 @@
     if(isOfflineRuntime()){
       const database=await window.YARDHUB_GITHUB_STORE?.readDatabase?.();
       const row=database?.tables?.downtime_central_bank?.find(item=>Number(item.id)===1);
-      if(!row?.payload||!session?.user)throw new Error("No previously authenticated YARDHUB user is cached for offline viewing.");
+      if(!row?.payload||!session?.user)throw new Error("No previously authenticated WS PILOT user is cached for offline viewing.");
       const result={
         payload:row.payload,
         dailyOperators:database.tables.downtime_daily_operator_assignments||[],

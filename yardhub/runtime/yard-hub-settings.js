@@ -56,15 +56,15 @@
   }
   async function callApi(action,body={}){
     const session=currentSession();
-    if(!session?.token)throw new Error('Your YARD HUB session has expired. Sign in again.');
-    if(!API())throw new Error('YARD HUB Settings API is not configured.');
+    if(!session?.token)throw new Error('Your WS PILOT session has expired. Sign in again.');
+    if(!API())throw new Error('WS PILOT Settings API is not configured.');
     const headers={'Content-Type':'application/json'};
     const key=String(window.DOWNTIME_CENTRAL_API_KEY||'').trim();
     if(key)headers.apikey=key;
     headers['x-downtime-session']=session.token;
     const response=await fetch(API(),{method:'POST',headers,body:JSON.stringify({action,...body})});
     let result={};try{result=await response.json()}catch{}
-    if(!response.ok){const error=new Error(result.error||'YARD HUB Settings request failed.');error.status=response.status;throw error}
+    if(!response.ok){const error=new Error(result.error||'WS PILOT Settings request failed.');error.status=response.status;throw error}
     return result;
   }
   async function refreshHubAccess(){
@@ -94,7 +94,7 @@
     }catch(error){
       if(button)button.hidden=true;
       window.DOWNTIME_ROOTS_AUTHORITY=null;window.syncStaffModuleAccess?.();
-      console.warn('YARD HUB access profile could not be refreshed.',error);
+      console.warn('WS PILOT access profile could not be refreshed.',error);
       return null;
     }
   }
@@ -217,11 +217,11 @@
   }
   window.openYardHubStaffManagementUsers=openStaffUserManagement;
   function closeSettings(){
-    if(hasUnsavedTierChanges()&&!window.confirm('Discard unsaved YARD HUB permission changes?'))return;
+    if(hasUnsavedTierChanges()&&!window.confirm('Discard unsaved WS PILOT permission changes?'))return;
     setHomeVisible(false);showSettingsHome();setStatus('');
   }
   function closeStaffManagementWorkspace(){
-    // The STAFF workspace has no pending YARD HUB permission editor state.
+    // The STAFF workspace has no pending WS PILOT permission editor state.
     // Returning from STAFF must not trigger the separate Settings discard prompt.
     setHomeVisible(false);showSettingsHome();setStatus('');
   }
@@ -260,7 +260,7 @@
       identity.appendChild(element('strong','',user.displayName||user.username));
       identity.appendChild(element('small','',user.username));
       const meta=element('div','yard-hub-user-meta');
-      meta.appendChild(element('span','yard-hub-tier-tag',user.yardRoleId?'YARD ROLE · '+((state.yardRoles||[]).find(role=>role.id===user.yardRoleId)?.name||'ASSIGNED'):'LEGACY YARD HUB · '+(user.hubTier||'USER')));
+      meta.appendChild(element('span','yard-hub-tier-tag',user.yardRoleId?'YARD ROLE · '+((state.yardRoles||[]).find(role=>role.id===user.yardRoleId)?.name||'ASSIGNED'):'LEGACY WS PILOT · '+(user.hubTier||'USER')));
       meta.appendChild(element('span','yard-hub-legacy-tag','DOWNTIME · '+(user.legacyTier||'NO LEGACY TIER')));
       meta.appendChild(element('span',user.provisioningState==='YARD_ROLE_PENDING'?'yard-hub-status off':user.enabled===false?'yard-hub-status off':'yard-hub-status',user.provisioningState==='YARD_ROLE_PENDING'?'PENDING SETUP':user.enabled===false?'DISABLED':'ACTIVE'));
       if(user.rootsStatus==='REVOKED')meta.appendChild(element('span','yard-hub-legacy-tag','ROOTS · REVOKED'));
@@ -328,7 +328,7 @@
       setStatus('Use a different administrator account to modify your own user record.','error');return;
     }
     if(user&&userIsProtected(user)&&!isRootAdmin()){
-      setStatus('This user has a protected YARD HUB tier.','error');return;
+      setStatus('This user has a protected WS PILOT tier.','error');return;
     }
     const canManageCentralUsers=state?.canManageCentralUsers===true;
     const isPending=user?.provisioningState==='YARD_ROLE_PENDING';
@@ -368,7 +368,7 @@
     $('yardHubUserModalHint').textContent=isPending
       ?'USER + STAFF are saved but inactive. Complete the canonical YARD ROLE assignment, then enable the account.'
       :isCanonical
-        ?'Canonical YARD ROLE is the account authority. Legacy YARD HUB tiers are not applied to this identity.'
+        ?'Canonical YARD ROLE is the account authority. Legacy WS PILOT tiers are not applied to this identity.'
         :user
           ?'Legacy account settings remain compatibility-only. USER and STAFF history are preserved.'
           :hasRoles
@@ -414,12 +414,12 @@
     if(!editingUsername&&!pin){setStatus('A PIN is required for a new user.','error');return}
     if(isNew||pendingProvisioning||yardRoleChanged){
       if(!requestedYardRoleId||!(state?.yardRoles||[]).some(role=>role.id===requestedYardRoleId)){setStatus('Select an active canonical YARD ROLE.','error');return}
-    }else if(!canonicalIdentity&&!allRoles().includes(hubTier)){setStatus('Select a valid legacy YARD HUB tier.','error');return}
+    }else if(!canonicalIdentity&&!allRoles().includes(hubTier)){setStatus('Select a valid legacy WS PILOT tier.','error');return}
     if(!canonicalIdentity&&!isRootAdmin()&&!editableByAdmin.includes(hubTier)&&(hubTier!==existing?.hubTier)){
-      setStatus('ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR YARD HUB tiers.','error');return;
+      setStatus('ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR WS PILOT tiers.','error');return;
     }
     if(hubTier==='OWNER'&&username.toUpperCase()!=='DEV'&&existing?.legacyTier!=='OWNER'){setStatus('DEV is the only OWNER account.','error');return}
-    if(hubTier==='DEVACC'&&(!isRootAdmin()||!rootDev())){setStatus('Only root DEV can assign the DEVACC YARD HUB tier.','error');return}
+    if(hubTier==='DEVACC'&&(!isRootAdmin()||!rootDev())){setStatus('Only root DEV can assign the DEVACC WS PILOT tier.','error');return}
     const userData={username,displayName,tier:downtimeTier,enabled};
     if(pin)userData.pin=pin;
     if(isNew){
@@ -433,7 +433,7 @@
         onSite:$('yardHubStaffOnSite').checked
       };
     }
-    setBusy(true);setStatus(centralChanges?'SAVING CENTRAL USER…':'SAVING YARD HUB TIER…');
+    setBusy(true);setStatus(centralChanges?'SAVING CENTRAL USER…':'SAVING WS PILOT TIER…');
     let centralSaved=false;
     let provisionedUserId=existing?.userId||null;
     try{
@@ -469,13 +469,13 @@
         throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the requested YARD ROLE. The account change is NOT confirmed as saved.');
       }
       if(!canonicalIdentity&&String(persistedUser.hubTier||'').toUpperCase()!==hubTier){
-        throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the YARD HUB tier. The change is NOT confirmed as saved.');
+        throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the WS PILOT tier. The change is NOT confirmed as saved.');
       }
       closeUserModal();
       setStatus((isNew||pendingProvisioning)&&!enabled
         ?'USER + STAFF SAVED WITH A PENDING YARD ROLE AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY. ACCOUNT REMAINS INACTIVE.'
         :(isNew||pendingProvisioning)?'USER, STAFF AND CANONICAL YARD ROLE VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.'
-        :yardRoleChanged?'CANONICAL YARD ROLE REASSIGNED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':canonicalIdentity?'CANONICAL USER AND LINKED STAFF DETAILS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':'LEGACY USER AND YARD HUB SETTINGS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+        :yardRoleChanged?'CANONICAL YARD ROLE REASSIGNED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':canonicalIdentity?'CANONICAL USER AND LINKED STAFF DETAILS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':'LEGACY USER AND WS PILOT SETTINGS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
       const detail=centralSaved||error?.centralUserSaved
         ?'Central USER + STAFF record was saved, but YARD ROLE assignment or activation did not complete. Refresh the user list before retrying. '
@@ -741,7 +741,7 @@
       const editable=canEditRole(role);
       const card=element('article','yard-hub-tier-card'+(editable?'':' locked'));
       const heading=element('header','yard-hub-tier-card-head');
-      heading.append(element('strong','',roleLabels[role]||role),element('small','',role==='OWNER'?'Root DEV account':role==='DEVACC'?'Root-equivalent account':role==='ADMIN'?'YARD HUB administrator':roles.includes(role)?'Operational account tier':'Custom YARD HUB tier'));
+      heading.append(element('strong','',roleLabels[role]||role),element('small','',role==='OWNER'?'Root DEV account':role==='DEVACC'?'Root-equivalent account':role==='ADMIN'?'WS PILOT administrator':roles.includes(role)?'Operational account tier':'Custom WS PILOT tier'));
       if(!['OWNER','DEVACC'].includes(role)&&isRootAdmin()){
         const remove=element('button','yard-hub-small-button danger','DELETE TIER');remove.type='button';
         remove.addEventListener('click',()=>deleteTier(role));heading.appendChild(remove);
@@ -774,7 +774,7 @@
   }
   function addCustomTier(){
     if(!isRootAdmin()||!workingPayload)return;
-    const raw=window.prompt('NEW CUSTOM YARD HUB TIER — use 2–24 letters, numbers or underscores.');
+    const raw=window.prompt('NEW CUSTOM WS PILOT TIER — use 2–24 letters, numbers or underscores.');
     if(raw===null)return;
     const name=raw.trim().toUpperCase().replace(/[ -]+/g,'_');
     if(!/^[A-Z][A-Z0-9_]{1,23}$/.test(name)||roles.includes(name)){setStatus('Tier name invalid or reserved.','error');return}
@@ -799,7 +799,7 @@
   }
   async function saveTierSettings(){
     if(saving||!state||!hasUnsavedTierChanges())return;
-    setBusy(true);setStatus('SAVING YARD HUB PERMISSIONS…');
+    setBusy(true);setStatus('SAVING WS PILOT PERMISSIONS…');
     try{
       const expectedPayload=JSON.parse(JSON.stringify(workingPayload));
       const result=await callApi('save-tier-settings',{version:state.permissionVersion,payload:expectedPayload});
@@ -809,9 +809,9 @@
       if(Number(state.permissionVersion)!==Number(result.version)||!tierValuesMatch){
         throw new Error('GitHub accepted the permissions request, but a fresh private-repository read did not confirm the saved tier permissions and version. Settings are NOT confirmed as saved.');
       }
-      setStatus('YARD HUB TIER PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('WS PILOT TIER PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
-      setStatus(error.message||'Unable to save YARD HUB permissions.','error');
+      setStatus(error.message||'Unable to save WS PILOT permissions.','error');
       if(error.status===409){try{await loadState()}catch{}}
     }finally{setBusy(false);updateTierSaveState()}
   }

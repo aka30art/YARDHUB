@@ -14,7 +14,7 @@ assert.match(source,/const openStaff=window\.openYardHubStaffManagement;/,
   "The tile must invoke the dedicated authenticated YARDHUB Staff Management entry point");
 assert.match(source,/event\.stopImmediatePropagation\(\)/,
   "The legacy bubble-phase Staff workspace handler must not intercept the dedicated YARDHUB launch");
-assert.match(source,/STAFF MANAGEMENT UNAVAILABLE · RELOAD YARDHUB/,
+assert.match(source,/STAFF MANAGEMENT UNAVAILABLE · RELOAD WS PILOT/,
   "A missing Staff Management entry point must produce an explicit launcher error");
 
 assert.match(source, /if\(\(entry\.kind\|\|'custom'\)==='custom'\|\|\(!nativeTargets\[entry\.kind\]&&submenus\.length\)\)\{/,

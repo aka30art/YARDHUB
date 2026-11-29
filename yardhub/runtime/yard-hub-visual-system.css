@@ -1,10 +1,10 @@
-/* YARD HUB UNIFIED VISUAL DNA v1.0 — presentation only.
+/* WS PILOT UNIFIED VISUAL DNA v1.0 — presentation only.
    Strict namespaces: #yardHub, .gatelog-screen, .rm-module-root.
    DOWNTIME Tracking App selectors are intentionally excluded.
 */
 #yardHub,.gatelog-screen,.rm-module-root{--hub-line:#334b5d;--hub-text:#f3f6f8;--hub-muted:#9aafbd;--hub-yellow:#ffc400;--hub-r-sm:9px;--hub-r-md:12px;--hub-r-lg:14px;--hub-shadow:0 10px 26px #0003}
 
-/* YARD HUB launcher, including live and coming-later department tiles. */
+/* WS PILOT launcher, including live and coming-later department tiles. */
 #yardHub .yard-hero{border-color:var(--hub-line);border-radius:var(--hub-r-lg);background:linear-gradient(110deg,#071828 0%,#0d1b26 100%)}
 #yardHub .yard-hero:after{top:-20%;right:28%;width:10px;height:140%;transform:rotate(36deg);background:var(--hub-yellow);opacity:.9;box-shadow:0 0 0 10px #ffc40016}
 #yardHub .yard-session{border-color:var(--hub-line);border-radius:var(--hub-r-md);background:#091923d9}
@@ -19,7 +19,7 @@
 #yardHub .yard-tile-locked .yard-tile-status{color:var(--hub-muted)}
 #yardHub .yard-hub-footer{border-color:#2d4658;color:var(--hub-muted)}
 
-/* YARD HUB settings use the shared panel, control and button grammar. */
+/* WS PILOT settings use the shared panel, control and button grammar. */
 #yardHub .yard-hub-settings-screen{color:var(--hub-text)}
 #yardHub .yard-hub-settings-card,#yardHub .yard-hub-tier-card{border-color:var(--hub-line);border-radius:var(--hub-r-lg);background:linear-gradient(145deg,#192d3b,#0d1b26);box-shadow:0 5px 14px #0002}
 #yardHub .yard-hub-settings-card:after{opacity:.1}

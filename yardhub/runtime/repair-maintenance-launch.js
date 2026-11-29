@@ -5,7 +5,7 @@
   const $=id=>document.getElementById(id);
   async function checkAccess(){
     const session=window.DowntimeCentral?.session;
-    if(!session?.token)throw new Error('Your YARD HUB session has expired. Sign in again.');
+    if(!session?.token)throw new Error('Your WS PILOT session has expired. Sign in again.');
     const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'x-downtime-session':session.token},body:JSON.stringify({action:'access'})});
     let data={};try{data=await response.json()}catch{}
     if(!response.ok)throw new Error(data.error||'R&M access is not enabled for this account.');

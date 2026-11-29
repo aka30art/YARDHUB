@@ -1,5 +1,5 @@
 /* YARDHUB — GitHub data connection gate.
-   Uses only the approved YARD HUB Visual DNA tokens (see YARD-HUB-VISUAL-DNA.md) and the
+   Uses only the approved WS PILOT Visual DNA tokens (see YARD-HUB-VISUAL-DNA.md) and the
    original YARDHUB entry-card construction: primary background #07131C, panel #101F2B,
    raised #1A2D3B, border #334B5D, text #F3F6F8 / #9AAFBD, industrial yellow #FFC400,
    9 / 12 / 14px radii, wordmark + narrow skewed yellow accent. Scoped to the overlay only. */
@@ -35,7 +35,7 @@ body.yardhub-github-locked>:not(#yardhub-github-connect-overlay){visibility:hidd
 .yardhub-github-connect-status[data-state=error]{color:#ff725e!important}
 @media(max-width:520px){.yardhub-github-connect-card{border-radius:12px}#yardhub-github-connect-form{grid-template-columns:1fr}#yardhub-github-connect-form label{grid-column:1/-1}.yardhub-github-connect-divider{margin:16px 0 15px}}
 @media(prefers-reduced-motion:reduce){#yardhub-github-connect-overlay *{scroll-behavior:auto!important;transition:none!important}}
-/* Full-page reload: one neutral "Opening YARD HUB…" screen (wordmark + divider of the connect
+/* Full-page reload: one neutral "Opening WS PILOT…" screen (wordmark + divider of the connect
    card, same tokens) while a saved session is restored; nothing else is painted until the
    destination is ready. Without anything to restore the page stays blank until the GitHub
    bootstrap shows the one sign-in screen that is needed. See #yardhub-boot-gate in index.html. */

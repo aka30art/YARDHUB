@@ -217,7 +217,7 @@ try {
   // 4. Refresh: DOWNTIME hero icon and menu REFRESH DATA reload central data and notify every module.
   await page.evaluate(() => { window.__refreshEvents = 0; window.addEventListener("yardhub:manual-refresh", e => { if (!e.detail?.auto) window.__refreshEvents++; }); });
   const icons = await page.evaluate(() => [...document.querySelectorAll("[data-yardhub-refresh]")].map(b => ({ id: b.id, name: b.getAttribute("aria-label") })));
-  assert.ok(icons.some(i => i.id === "downtimeRefreshBtn" && i.name === "Refresh YARD HUB data"), "DOWNTIME hero refresh icon " + JSON.stringify(icons));
+  assert.ok(icons.some(i => i.id === "downtimeRefreshBtn" && i.name === "Refresh WS PILOT data"), "DOWNTIME hero refresh icon " + JSON.stringify(icons));
   const heroIcon = await page.evaluate(() => { const b = document.getElementById("downtimeRefreshBtn").getBoundingClientRect(), m = document.querySelector("details.nav-menu>summary").getBoundingClientRect(); return { w: b.width, h: b.height, sameRow: Math.abs(b.top - m.top) < 2, leftOfMenu: b.right <= m.left }; });
   assert.ok(heroIcon.w <= 46 && heroIcon.h <= 46 && heroIcon.sameRow && heroIcon.leftOfMenu, "hero refresh icon sits with the menu/home icons " + JSON.stringify(heroIcon));
   remoteEditBank(p => { p.appData.areas = ["REMOTE AREA ONE"]; });

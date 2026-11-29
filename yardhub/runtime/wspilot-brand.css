@@ -1,0 +1,33 @@
+/* WS PILOT logo placement. The artwork is the committed outlined SVG in assets/brand/
+   (no web font). Only the logo boxes are styled here; card layouts, colours and the
+   rest of the app typography are unchanged. Compact lockup viewBox is 650 x 108
+   (aspect 6.02); the full lockup is 900 x 294. */
+.wspilot-logo{display:block;max-width:100%;height:auto}
+
+/* Connect card, company sign-in and the "Opening WS PILOT…" splash: the compact lockup
+   takes the old wordmark's 1em line box, so the cards keep their height. */
+.yardhub-github-connect-wordmark .wspilot-logo{width:6.02em}
+
+/* PIN screen: same 0.92em line box as the old wordmark. */
+#authGate .auth-brand-wordmark:before{content:none!important;display:none!important}
+#authGate .auth-brand-wordmark .wspilot-logo{width:5.54em}
+
+/* Hub header. Desktop: the full lockup (emblem, WSPILOT, WORKSITE PILOT, underline), so the
+   separate tagline and rule are not repeated. Phone: the compact lockup, with the existing
+   tagline and rule under the name. */
+.yard-wordmark:before{content:none!important;display:none!important}
+.yard-wordmark .wspilot-logo-full{width:clamp(280px,30vw,440px)}
+.yard-wordmark .wspilot-logo-compact{display:none}
+@media(min-width:541px){.yard-hero-content>.yard-tagline,.yard-hero-content>.yard-hero-rule{display:none}}
+@media(max-width:540px){
+  .yard-wordmark .wspilot-logo-full{display:none}
+  .yard-wordmark .wspilot-logo-compact{display:block;width:min(280px,calc(100% - 6px))}
+  /* Kicker and rule start under the name, as in the full logo (name starts 19.2% in). */
+  .yard-hero-content>.yard-tagline,.yard-hero-content>.yard-hero-rule{margin-left:calc(min(280px,100% - 6px)*.192)}
+}
+
+/* Printing drops the dark backgrounds: use the dark-on-light artwork. */
+@media print{
+  .wspilot-logo-full{content:url("assets/brand/wspilot-logo-light.svg")}
+  .wspilot-logo-compact{content:url("assets/brand/wspilot-logo-compact-light.svg")}
+}

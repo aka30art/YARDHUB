@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><title>WS PILOT</title><desc>Navy rounded-square app icon with emblem</desc><rect width="512" height="512" rx="104" fill="#0B1F44"/><g transform="translate(0 12)">
+    <path fill="#F4F5F6" d="M64 145L256 38L448 145V212L256 105L64 212Z"/>
+    <path fill="#F4F5F6" opacity=".16" d="M256 38L448 145V212L256 105Z"/>
+    <path fill="#FFC600" d="M64 260L256 153L448 260V327L256 220L64 327Z"/>
+    <path fill="#FFC600" opacity=".16" d="M256 153L448 260V327L256 220Z"/>
+    <path fill="#9CA3AF" d="M64 375L256 268L448 375V442L256 335L64 442Z"/>
+    <path fill="#F4F5F6" opacity=".16" d="M256 268L448 375V442L256 335Z"/></g></svg>

@@ -23,7 +23,7 @@ const departmentDefaults = [
   { id: "floor", route: "dept-floor", mark: "F", title: "FLOOR", description: "FLOOR & YARD OPERATIONS", categoryId: "operations", enabled: true, order: 1, status: "RESERVED MODULE", statusTone: "planned", submenu: [] },
   { id: "check-sheets", route: "dept-checksheets", mark: "CS", title: "DAILY", description: "INSPECTIONS & COMPLIANCE", categoryId: "operations", enabled: true, order: 2, status: "RESERVED MODULE", statusTone: "planned", submenu: [] },
   { id: "repairs-maintenance", route: "dept-rm", mark: "R&M", title: "R&M", description: "REPAIRS & MAINTENANCE", categoryId: "operations", enabled: true, order: 3, status: "EXISTING APPLICATION", statusTone: "live", submenu: [] },
-  { id: "hub-settings", route: "dept-yardhub", mark: "YH", title: "HUB SETTINGS", description: "YARD HUB & APPLICATION ACCESS", categoryId: "administration", enabled: true, order: 0, status: "ADMINISTRATION", statusTone: "admin", submenu: [] },
+  { id: "hub-settings", route: "dept-yardhub", mark: "WS", title: "HUB SETTINGS", description: "WS PILOT & APPLICATION ACCESS", categoryId: "administration", enabled: true, order: 0, status: "ADMINISTRATION", statusTone: "admin", submenu: [] },
 ];
 const supportedTargets = new Set([
   "overview", "organisation", "structure", "libraries", "defaults", "history",
@@ -99,7 +99,7 @@ function normalizeDepartmentMenu(input: unknown) {
     const categoryId = configString(item.categoryId ?? base.categoryId, "Department category", 32).toLowerCase();
     if (!categoryIds.has(categoryId)) throw new Error("Select a supported category for " + base.title);
     const title = configString(item.title ?? base.title, "Department title", 48);
-    const description = configString(item.description ?? base.description, "Department description", 100);
+    const description = currentBrandText(configString(item.description ?? base.description, "Department description", 100));
     if (!title) throw new Error("Department titles cannot be blank");
     const rawOrder = Number(item.order);
     const order = Number.isInteger(rawOrder) && rawOrder >= 0 ? rawOrder : base.order;
@@ -242,8 +242,14 @@ const yardHubDepartmentDefaults = [
   { id: "floor", kind: "floor", title: "FLOOR", description: "FLOOR & YARD OPERATIONS", enabled: true, order: 1, protected: false, submenus: [] },
   { id: "check-sheets", kind: "check-sheets", title: "DAILY", description: "INSPECTIONS & COMPLIANCE", enabled: true, order: 2, protected: false, submenus: [] },
   { id: "repairs-maintenance", kind: "repairs-maintenance", title: "R&M", description: "REPAIRS & MAINTENANCE", enabled: true, order: 3, protected: false, submenus: [] },
-  { id: "hub-settings", kind: "hub-settings", title: "HUB SETTINGS", description: "YARD HUB CONFIGURATION & ACCESS CONTROL", enabled: true, order: 4, protected: true, submenus: [] },
+  { id: "hub-settings", kind: "hub-settings", title: "HUB SETTINGS", description: "WS PILOT CONFIGURATION & ACCESS CONTROL", enabled: true, order: 4, protected: true, submenus: [] },
 ];
+// Menus published by earlier releases can still carry the old product name in a saved
+// description. Show the current product name instead (display text only; ids, routes and
+// stored data are unchanged until an administrator saves the menu again).
+function currentBrandText(value: string) {
+  return value.replace(/\bYARD\s?HUB\b/gi, "WS PILOT");
+}
 function defaultYardHubMenu() {
   return { departments: structuredClone(yardHubDepartmentDefaults) };
 }
@@ -251,18 +257,18 @@ function normalizeYardHubMenu(input: unknown) {
   const fallback = defaultYardHubMenu();
   const raw = input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : {};
   const supplied = Array.isArray(raw.departments) ? raw.departments : fallback.departments;
-  if (supplied.length < 1 || supplied.length > 100) throw new Error("YARD HUB must contain between 1 and 100 departments");
+  if (supplied.length < 1 || supplied.length > 100) throw new Error("WS PILOT must contain between 1 and 100 departments");
   const seenIds = new Set<string>();
   const seenTitles = new Set<string>();
   const departments = supplied.map((item: any, index: number) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("YARD HUB department entries must be objects");
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("WS PILOT department entries must be objects");
     const id = configString(item.id, "Department ID", 40).toLowerCase();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || seenIds.has(id)) throw new Error("Department IDs must be unique lowercase slugs");
     seenIds.add(id);
     const base = yardHubDepartmentDefaults.find(entry => entry.id === id);
     const kind = base ? base.kind : "custom";
     const title = base?.kind === "downtime" ? base.title : configString(item.title ?? base?.title, "Department title", 48);
-    const description = base?.kind === "downtime" ? base.description : configString(item.description ?? base?.description ?? "", "Department description", 100);
+    const description = base?.kind === "downtime" ? base.description : currentBrandText(configString(item.description ?? base?.description ?? "", "Department description", 100));
     if (!title) throw new Error("Department titles cannot be blank");
     const titleKey = title.toLocaleLowerCase();
     if (seenTitles.has(titleKey)) throw new Error("Department titles must be unique");
@@ -289,11 +295,11 @@ function normalizeYardHubMenu(input: unknown) {
     };
   }).sort((a: any, b: any) => a.order - b.order || a.id.localeCompare(b.id));
   for (const base of yardHubDepartmentDefaults.filter(entry => entry.protected)) {
-    if (!seenIds.has(base.id)) throw new Error("Protected YARD HUB departments cannot be deleted");
+    if (!seenIds.has(base.id)) throw new Error("Protected WS PILOT departments cannot be deleted");
   }
   const usedOrders = new Set<number>();
   for (const item of departments) {
-    if (usedOrders.has(item.order)) throw new Error("YARD HUB department order values must be unique");
+    if (usedOrders.has(item.order)) throw new Error("WS PILOT department order values must be unique");
     usedOrders.add(item.order);
   }
   return { departments };
@@ -355,7 +361,7 @@ function normalizeApplicationGenerator(input: unknown, yardHubMenu: any) {
     if (type === "department") {
       const departmentId = configString(item.departmentId, "Generated department ID", 40).toLowerCase();
       const department = yardHubMenu.departments.find((entry: any) => entry.id === departmentId && entry.kind === "custom");
-      if (!department) throw new Error("Generated department blueprint must reference an existing custom YARD HUB department");
+      if (!department) throw new Error("Generated department blueprint must reference an existing custom WS PILOT department");
       return { id, type, title, description, departmentId, template, status: "placeholder", order };
     }
     const parentDepartmentId = configString(item.parentDepartmentId, "Generated module parent", 40).toLowerCase();
@@ -480,7 +486,7 @@ Deno.serve(async (req: Request) => {
       const publishedRepairMaintenanceCategories = normalizeRepairMaintenanceCategories(configState.published_payload?.repairMaintenanceCategories);
       return json({ yardHubMenu: publishedYardHubMenu, repairMaintenanceCategories: publishedRepairMaintenanceCategories, publishedVersion: Number(configState.published_version) });
     } catch (error) {
-      return json({ error: error instanceof Error ? error.message : "Published YARD HUB menu is invalid" }, 503);
+      return json({ error: error instanceof Error ? error.message : "Published WS PILOT menu is invalid" }, 503);
     }
   }
   if (!isDevRoot) return json({ error: "Central Data Bank access is restricted to immutable DEV." }, 403);
