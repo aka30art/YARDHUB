@@ -1,0 +1,238 @@
+// UI polish regression (Day to Day daily setup removed, weekly summary layout, hub-wide refresh)
+// against an in-memory fake GitHub. No real GitHub account, token or repository is used.
+//  - the LOCK DAILY SETUP area (date / plant start / plant finish / break / lock / unlock) is gone
+//    from Day to Day, while day tabs and OPERATOR ON DUTY stay;
+//  - new days still take start / finish / break from the Settings shift schedule (blankDay);
+//  - a day that is already locked stays locked and render() does not throw without the old fields;
+//  - weekly table columns: Day, Downtime, Downtime %, Running %, Date implemented, Plant start,
+//    Plant finish, Operator; on a 390px phone the first three headers are not clipped;
+//  - Export Daily PDF is full width on one line (not in the 40px arrow column);
+//  - every module has a refresh control that reloads central data from GitHub and the module's own
+//    entries (DOWNTIME hero + menu, GATELOG, Staff management, STAFF directory, R&M).
+// Env: DIST (default dist).
+import assert from "node:assert/strict";
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright";
+import { createFakeGitHubMulti } from "./support/fake-github-multi.mjs";
+
+const root = path.resolve(process.env.DIST || "dist");
+const REPO = "YARDHUB-APP-DATA", TOKEN = "ui-polish-token";
+const BANK = "database/yardhub-primary/tables/downtime_central_bank.json";
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml" };
+const gh = createFakeGitHubMulti();
+gh.addRepository(REPO);
+gh.addToken(TOKEN, { repos: [REPO], contents: "write" });
+// Another device changes the central DOWNTIME data directly in the GitHub repository.
+function remoteEditBank(mutate) {
+  const url = "https://api.github.com/repos/" + gh.owner + "/" + REPO + "/contents/" + BANK;
+  const headers = { authorization: "Bearer " + TOKEN };
+  const current = JSON.parse(gh.handle("GET", url, null, headers).body);
+  const doc = JSON.parse(Buffer.from(current.content, "base64").toString("utf8"));
+  mutate(doc.rows[0].payload);
+  const put = gh.handle("PUT", url, { message: "remote edit", sha: current.sha, content: Buffer.from(JSON.stringify(doc)).toString("base64") }, headers);
+  assert.ok(put.status === 200, "remote edit committed " + put.body);
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url || "/", "http://127.0.0.1");
+    const pathname = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
+    const file = path.resolve(root, "." + pathname);
+    if (!file.startsWith(root + path.sep)) throw new Error("outside");
+    const body = await readFile(file);
+    res.writeHead(200, { "Content-Type": mime[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" }); res.end(body);
+  } catch { res.writeHead(404); res.end("Not found"); }
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const base = "http://127.0.0.1:" + server.address().port;
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const errors = [], external = [];
+const REMOVED = ["dayDate", "plantStart", "plantStop", "breakExcluded", "lockStartBtn", "unlockStartBtn", "startLockStatus"];
+const WEEK_HEAD = ["Day", "Downtime", "Downtime %", "Running %", "Date implemented", "Plant start", "Plant finish", "Operator"];
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("request", r => { const h = new URL(r.url()).host; if (!["127.0.0.1:" + server.address().port, "api.github.com", "github-native.invalid"].includes(h) && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) external.push(r.url()); });
+  await page.route("https://api.github.com/**", async route => {
+    const req = route.request(); let body = null; try { body = req.postDataJSON(); } catch {}
+    const result = gh.handle(req.method(), req.url(), body, await req.allHeaders());
+    await route.fulfill({ status: result.status, contentType: result.contentType, body: result.body, headers: result.headers });
+  });
+  page.on("dialog", d => d.accept());
+  await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+  await page.fill('[name="repo"]', REPO); await page.fill('[name="token"]', TOKEN);
+  await page.click('#yardhub-github-connect-form button[type="submit"]');
+  await page.locator("#firstDevBootstrapPanel").waitFor({ state: "visible", timeout: 30000 });
+  await page.click("#firstDevBootstrapPanel summary");
+  await page.fill("#devBootstrapPin", "2468"); await page.fill("#devBootstrapPinConfirm", "2468");
+  await page.click("#initialiseDevBtn");
+  await page.waitForFunction(() => /DEV owner created/.test(document.getElementById("authMsg")?.textContent || ""), null, { timeout: 30000 });
+  await page.selectOption("#centralUsername", "DEV");
+  for (const digit of "2468") await page.click('[data-pinpad="teamPin"] [data-key="' + digit + '"]');
+  await page.click("#unlockBtn");
+  await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
+  await page.waitForTimeout(800);
+  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(600); };
+  const openDowntime = async () => { await page.click("#launchDowntimeBtn"); await page.locator("details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(500); };
+  const ghReads = () => gh.log.length;
+  const readsSince = n => gh.log.slice(n).map(e => e.method + " " + decodeURIComponent(e.path));
+  // Click a refresh control and wait until it is idle again; returns the GitHub calls it made.
+  const refreshWith = async selector => {
+    const before = ghReads();
+    await page.locator(selector).click();
+    await page.waitForFunction(sel => { const b = document.querySelector(sel); return b && !b.disabled && b.getAttribute("aria-busy") !== "true"; }, selector, { timeout: 30000 });
+    await page.waitForTimeout(300);
+    return readsSince(before);
+  };
+
+  // 1. Day to Day: lock panel removed, day tabs and operator on duty kept.
+  for (const [label, viewport] of [["desktop", { width: 1440, height: 1000 }], ["phone", { width: 390, height: 844 }]]) {
+    await page.setViewportSize(viewport);
+    await toHub(); await openDowntime();
+    await page.evaluate(() => { document.querySelector("details.day-setup").open = true; });
+    const dayToDay = await page.evaluate(ids => {
+      const panel = document.querySelector(".day-setup-panel");
+      return { present: ids.filter(id => document.getElementById(id)), fields: !!panel.querySelector(".day-setup-fields,.day-lock-actions,.day-setup-hint"), text: panel.textContent, tabs: document.querySelectorAll("#dayTabs .day,#dayTabs button").length, operator: !!panel.querySelector("#openDailyOperator") };
+    }, REMOVED);
+    assert.deepEqual(dayToDay.present, [], label + ": daily setup controls still in the page");
+    assert.equal(dayToDay.fields, false, label + ": daily setup block still in Day to Day");
+    assert.doesNotMatch(dayToDay.text, /LOCK DAILY SETUP|Date implemented|Plant start|Break excluded|Shift settings|editable until locked/i);
+    assert.equal(dayToDay.tabs, 6, label + ": six day tabs");
+    assert.equal(dayToDay.operator, true, label + ": OPERATOR ON DUTY kept");
+  }
+
+  // 2. Settings shift schedule still supplies new days; a locked day stays locked with its stored
+  //    times (also after the next save); render never throws without the old fields.
+  const weekKeys = await page.evaluate(() => { const t = new Date(), m = new Date(t.getFullYear(), t.getMonth(), t.getDate()); m.setDate(m.getDate() - (m.getDay() + 6) % 7); const f = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); const n = new Date(m); n.setDate(n.getDate() + 7); return { current: f(m), next: f(n) }; });
+  remoteEditBank(p => {
+    const app = p.appData; app.weeks = app.weeks || {};
+    app.shiftSchedule = { ...(app.shiftSchedule || {}), Monday: { start: "05:45", machine: "06:00", stop: "14:15", break1: 15, break2: 20 } };
+    delete app.weeks[weekKeys.next];
+    // The week as another device would have stored it (standard shift, Monday locked with its own times).
+    const std = [["06:30", "16:00", 75], ["06:30", "16:00", 75], ["06:30", "16:00", 75], ["06:30", "16:00", 75], ["06:30", "16:00", 75], ["07:30", "12:45", 20]];
+    const week = app.weeks[weekKeys.current] || (app.weeks[weekKeys.current] = { days: std.map(([start, stop, breakMinutes], i) => { const d = new Date(weekKeys.current + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return { date: d.toISOString().slice(0, 10), start, stop, machineStart: "", breakMinutes, startLocked: false, entries: [], dailyTasksDone: [] }; }) });
+    Object.assign(week.days[0], { startLocked: true, startLockedAt: "29/11/2026, 07:00:00", start: "06:10", stop: "15:50" });
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.click("#downtimeRefreshBtn");
+  await page.waitForFunction(() => !document.getElementById("downtimeRefreshBtn").disabled && /06:10/.test(document.querySelector("#weekBody tr")?.textContent || ""), null, { timeout: 30000 });
+  const lockedRow = await page.locator("#weekBody tr").first().textContent();
+  assert.match(lockedRow, /06:10/); assert.match(lockedRow, /15:50/);
+  await page.evaluate(() => { document.querySelector("details.weekly-collapse").open = true; document.querySelector("details.day-setup").open = true; });
+  await page.click("#nextWeek"); await page.waitForTimeout(300);
+  const nextMonday = await page.locator("#weekBody tr").first().textContent();
+  assert.match(nextMonday, /05:45/, "new day takes plant start from the Settings shift schedule: " + nextMonday);
+  assert.match(nextMonday, /14:15/, "new day takes plant finish from the Settings shift schedule");
+  await page.locator("#dayTabs > *").first().click(); await page.waitForTimeout(200);
+  assert.equal((await page.locator("#breakExcludedStat").textContent()).trim(), "00h 35m", "new day takes the break from the Settings shift schedule");
+  await page.click("#prevWeek"); await page.waitForTimeout(300);
+  // A later save keeps the lock and the stored times of the locked day.
+  await page.click("details.nav-menu > summary");
+  await page.locator('.shell .nav[data-view="settings"]').click();
+  await page.locator('[data-settings-open="areas"]').click();
+  await page.fill("#newAreaPreset", "POLISH AREA"); await page.click("#addAreaPresetBtn");
+  await page.waitForFunction(() => /Added area POLISH AREA/.test(document.getElementById("areaPresetAdminMsg")?.textContent || ""), null, { timeout: 30000 });
+  const savedDay = JSON.parse(gh.readFile(REPO, BANK)).rows[0].payload.appData.weeks[weekKeys.current].days[0];
+  assert.deepEqual({ startLocked: savedDay.startLocked, startLockedAt: savedDay.startLockedAt, start: savedDay.start, stop: savedDay.stop }, { startLocked: true, startLockedAt: "29/11/2026, 07:00:00", start: "06:10", stop: "15:50" }, "locked day unchanged after a save");
+  await page.click("#returnMainMenu"); await page.waitForTimeout(300);
+  assert.deepEqual(errors, [], "render() without the daily setup fields: " + errors.join(" | "));
+
+  // 3. Weekly summary: column order, daily PDF button, phone visibility.
+  for (const [label, viewport] of [["desktop", { width: 1440, height: 1000 }], ["phone", { width: 390, height: 844 }]]) {
+    await page.setViewportSize(viewport);
+    await toHub(); await openDowntime();
+    await page.evaluate(() => { document.querySelector("details.weekly-collapse").open = true; });
+    await page.locator(".unified-weekly-panel").scrollIntoViewIfNeeded();
+    const weekly = await page.evaluate(() => {
+      const r = el => el.getBoundingClientRect();
+      const wrap = document.querySelector(".weekly-table-wrap"), controls = document.querySelector(".weekly-controls");
+      const daily = document.getElementById("exportDailyBtn"), weeklyBtn = document.getElementById("exportBtn");
+      const lh = parseFloat(getComputedStyle(daily).lineHeight) || 16;
+      const ths = [...document.querySelectorAll(".weekly-table-wrap thead th")];
+      return {
+        head: ths.map(th => th.textContent.trim()),
+        hidden: ths.filter(th => getComputedStyle(th).display === "none").map(th => th.textContent.trim()),
+        cells: [...document.querySelectorAll("#weekBody tr:first-child td")].length,
+        firstThreeInside: ths.slice(0, 3).every(th => r(th).right <= r(wrap).right + 0.5 && r(th).left >= r(wrap).left - 0.5),
+        dailyW: r(daily).width, controlsW: r(controls).width, weeklyW: r(weeklyBtn).width,
+        dailyLines: Math.round((daily.scrollHeight - parseFloat(getComputedStyle(daily).paddingTop) - parseFloat(getComputedStyle(daily).paddingBottom)) / lh),
+        dailyAbove: r(daily).bottom <= r(weeklyBtn).top + 1, dailyHandler: typeof daily.onclick === "function", weeklyHandler: typeof weeklyBtn.onclick === "function",
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    assert.deepEqual(weekly.head, WEEK_HEAD, label + ": weekly column order");
+    assert.deepEqual(weekly.hidden, [], label + ": no weekly column hidden");
+    assert.equal(weekly.cells, 8, label + ": eight cells per weekly row");
+    assert.equal(weekly.firstThreeInside, true, label + ": Day, Downtime, Downtime % visible without scrolling");
+    assert.ok(Math.abs(weekly.dailyW - weekly.controlsW) <= 1 && Math.abs(weekly.weeklyW - weekly.controlsW) <= 1, label + ": both export buttons full width " + JSON.stringify(weekly));
+    assert.equal(weekly.dailyLines, 1, label + ": Export Daily PDF on one line " + JSON.stringify(weekly));
+    assert.equal(weekly.dailyAbove, true); assert.equal(weekly.dailyHandler, true); assert.equal(weekly.weeklyHandler, true);
+    assert.ok(weekly.overflow <= 1, label + ": page does not scroll sideways");
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await toHub(); await openDowntime();
+
+  // 4. Refresh: DOWNTIME hero icon and menu REFRESH DATA reload central data and notify every module.
+  await page.evaluate(() => { window.__refreshEvents = 0; window.addEventListener("yardhub:manual-refresh", () => window.__refreshEvents++); });
+  const icons = await page.evaluate(() => [...document.querySelectorAll("[data-yardhub-refresh]")].map(b => ({ id: b.id, name: b.getAttribute("aria-label") })));
+  assert.ok(icons.some(i => i.id === "downtimeRefreshBtn" && i.name === "Refresh YARD HUB data"), "DOWNTIME hero refresh icon " + JSON.stringify(icons));
+  const heroIcon = await page.evaluate(() => { const b = document.getElementById("downtimeRefreshBtn").getBoundingClientRect(), m = document.querySelector("details.nav-menu>summary").getBoundingClientRect(); return { w: b.width, h: b.height, sameRow: Math.abs(b.top - m.top) < 2, leftOfMenu: b.right <= m.left }; });
+  assert.ok(heroIcon.w <= 46 && heroIcon.h <= 46 && heroIcon.sameRow && heroIcon.leftOfMenu, "hero refresh icon sits with the menu/home icons " + JSON.stringify(heroIcon));
+  remoteEditBank(p => { p.appData.areas = ["REMOTE AREA ONE"]; });
+  let calls = await refreshWith("#downtimeRefreshBtn");
+  assert.ok(calls.some(c => c.includes("downtime_central_bank")), "hero icon reads the central bank: " + calls.join(" | "));
+  assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA ONE/, "hero icon loaded the remote change");
+  assert.equal(await page.evaluate(() => window.__refreshEvents), 1, "hero icon notified every module");
+  remoteEditBank(p => { p.appData.areas = ["REMOTE AREA TWO"]; });
+  await page.click("details.nav-menu > summary");
+  calls = await refreshWith("#manualRefreshBtn");
+  assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA TWO/, "menu REFRESH DATA loaded the remote change");
+  assert.equal(await page.evaluate(() => window.__refreshEvents), 2, "menu REFRESH DATA now notifies every module");
+  assert.match(await page.locator("#manualRefreshBtn").textContent(), /REFRESH DATA/);
+  assert.match(await page.locator("#lastSync").textContent(), /Last successful refresh/);
+
+  // GATELOG: icon in the hero actions; reloads central data and GATELOG entries from GitHub.
+  await toHub();
+  await page.click("#launchGatelogBtn"); await page.locator("#gatelogRefreshBtn").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(800);
+  remoteEditBank(p => { p.appData.areas = ["REMOTE AREA THREE"]; });
+  calls = await refreshWith("#gatelogRefreshBtn");
+  assert.ok(calls.some(c => c.includes("downtime_central_bank")), "GATELOG icon reads the central bank");
+  assert.ok(calls.some(c => /gatelog_/.test(c)), "GATELOG icon reloads GATELOG entries: " + calls.join(" | "));
+  assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA THREE/);
+  assert.equal(await page.locator("#gatelogRefreshBtn").isVisible(), true, "GATELOG refresh icon still rendered after reload");
+
+  // Staff management screen (shared with Hub Settings): icon in the heading; reloads users / roles.
+  await toHub();
+  await page.click("#launchStaffManagementBtn"); await page.locator("#yardHubSettingsRefreshBtn").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(800);
+  calls = await refreshWith("#yardHubSettingsRefreshBtn");
+  assert.ok(calls.some(c => c.includes("downtime_central_bank")), "Staff management icon reads the central bank");
+  assert.ok(calls.some(c => /yard_role|yard_hub_tier/.test(c)), "Staff management icon reloads users / roles: " + calls.join(" | "));
+
+  // STAFF directory workspace: icon in its heading; reloads the central roster.
+  await toHub();
+  await page.evaluate(() => window.launchStaffWorkspace()); await page.locator("#staffRefreshBtn").waitFor({ state: "visible", timeout: 30000 });
+  calls = await refreshWith("#staffRefreshBtn");
+  assert.ok(calls.some(c => c.includes("downtime_central_bank")), "STAFF icon reads the central bank");
+
+  // Launcher REFRESH DATA kept (one only).
+  await toHub();
+  assert.equal(await page.locator(".yard-hero button:has-text('REFRESH DATA')").count(), 1, "one launcher REFRESH DATA");
+  remoteEditBank(p => { p.appData.areas = ["REMOTE AREA FOUR"]; });
+  calls = await refreshWith("#yardHubRefreshBtn");
+  assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA FOUR/, "launcher REFRESH DATA loaded the remote change");
+
+  // R&M (own page): icon in hero actions reloads R&M from GitHub.
+  await page.click("#launchRepairMaintenanceBtn");
+  await page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 }); await page.waitForLoadState("networkidle"); await page.waitForTimeout(1500);
+  calls = await refreshWith("#rmRefreshBtn");
+  assert.ok(calls.some(c => /repair_maintenance|yard_role|downtime_central/.test(c)), "R&M icon reloads R&M data: " + calls.join(" | "));
+
+  assert.deepEqual(external, [], "External requests: " + external.join(", "));
+  assert.deepEqual(errors, [], "Page errors: " + errors.join(" | "));
+  console.log("PASS: YARDHUB UI polish — daily setup removed (data kept), weekly order + export buttons, refresh reloads every module from GitHub");
+} finally {
+  await browser.close(); server.close();
+}

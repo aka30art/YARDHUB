@@ -747,7 +747,7 @@
     $('backToMachineryFromSettings')?.addEventListener('click',renderSelector);
     $('backFromCustomCategory')?.addEventListener('click',renderSelector);
     window.addEventListener('yard-hub:application-structure',event=>applyMachineCategoryConfig(event.detail?.repairMaintenanceCategories?.categories));
-    window.addEventListener('yardhub:manual-refresh',async()=>{
+    async function refreshRepairMaintenanceFromGitHub(){
       if(document.querySelector('.frame')?.hidden)return;
       try{
         if(!currentMachine){await init();return}
@@ -756,6 +756,18 @@
         if(selectedAssetId)await selectMachineAsset(selectedAssetId);
         if(currentFault)await refreshDetails();
       }catch(error){say(error.message||'R&M manual refresh failed.','dashboardStatus','error')}
+    }
+    window.addEventListener('yardhub:manual-refresh',event=>{const work=refreshRepairMaintenanceFromGitHub();event.detail?.waitUntil?.(work)});
+    // R&M runs on its own page, so its refresh icon reloads this page's R&M records from GitHub;
+    // the other modules reload from GitHub when YARD HUB is opened again.
+    $('rmRefreshBtn')?.addEventListener('click',async event=>{
+      const button=event.currentTarget;if(button.disabled)return;
+      button.disabled=true;button.setAttribute('aria-busy','true');button.title='Refreshing YARD HUB data…';
+      try{
+        const pending=[];
+        window.dispatchEvent(new CustomEvent('yardhub:manual-refresh',{detail:{refreshedAt:new Date().toISOString(),waitUntil:work=>{pending.push(Promise.resolve(work).catch(()=>{}))}}}));
+        await Promise.all(pending);
+      }finally{button.disabled=false;button.setAttribute('aria-busy','false');button.title='Refresh YARD HUB data'}
     });
     document.querySelectorAll('#settingsMachineGrid .machine-card[data-settings-machine]').forEach(button=>button.addEventListener('click',()=>openMachineSettings(button.dataset.settingsMachine)));
     $('machineAssetSelect')?.addEventListener('change',event=>selectMachineAsset(event.target.value));

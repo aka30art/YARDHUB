@@ -48,3 +48,5 @@ jobs:
           name: yardhub-downtime-ui-screens
           path: ci-screens/downtime-ui/
           if-no-files-found: ignore
+      - name: UI polish regression (Day to Day setup removed, weekly summary layout, hub-wide refresh; in-memory fake GitHub)
+        run: npm run test:ui-polish
