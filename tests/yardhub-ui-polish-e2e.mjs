@@ -176,6 +176,8 @@ try {
   await page.waitForFunction(() => /Added area POLISH AREA/.test(document.getElementById("areaPresetAdminMsg")?.textContent || ""), null, { timeout: 30000 });
   const savedDay = JSON.parse(gh.readFile(REPO, BANK)).rows[0].payload.appData.weeks[weekKeys.current].days[0];
   assert.deepEqual({ startLocked: savedDay.startLocked, startLockedAt: savedDay.startLockedAt, start: savedDay.start, stop: savedDay.stop }, { startLocked: true, startLockedAt: "29/11/2026, 07:00:00", start: "06:10", stop: "15:50" }, "locked day unchanged after a save");
+  // Settings sub-pages only offer BACK TO SETTINGS; BACK TO DOWNTIME returns from the settings hub.
+  await page.click("#settingsPanelAreas [data-settings-back]"); await page.waitForTimeout(200);
   await page.click("#returnMainMenu"); await page.waitForTimeout(300);
   assert.deepEqual(errors, [], "render() without the daily setup fields: " + errors.join(" | "));
 
@@ -218,8 +220,11 @@ try {
   await page.evaluate(() => { window.__refreshEvents = 0; window.addEventListener("yardhub:manual-refresh", e => { if (!e.detail?.auto) window.__refreshEvents++; }); });
   const icons = await page.evaluate(() => [...document.querySelectorAll("[data-yardhub-refresh]")].map(b => ({ id: b.id, name: b.getAttribute("aria-label") })));
   assert.ok(icons.some(i => i.id === "downtimeRefreshBtn" && i.name === "Refresh WS PILOT data"), "DOWNTIME hero refresh icon " + JSON.stringify(icons));
-  const heroIcon = await page.evaluate(() => { const b = document.getElementById("downtimeRefreshBtn").getBoundingClientRect(), m = document.querySelector("details.nav-menu>summary").getBoundingClientRect(); return { w: b.width, h: b.height, sameRow: Math.abs(b.top - m.top) < 2, leftOfMenu: b.right <= m.left }; });
-  assert.ok(heroIcon.w <= 46 && heroIcon.h <= 46 && heroIcon.sameRow && heroIcon.leftOfMenu, "hero refresh icon sits with the menu/home icons " + JSON.stringify(heroIcon));
+  // The icon box keeps its size (46px desktop); the word REFRESH sits underneath it, outside the box.
+  const heroIcon = await page.evaluate(() => { const btn = document.getElementById("downtimeRefreshBtn"), b = btn.getBoundingClientRect(), m = document.querySelector("details.nav-menu>summary").getBoundingClientRect(), svg = btn.querySelector("svg").getBoundingClientRect(), word = btn.querySelector(".downtime-hero-word"), wr = word?.getBoundingClientRect(); return { w: b.width, h: b.height, svgW: svg.width, svgH: svg.height, sameRow: Math.abs(b.top - m.top) < 2, leftOfMenu: b.right <= m.left, word: word?.textContent, wordBelow: !!wr && wr.height > 0 && wr.top >= b.bottom - 1 }; });
+  assert.ok(heroIcon.w === 46 && heroIcon.h === 46 && heroIcon.sameRow && heroIcon.leftOfMenu, "hero refresh icon sits with the menu/home icons " + JSON.stringify(heroIcon));
+  assert.ok(heroIcon.svgW >= 22 && heroIcon.svgH >= 22, "refresh icon not shrunk " + JSON.stringify(heroIcon));
+  assert.ok(heroIcon.word === "REFRESH" && heroIcon.wordBelow, "REFRESH word under the icon " + JSON.stringify(heroIcon));
   remoteEditBank(p => { p.appData.areas = ["REMOTE AREA ONE"]; });
   let calls = await refreshWith("#downtimeRefreshBtn");
   assert.ok(calls.some(c => c.includes("downtime_central_bank")), "hero icon reads the central bank: " + calls.join(" | "));
@@ -233,15 +238,18 @@ try {
   assert.match(await page.locator("#manualRefreshBtn").textContent(), /REFRESH DATA/);
   assert.match(await page.locator("#lastSync").textContent(), /Last successful refresh/);
 
-  // Section pages (menu and home hidden): the refresh icon sits at the right edge of the hero.
+  // Section pages (WEEKLY Reports, Settings) keep the same header: refresh, menu and home all visible,
+  // refresh still left of the menu, and BACK TO DOWNTIME returns to the day screen.
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width < 700 ? 844 : 1000 });
-    if (!(await page.evaluate(() => document.querySelector("details.nav-menu").open))) await page.click("details.nav-menu > summary");
-    await page.locator('.shell .nav[data-view="settings"]').click(); await page.waitForTimeout(300);
-    const placed = await page.evaluate(() => { const side = document.querySelector(".shell>.side").getBoundingClientRect(), b = document.getElementById("downtimeRefreshBtn").getBoundingClientRect(), pad = parseFloat(getComputedStyle(document.querySelector(".shell>.side")).paddingRight); return { section: document.body.classList.contains("section-page-open"), gap: Math.round(side.right - b.right - pad) }; });
-    assert.equal(placed.section, true);
-    assert.ok(Math.abs(placed.gap) <= 2, width + "px: section-page refresh icon at the right edge " + JSON.stringify(placed));
-    await page.click("#returnMainMenu"); await page.waitForTimeout(300);
+    for (const view of ["settings", "reports"]) {
+      if (!(await page.evaluate(() => document.querySelector("details.nav-menu").open))) await page.click("details.nav-menu > summary");
+      await page.locator('.shell .nav[data-view="' + view + '"]').click(); await page.waitForTimeout(300);
+      const placed = await page.evaluate(() => { const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== "none"; const b = document.getElementById("downtimeRefreshBtn"), m = document.querySelector("details.nav-menu>summary"), h = document.getElementById("backToYardHub"); return { section: document.body.classList.contains("section-page-open"), refresh: vis(b), menu: vis(m), home: vis(h), leftOfMenu: b.getBoundingClientRect().right <= m.getBoundingClientRect().left, menuLeftOfHome: m.getBoundingClientRect().right <= h.getBoundingClientRect().left, sameRow: Math.abs(b.getBoundingClientRect().top - h.getBoundingClientRect().top) < 2 }; });
+      assert.deepEqual(placed, { section: true, refresh: true, menu: true, home: true, leftOfMenu: true, menuLeftOfHome: true, sameRow: true }, width + "px " + view + ": header keeps refresh, menu and home " + JSON.stringify(placed));
+      await page.click("#returnMainMenu"); await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => document.querySelector(".view.active")?.id), "weekly", width + "px: BACK TO DOWNTIME from " + view + " goes to the day screen");
+    }
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
 
