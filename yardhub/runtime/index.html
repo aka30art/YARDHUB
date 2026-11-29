@@ -742,30 +742,30 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
     <div id="yardHubOfflineBanner" class="yard-hub-footer" hidden>OFFLINE MODE · CACHED DATA · READ ONLY · NOT SAVED TO GITHUB</div>
     <div class="yard-modules-heading"><strong>APPLICATIONS</strong><span>SELECT A MODULE TO CONTINUE</span></div>
     <section class="yard-grid" aria-label="Yard applications">
+      <button class="yard-tile yard-tile-active" id="launchGatelogBtn" data-app="gatelog" type="button" aria-label="Open GATELOG customer and site entry management">
+        <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M22 15h42l14 14v56H22z"/><path d="M64 15v16h14M34 46h32M34 59h32M34 72h21"/><circle class="accent" cx="72" cy="72" r="17"/><path class="accent" d="M72 63v10l7 4"/></svg></span>
+        <span class="yard-tile-divider" aria-hidden="true"></span>
+        <span class="yard-tile-copy"><strong>GATELOG</strong><small>CUSTOMER &amp; SITE ENTRY MANAGEMENT</small><span class="yard-tile-status">LIVE APPLICATION</span></span>
+      </button>
       <button class="yard-tile yard-tile-active" id="launchDowntimeBtn" data-app="downtime" type="button" aria-label="Open DOWNTIME application">
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="15" y="20" width="65" height="65" rx="9"/><path d="M30 10v20M65 10v20M16 39h63"/><path d="M30 53h11M52 53h11M30 67h11M52 67h11"/><circle class="accent" cx="73" cy="73" r="17"/><path class="accent" d="M73 63v11l7 4"/></svg></span>
         <span class="yard-tile-divider" aria-hidden="true"></span>
         <span class="yard-tile-copy"><strong>DOWNTIME</strong><small>PLANT DOWNTIME &amp; OPERATIONS</small><span class="yard-tile-status">LIVE APPLICATION</span></span>
-      </button>
-      <button class="yard-tile yard-tile-locked" id="launchStaffManagementBtn" data-app="staff-management" type="button" aria-describedby="yardFloorStatus" aria-label="Open Staff Management">
-        <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8 28 50 7l42 21-42 22Z"/><path class="accent" d="m12 48 38 20 38-20M12 66l38 20 38-20"/></svg></span>
-        <span class="yard-tile-divider" aria-hidden="true"></span>
-        <span class="yard-tile-copy"><strong>STAFF MANAGEMENT</strong><small>STAFF &amp; YARD OPERATIONS</small><span class="yard-tile-status" id="yardFloorStatus">CHECKING ACCESS</span></span>
       </button>
       <button class="yard-tile yard-tile-locked" data-app="check-sheets" type="button" disabled aria-describedby="yardCheckSheetsStatus">
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="17" y="15" width="66" height="76" rx="8"/><path d="M35 15v-6a8 8 0 0 1 16 0v6"/><path class="accent" d="m30 39 6 6 10-12M53 42h17M30 59l6 6 10-12M53 62h17M30 79l6 6 10-12M53 82h17"/></svg></span>
         <span class="yard-tile-divider" aria-hidden="true"></span>
         <span class="yard-tile-copy"><strong>DAILY</strong><small>INSPECTIONS &amp; COMPLIANCE</small><span class="yard-tile-status" id="yardCheckSheetsStatus">COMING LATER</span></span>
       </button>
-      <button class="yard-tile yard-tile-active" id="launchGatelogBtn" data-app="gatelog" type="button" aria-label="Open GATELOG customer and site entry management">
-        <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M22 15h42l14 14v56H22z"/><path d="M64 15v16h14M34 46h32M34 59h32M34 72h21"/><circle class="accent" cx="72" cy="72" r="17"/><path class="accent" d="M72 63v10l7 4"/></svg></span>
-        <span class="yard-tile-divider" aria-hidden="true"></span>
-        <span class="yard-tile-copy"><strong>GATELOG</strong><small>CUSTOMER &amp; SITE ENTRY MANAGEMENT</small><span class="yard-tile-status">LIVE APPLICATION</span></span>
-      </button>
       <button class="yard-tile yard-tile-active" id="launchRepairMaintenanceBtn" data-app="repair-maintenance" type="button" aria-describedby="yardRepairStatus">
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M18 22a25 25 0 0 0 29 32l31 31a9 9 0 0 0 13-13L60 41a25 25 0 0 0-32-29l15 15-14 14Z"/><path class="accent" d="m28 60-13 13a9 9 0 0 0 13 13l13-13"/></svg></span>
         <span class="yard-tile-divider" aria-hidden="true"></span>
         <span class="yard-tile-copy"><strong>R&amp;M</strong><small>REPAIRS &amp; MAINTENANCE</small><span class="yard-tile-status" id="yardRepairStatus">CHECKING ACCESS</span></span>
+      </button>
+      <button class="yard-tile yard-tile-locked" id="launchStaffManagementBtn" data-app="staff-management" type="button" aria-describedby="yardFloorStatus" aria-label="Open Staff Management">
+        <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8 28 50 7l42 21-42 22Z"/><path class="accent" d="m12 48 38 20 38-20M12 66l38 20 38-20"/></svg></span>
+        <span class="yard-tile-divider" aria-hidden="true"></span>
+        <span class="yard-tile-copy"><strong>STAFF MANAGEMENT</strong><small>STAFF &amp; YARD OPERATIONS</small><span class="yard-tile-status" id="yardFloorStatus">CHECKING ACCESS</span></span>
       </button>
       <button class="yard-tile yard-tile-active" id="yardHubSettingsBtn" data-app="settings" type="button" aria-label="Open WS PILOT Settings" hidden>
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M42 10h16l3 10a32 32 0 0 1 7 4l10-4 8 14-7 7a32 32 0 0 1 0 9l7 7-8 14-10-4a32 32 0 0 1-7 4l-3 10H42l-3-10a32 32 0 0 1-7-4l-10 4-8-14 7-7a32 32 0 0 1 0-9l-7-7 8-14 10 4a32 32 0 0 1 7-4Z"/><circle class="accent" cx="50" cy="45" r="13"/></svg></span>
