@@ -477,10 +477,6 @@ body.overview-overlay-open{overflow:hidden}
 @media(max-width:600px){.operator-duty-inline{width:100%;margin:5px 0 0;justify-content:space-between}.operator-duty-button{flex:1}.operator-duty-status{font-size:9px}.daily-operator-modal{width:100%}}
 </style><style>
 .day-setup-panel{position:relative}
-.day-setup>summary{padding-right:122px}
-.day-tasks-trigger{position:absolute;z-index:3;right:38px;top:7px;width:32px;height:32px;min-height:32px;padding:5px;display:grid;place-items:center;background:#122a39;border:1px solid #3b5a6e;border-radius:8px;color:#ffd21b}
-.day-tasks-trigger:hover{border-color:#ffd21b;background:#1b3545}
-.day-tasks-trigger svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .daily-task-add{display:flex;gap:8px;align-items:stretch}
 .daily-task-add input{flex:1;min-width:0}
 .daily-task-preset-list{display:grid;gap:7px;margin-top:12px}
@@ -504,8 +500,6 @@ body.overview-overlay-open{overflow:hidden}
 .daily-task-item.is-complete span{color:#9db5a7;text-decoration:line-through}
 .daily-tasks-empty{padding:18px 12px;text-align:center;background:#0a1a25;border:1px dashed #355064;border-radius:10px;color:#a9bdca;font-size:13px;line-height:1.5}
 @media(max-width:600px){
- .day-setup>summary{padding-right:76px}
- .day-tasks-trigger{right:34px;top:7px;width:31px;height:31px}
  .daily-task-add{align-items:stretch}
  .daily-task-add button{padding:8px 9px;font-size:11px}
  .daily-tasks-modal{padding:15px}
@@ -557,8 +551,6 @@ body.overview-overlay-open{overflow:hidden}
 }
 </style>
 <style id="crew-switchboard-css">
-.crew-switchboard-trigger{right:78px}
-.crew-switchboard-trigger svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .crew-switchboard-backdrop{position:fixed;inset:0;z-index:10020;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}
 .crew-switchboard-backdrop[hidden]{display:none}
 .crew-switchboard-modal{width:min(560px,100%);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #3b566a;border-radius:16px;box-shadow:0 24px 80px #0009}
@@ -941,28 +933,26 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <aside class="side downtime-hero" aria-label="DOWNTIME header and main menu">
 <div class="downtime-hero-art" aria-hidden="true"><span class="downtime-hero-grid"></span><span class="downtime-hero-stripe"></span></div>
 <div class="brand"><span class="downtime-brand-name" aria-hidden="true">WS PILOT</span><span class="downtime-brand-rule" aria-hidden="true"></span><span class="downtime-visually-hidden">WS PILOT — Worksite Pilot</span></div>
-<button id="backToYardHub" class="nav yard-return-button" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="downtime-hero-label">BACK TO WS PILOT</span></button>
-<button id="downtimeRefreshBtn" class="yardhub-refresh-icon downtime-refresh-icon" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+<button id="backToYardHub" class="nav yard-return-button" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="downtime-hero-label">BACK TO WS PILOT</span><span class="downtime-hero-word" aria-hidden="true">HOME</span></button>
+<button id="downtimeRefreshBtn" class="yardhub-refresh-icon downtime-refresh-icon" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="downtime-hero-word" aria-hidden="true">REFRESH</span></button>
 <details class="nav-menu">
-<summary aria-label="Open DOWNTIME main menu" title="DOWNTIME Main Menu"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="downtime-hero-label">MAIN MENU · OPEN TO NAVIGATE</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
+<summary aria-label="Open DOWNTIME main menu" title="DOWNTIME Main Menu"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="downtime-hero-label">MAIN MENU · OPEN TO NAVIGATE</span><span class="downtime-hero-word" aria-hidden="true">MENU</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
 <div class="downtime-menu-panel">
 <div class="nav-items">
 <div id="menuAccount" class="menu-account" hidden><span>LOGGED IN AS</span><strong id="menuAccountName">—</strong></div>
-<button class="nav active" data-view="weekly">▦ &nbsp; DOWNTIME</button>
+<button class="nav active" data-view="weekly">▦ &nbsp; TODAY</button>
 <button class="nav" data-view="reports">▤ &nbsp; WEEKLY Reports</button>
-
+<a class="nav overview-link" href="plant-overview-preview.html" aria-haspopup="dialog" aria-controls="overviewOverlay" aria-expanded="false">▦ &nbsp; Overview</a>
+<div id="menuAdminHeading" class="menu-group-heading" role="presentation">ADMIN</div>
 <button class="nav" data-view="settings">⚙ &nbsp; Settings</button>
 <a id="centralAdminNav" class="nav central-admin-nav" href="central-bank-admin.html" target="_blank" rel="noopener" style="display:none">▣ &nbsp; Central Data Bank Admin</a>
-<a class="nav overview-link" href="plant-overview-preview.html" aria-haspopup="dialog" aria-controls="overviewOverlay" aria-expanded="false">▦ &nbsp; Overview</a>
+<button id="manualRefreshBtn" type="button" class="menu-action">↻ REFRESH DATA</button>
 <button id="logoutBtn" class="nav logout-nav" type="button" aria-label="Log out and return to USER login">↪ &nbsp; LOG OUT</button>
 </div>
 <div class="menu-utilities">
 <div id="cloudStatus" class="menu-status">Cloud status · sign in required</div>
 <div id="lastSync" class="menu-sync">Last successful refresh · —</div>
 <div id="subtitle" hidden>Weekly recording sheet · Monday–Saturday</div>
-<button id="manualRefreshBtn" type="button" class="menu-action">↻ REFRESH DATA</button>
-
-
 <div id="onDuty" class="pill menu-duty">OPERATOR ON DUTY · NOT ASSIGNED</div>
 </div>
 </div>
@@ -971,7 +961,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div class="sidefoot">75-minute daily break excluded from calculations.</div>
 </aside>
 <main>
-<button id="returnMainMenu" type="button" aria-label="Return to main menu">← &nbsp; BACK TO MAIN MENU</button>
+<button id="returnMainMenu" type="button" aria-label="Back to the DOWNTIME day screen">← &nbsp; BACK TO DOWNTIME</button>
 <section id="weekly" class="view active">
 <section class="daily-stats" aria-labelledby="dailyStatsHeading">
 <h2 id="dailyStatsHeading" class="daily-stats-heading">DAY AT A GLANCE</h2>
@@ -987,8 +977,6 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div class="layout">
 <div>
 <div class="panel day-setup-panel">
-<button id="openDailyTasks" class="day-tasks-trigger" type="button" title="Daily Tasks" aria-label="Open Daily Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h6a2 2 0 0 1 2 2V20H7V6.5a2 2 0 0 1 2-2Z"/><path d="M9 4.5V3h6v1.5M10 10h4M10 13.5h4M10 17h4"/></svg></button>
-<button id="crewSwitchboardBtn" class="day-tasks-trigger crew-switchboard-trigger" type="button" title="Crew Switchboard" aria-label="Open Crew Switchboard" aria-haspopup="dialog" aria-controls="crewSwitchboardBackdrop" aria-expanded="false" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.6V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.7M21 20v-1.4a3.6 3.6 0 0 0-2.8-3.5"/></svg></button>
 <details class="day-setup">
 <summary>
 <span class="day-setup-label">DAY TO DAY</span>
@@ -1005,6 +993,10 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <h2>Downtime entries</h2>
 <div class="tablewrap entrylistwrap"><table class="entrylisttable"><tbody id="entriesBody"></tbody></table></div>
 <div class="entry-actions">
+<div class="day-tools" role="group" aria-label="Daily tools">
+<button id="openDailyTasks" class="day-tool-btn" type="button" title="Daily Tasks" aria-label="Open Daily Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h6a2 2 0 0 1 2 2V20H7V6.5a2 2 0 0 1 2-2Z"/><path d="M9 4.5V3h6v1.5M10 10h4M10 13.5h4M10 17h4"/></svg><span>DAILY CHECKLIST</span></button>
+<button id="crewSwitchboardBtn" class="day-tool-btn crew-switchboard-trigger" type="button" title="Crew Switchboard" aria-label="Open Crew Switchboard" aria-haspopup="dialog" aria-controls="crewSwitchboardBackdrop" aria-expanded="false" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.6V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.7M21 20v-1.4a3.6 3.6 0 0 0-2.8-3.5"/></svg><span>CREW</span></button>
+</div>
 <button class="add" id="addEntry">＋ ADD DOWNTIME ENTRY</button>
 <button id="undoBtn" class="danger">↶ UNDO LAST ACTION</button>
 </div>
@@ -1635,10 +1627,12 @@ function settingsAccess(section){
 function anySettingsAccess(){return ['areas','stations','reasons','schedule','dailyTasks','accessRights'].some(settingsAccess)}
 function renderSettingsHub(){const access={users:settingsAccess('users'),areas:settingsAccess('areas'),stations:settingsAccess('stations'),reasons:settingsAccess('reasons'),schedule:settingsAccess('schedule'),dailyTasks:settingsAccess('dailyTasks'),staff:settingsAccess('staff'),accessRights:settingsAccess('accessRights')};document.querySelectorAll('[data-settings-open]').forEach(button=>{const key=button.dataset.settingsOpen;button.hidden=key==='staff'||!access[key]});const ownerAccess=$('settingsOwnerAccess');if(ownerAccess)ownerAccess.hidden=!access.accessRights;const areasControls=$('settingsAreasAdminControls');if(areasControls)areasControls.style.display=settingsAccess('areas')?'block':'none';const empty=$('settingsHubEmpty');if(empty)empty.hidden=['areas','stations','reasons','schedule','dailyTasks','accessRights'].some(key=>access[key]);const openPanel=document.querySelector('.settings-panel:not([hidden])');if(openPanel){const section=({settingsPanelUsers:'users',settingsPanelAreas:'areas',settingsPanelStations:'stations',settingsPanelReasons:'reasons',settingsPanelSchedule:'schedule',settingsPanelDailyTasks:'dailyTasks',settingsPanelStaff:'staff',settingsPanelAccessRights:'accessRights'})[openPanel.id];if(!section||!settingsAccess(section))showSettingsHub()}}
 function setStaffWorkspaceNavigation(hidden){const menu=document.querySelector('.shell .nav-menu');if(!menu)return;if(hidden)menu.open=false;menu.hidden=Boolean(hidden)}
-function showSettingsHub(){setStaffWorkspaceNavigation(false);document.querySelector('.shell')?.classList.remove('staff-workspace-active');const hub=$('settingsHub');if(hub)hub.hidden=false;document.querySelectorAll('.settings-panel').forEach(panel=>panel.hidden=true);document.querySelectorAll('[data-settings-open]').forEach(button=>button.setAttribute('aria-expanded','false'));$('subtitle').textContent='Settings hub · Administration and configuration';renderSettingsHub()}
-function openSettingsPanel(section){if(!settingsAccess(section))return;const ids={users:'settingsPanelUsers',areas:'settingsPanelAreas',stations:'settingsPanelStations',reasons:'settingsPanelReasons',schedule:'settingsPanelSchedule',dailyTasks:'settingsPanelDailyTasks',staff:'settingsPanelStaff',accessRights:'settingsPanelAccessRights'};const titles={users:'Users',areas:'Area Presets',stations:'Station Manager',reasons:'Reason Presets',schedule:'Shift & Breaktime Schedule',dailyTasks:'Daily Tasks',staff:'Staff',accessRights:'Access and Rights'};const panel=$(ids[section]);if(!panel)return;document.querySelector('.shell')?.classList.toggle('staff-workspace-active',section==='staff');setStaffWorkspaceNavigation(section==='staff');const hub=$('settingsHub');if(hub)hub.hidden=true;document.querySelectorAll('.settings-panel').forEach(item=>item.hidden=item!==panel);document.querySelectorAll('[data-settings-open]').forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.settingsOpen===section)));$('subtitle').textContent='Settings · '+titles[section];if(section==='areas')renderAreaPresetSettings();if(section==='stations')renderStationManager();if(section==='accessRights')renderAccessRights();}
+function showSettingsHub(){document.body.classList.remove('settings-subpage-open');setStaffWorkspaceNavigation(false);document.querySelector('.shell')?.classList.remove('staff-workspace-active');const hub=$('settingsHub');if(hub)hub.hidden=false;document.querySelectorAll('.settings-panel').forEach(panel=>panel.hidden=true);document.querySelectorAll('[data-settings-open]').forEach(button=>button.setAttribute('aria-expanded','false'));$('subtitle').textContent='Settings hub · Administration and configuration';renderSettingsHub()}
+function openSettingsPanel(section){if(!settingsAccess(section))return;const ids={users:'settingsPanelUsers',areas:'settingsPanelAreas',stations:'settingsPanelStations',reasons:'settingsPanelReasons',schedule:'settingsPanelSchedule',dailyTasks:'settingsPanelDailyTasks',staff:'settingsPanelStaff',accessRights:'settingsPanelAccessRights'};const titles={users:'Users',areas:'Area Presets',stations:'Station Manager',reasons:'Reason Presets',schedule:'Shift & Breaktime Schedule',dailyTasks:'Daily Tasks',staff:'Staff',accessRights:'Access and Rights'};const panel=$(ids[section]);if(!panel)return;document.body.classList.add('settings-subpage-open');document.querySelector('.shell')?.classList.toggle('staff-workspace-active',section==='staff');setStaffWorkspaceNavigation(section==='staff');const hub=$('settingsHub');if(hub)hub.hidden=true;document.querySelectorAll('.settings-panel').forEach(item=>item.hidden=item!==panel);document.querySelectorAll('[data-settings-open]').forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.settingsOpen===section)));$('subtitle').textContent='Settings · '+titles[section];if(section==='areas')renderAreaPresetSettings();if(section==='stations')renderStationManager();if(section==='accessRights')renderAccessRights();}
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPanel(button.dataset.settingsOpen)));
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',showSettingsHub));
+/* BACK TO DOWNTIME: reset any open settings page, then switch to the day screen exactly like the TODAY menu item. */
+$('returnMainMenu')?.addEventListener('click',()=>{if(document.querySelector('.settings-panel:not([hidden])'))showSettingsHub();document.querySelector('.shell .nav[data-view="weekly"]')?.click()});
 document.querySelectorAll('.nav').forEach(b=>b.onclick=e=>{if(b.classList.contains('overview-link')){e.preventDefault();openPlantOverview();return;}document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view));if(b.dataset.view==='settings'){showSettingsHub();renderSettingsHub();$('subtitle').textContent='Settings hub · Administration and configuration'}else $('subtitle').textContent=b.dataset.view==='weekly'?'Weekly recording sheet · Monday–Saturday':b.dataset.view==='reports'?'Weekly reports archive':b.dataset.view==='settings'?'Manage users and settings':'Manage users and settings';if(b.dataset.view==='reports')renderArchive();if(b.dataset.view==='settings'){renderOperatorRosterAdmin();renderReasonPresetSettings();renderShiftSchedule();renderDailyTaskSettings();enforceOperatorMode();renderSettingsHub()}});
 
 
@@ -2639,14 +2633,26 @@ window.addEventListener('yardhub:github-connected',()=>{
 (function(){
  const back=document.getElementById('returnMainMenu');
  if(!back)return;
+ function closeMenu(){const menu=document.querySelector('.shell .nav-menu');if(menu)menu.open=false}
  document.addEventListener('click',function(event){
   const item=event.target.closest('.shell .nav[data-view]');
   if(!item)return;
-  window.setTimeout(function(){if(document.querySelector('.view.active'))document.body.classList.add('section-page-open')},0);
+  const view=item.dataset.view;
+  document.body.classList.remove('settings-subpage-open');
+  window.setTimeout(function(){
+   /* The day screen (TODAY) is not a section page: no back button there. Reports and Settings show BACK TO DOWNTIME. */
+   if(view==='weekly')document.body.classList.remove('section-page-open');
+   else if(document.querySelector('.view.active'))document.body.classList.add('section-page-open');
+   closeMenu();
+  },0);
  },true);
+ /* Overview opens its overlay; close the menu so the page is visible behind it. */
+ document.addEventListener('click',function(event){if(event.target.closest('.shell .overview-link'))window.setTimeout(closeMenu,0)},true);
+ /* Leaving to the hub or opening DOWNTIME again always starts on the day screen with the menu closed and no back button. */
+ ['launchDowntimeBtn','backToYardHub'].forEach(function(id){const button=document.getElementById(id);if(button)button.addEventListener('click',function(){document.body.classList.remove('section-page-open','settings-subpage-open');closeMenu()},true)});
  back.addEventListener('click',function(){
-  document.body.classList.remove('section-page-open');
-  const menu=document.querySelector('.nav-menu');if(menu)menu.open=true;
+  document.body.classList.remove('section-page-open','settings-subpage-open');
+  closeMenu();
   window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  });
  const launch=window.launchDowntime;
@@ -2801,9 +2807,8 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 </style>
 
 <style>
-/* Daily Tasks clipboard/header spacing: keep Shift settings clear of the fixed icon button. */
+/* Daily Tasks and Crew now sit as labelled buttons beside ADD DOWNTIME ENTRY; the DAY TO DAY bar needs no icon clearance. */
 @media (min-width:601px){
-  .day-setup>summary{padding-right:122px}
   .day-setup-hint{min-width:0;white-space:nowrap}
 }
 
@@ -3288,13 +3293,9 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .downtime-title-light{color:#f3f6f8;padding-right:.08em}
 .downtime-hero-title p{margin:8px 0 0 6px;font-size:clamp(11px,1.4vw,16px);font-weight:850;letter-spacing:clamp(1.4px,.45vw,3.2px);color:#f3f6f8}
 .shell:not(.staff-workspace-active)>.side>.sidefoot{grid-area:foot;position:relative;z-index:1;margin:8px 0 0 6px;padding:0;border:0;color:#9aafbd;font-size:11px;font-weight:700;letter-spacing:.3px}
-/* Section pages keep their own BACK TO MAIN MENU path: the hero stays as the page header without the menu. */
+/* Section pages (WEEKLY Reports, Settings) keep the same header as the day screen: refresh, menu and home stay; BACK TO DOWNTIME sits under it. */
 @media screen{
- body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{display:grid!important;min-height:0;padding-bottom:20px}
- body.section-page-open .shell:not(.staff-workspace-active)>.side>.nav-menu,body.section-page-open .shell:not(.staff-workspace-active)>.side>#backToYardHub{display:none!important}
- body.section-page-open .shell:not(.staff-workspace-active)>.side>.downtime-hero-title{margin-top:22px}
- body.section-page-open .shell:not(.staff-workspace-active)>.side .downtime-hero-title h1{font-size:clamp(40px,5vw,62px);letter-spacing:-3px}
- body.section-page-open .shell:not(.staff-workspace-active)>.side>.sidefoot{display:none}
+ body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{display:grid!important}
 }
 .shell #returnMainMenu{box-sizing:border-box;min-height:46px;margin:0 0 16px;padding:12px 17px;border:1px solid #63768a;border-radius:10px;background:linear-gradient(145deg,#10273d,#0a1d30);color:#f4f7fa;font-size:11px;font-weight:950;letter-spacing:.6px}
 .shell #returnMainMenu:hover{border-color:#ffd21a;background:#142b40}
@@ -3306,7 +3307,6 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 }
 @media(max-width:620px){
  .shell:not(.staff-workspace-active)>.side.downtime-hero{min-height:138px;padding:13px 14px;border-radius:12px;column-gap:6px}
- body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{min-height:0;padding-bottom:14px}
  .downtime-hero-stripe{right:16%;width:8px}
  .shell:not(.staff-workspace-active)>.side>#backToYardHub,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary{width:40px;height:40px;min-width:40px}
  .downtime-hero-svg{width:22px;height:22px}
@@ -3351,12 +3351,34 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .shell:not(.staff-workspace-active)>.side.downtime-hero{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"brand refresh menu home" "title title title title" "foot foot foot foot"}
 .shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon{grid-area:refresh;position:relative;z-index:2}
 .shell.staff-workspace-active>.side>.downtime-refresh-icon{display:none}
-/* Section pages hide the menu and home icons: collapse their columns so refresh sits at the right edge. */
-@media screen{body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand refresh" "title title" "foot foot"}}
 .yard-hub-settings-heading{position:relative}
 .yardhub-heading-refresh{position:absolute;top:0;right:0;width:40px;height:40px;min-width:40px}
 @media(max-width:620px){.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon{width:40px;height:40px;min-width:40px}}
 @media(max-width:380px){.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon,.yardhub-heading-refresh{width:36px;height:36px;min-width:36px}}
+</style>
+<style id="downtime-menu-uix">
+/* DOWNTIME menu UIX: a short word under the header icons (the icon boxes keep their size),
+   an ADMIN group in the menu, and labelled DAILY CHECKLIST / CREW buttons beside ADD DOWNTIME ENTRY. */
+.shell .downtime-hero-word{display:none}
+.shell:not(.staff-workspace-active)>.side>#backToYardHub .downtime-hero-word,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary .downtime-hero-word,.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon .downtime-hero-word{display:block;position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:.5px;line-height:1;color:#9aafbd;white-space:nowrap;text-transform:uppercase}
+.shell:not(.staff-workspace-active)>.side>.nav-menu[open]>summary .downtime-hero-word{color:#ffc400}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel{top:calc(100% + 22px)}
+@media(max-width:620px){
+ .shell:not(.staff-workspace-active)>.side>.downtime-hero-title,body.section-page-open .shell:not(.staff-workspace-active)>.side>.downtime-hero-title{margin-top:22px}
+}
+@media(max-width:380px){.shell:not(.staff-workspace-active)>.side>#backToYardHub .downtime-hero-word,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary .downtime-hero-word,.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon .downtime-hero-word{font-size:8px;letter-spacing:.3px}}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-group-heading{margin:5px 0 0;padding:10px 3px 2px;border-top:1px solid #2a4155;color:#ffc400;font-size:10px;font-weight:950;letter-spacing:1.4px;line-height:1.2}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav-items>.menu-action{display:flex;align-items:center;justify-content:flex-start;min-height:48px;padding:11px 13px;border-color:#40596d;border-radius:9px;background:linear-gradient(180deg,#263e50,#152735);color:#f3f6f8;text-align:left;font-size:12px;font-weight:900;letter-spacing:.55px;line-height:1.25}
+@media(max-width:620px){.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav-items>.menu-action{min-height:46px;font-size:11px}}
+.entry-actions .day-tools{flex:1 1 100%;display:flex;gap:8px;min-width:0}
+.entry-actions .day-tool-btn{flex:1 1 0;box-sizing:border-box;min-width:0;min-height:46px;margin:0;padding:10px 12px;display:grid;grid-auto-flow:column;justify-content:center;align-items:center;gap:8px;border:1px solid #334b5d;border-radius:12px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#f3f6f8;font-size:12px;font-weight:900;letter-spacing:.6px;line-height:1.2;text-align:center;cursor:pointer}
+.entry-actions .day-tool-btn svg{width:20px;height:20px;fill:none;stroke:#ffc400;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.entry-actions .day-tool-btn:hover{border-color:#ffc400;background:#182f44}
+.entry-actions .day-tool-btn:focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
+@media(max-width:600px){.entry-actions .day-tool-btn{padding:10px 8px;gap:7px;letter-spacing:.3px}}
+@media(max-width:380px){.entry-actions .day-tool-btn{padding:9px 8px;gap:6px;font-size:11px;letter-spacing:.3px}}
+/* Settings sub-pages use their own ‹ BACK TO SETTINGS; the big BACK TO DOWNTIME only shows on the settings hub and reports. */
+body.settings-subpage-open #returnMainMenu{display:none!important}
 </style>
 </body>
 </html>

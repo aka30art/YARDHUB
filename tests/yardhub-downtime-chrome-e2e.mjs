@@ -84,6 +84,9 @@ const state = () => ({
   menuOpen: !!document.querySelector("details.nav-menu")?.open,
   hubVisible: !document.getElementById("yardHub")?.hidden,
   shellShown: getComputedStyle(document.querySelector(".shell")).display !== "none",
+  backVisible: (el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== "none")(document.getElementById("returnMainMenu")),
+  menuIconVisible: (el => !!el && el.getClientRects().length > 0)(document.querySelector(".shell details.nav-menu > summary")),
+  homeIconVisible: (el => !!el && el.getClientRects().length > 0)(document.getElementById("backToYardHub")),
 });
 
 const shot = (page, name) => page.screenshot({ path: SHOTS + "/" + name + ".png" });
@@ -138,16 +141,38 @@ try {
     await openMenu();
     behaviour.push([label, "menu-open", await page.evaluate(state)]);
     await shot(page, "downtime-menu-open-" + label);
+    // Menu and home stay on every DOWNTIME page; the menu closes after a page is chosen.
+    // TODAY (the day screen) is not a section page: no BACK TO DOWNTIME there.
+    // WEEKLY Reports and Settings show BACK TO DOWNTIME, which returns to the day screen.
     for (const view of ["weekly", "reports", "settings"]) {
       await openMenu();
       await page.locator('.shell .nav[data-view="' + view + '"]').click();
       await page.waitForTimeout(400);
-      behaviour.push([label, "view:" + view, await page.evaluate(state)]);
+      const v = await page.evaluate(state);
+      behaviour.push([label, "view:" + view, v]);
+      assert.equal(v.activeView, view, label + " " + view + ": view opened");
+      assert.equal(v.menuOpen, false, label + " " + view + ": menu closes after choosing a page");
+      assert.equal(v.menuIconVisible, true, label + " " + view + ": menu icon still visible");
+      assert.equal(v.homeIconVisible, true, label + " " + view + ": home icon still visible");
       await page.evaluate(() => window.scrollTo(0, 0));
       await shot(page, "downtime-view-" + view + "-" + label);
+      if (view === "weekly") {
+        assert.equal(v.sectionPage, false, label + ": the day screen is not a section page");
+        assert.equal(v.backVisible, false, label + ": no BACK TO DOWNTIME on the day screen");
+        continue;
+      }
+      assert.equal(v.backVisible, true, label + " " + view + ": BACK TO DOWNTIME visible");
+      assert.match(await page.locator("#returnMainMenu").innerText(), /BACK TO DOWNTIME/);
       await page.click("#returnMainMenu");
       await page.waitForTimeout(300);
-      behaviour.push([label, "returnMainMenu after " + view, await page.evaluate(state)]);
+      const back = await page.evaluate(state);
+      behaviour.push([label, "returnMainMenu after " + view, back]);
+      assert.equal(back.activeView, "weekly", label + ": BACK TO DOWNTIME after " + view + " goes to the day screen");
+      assert.deepEqual(back.activeNav, ["weekly"]);
+      assert.equal(back.subtitle, "Weekly recording sheet · Monday–Saturday");
+      assert.equal(back.sectionPage, false);
+      assert.equal(back.menuOpen, false);
+      assert.equal(back.backVisible, false);
     }
     await shot(page, "downtime-return-main-menu-" + label);
     // Settings card opens and back to the hub works.
@@ -155,14 +180,23 @@ try {
     await page.locator('.shell .nav[data-view="settings"]').click();
     await page.locator('[data-settings-open="areas"]').click();
     await page.locator("#newAreaPreset").waitFor({ state: "visible" });
-    behaviour.push([label, "settings:areas", await page.evaluate(state)]);
+    const areas = await page.evaluate(state);
+    behaviour.push([label, "settings:areas", areas]);
+    assert.equal(areas.backVisible, false, label + ": settings sub-page hides BACK TO DOWNTIME");
+    assert.equal(await page.locator("#settingsPanelAreas [data-settings-back]").isVisible(), true, label + ": BACK TO SETTINGS visible");
     await shot(page, "downtime-settings-areas-" + label);
     if (label === "desktop") {
       await page.fill("#newAreaPreset", "CHROME AREA"); await page.click("#addAreaPresetBtn");
       await page.waitForFunction(() => /Added area CHROME AREA/.test(document.getElementById("areaPresetAdminMsg")?.textContent || ""), null, { timeout: 30000 });
       assert.deepEqual(bank().appData.areas, ["CHROME AREA"], "area save still committed to GitHub");
     }
+    // Back to Settings (hub), then BACK TO DOWNTIME (day screen), then Overview.
+    await page.click("#settingsPanelAreas [data-settings-back]");
+    await page.locator("#settingsHub").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#returnMainMenu").isVisible(), true, label + ": BACK TO DOWNTIME back on the settings hub");
     await page.click("#returnMainMenu");
+    await page.waitForTimeout(300);
+    assert.equal((await page.evaluate(state)).activeView, "weekly", label + ": BACK TO DOWNTIME from the settings hub goes to the day screen");
     // Overview opens from the menu and closes with Escape.
     await openMenu();
     await page.locator(".shell .overview-link").click();
@@ -211,6 +245,9 @@ try {
   // Inventory + listeners on a fresh DOWNTIME launch.
   await toHub(); await openDowntime();
   const inv = await page.evaluate(inventory);
+  // REFRESH DATA and LOG OUT moved into the menu's ADMIN group: same ids, still inside the DOWNTIME main menu.
+  const admin = await page.evaluate(() => ({ heading: document.querySelector("details.nav-menu #menuAdminHeading")?.textContent.trim(), refresh: !!document.querySelector("details.nav-menu #manualRefreshBtn"), logout: !!document.querySelector("details.nav-menu #logoutBtn") }));
+  assert.deepEqual(admin, { heading: "ADMIN", refresh: true, logout: true }, "ADMIN group in the menu " + JSON.stringify(admin));
   const listeners = await listenerCounts(page);
   const current = { inventory: inv, listeners, behaviour };
   await writeFile(SHOTS + "/downtime-controls.json", JSON.stringify(current, null, 2));
