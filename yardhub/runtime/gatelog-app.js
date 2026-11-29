@@ -27,6 +27,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
   <div class="gatelog-brand"><div class="gatelog-brand-name">DOWNTIME<sup>®</sup></div><div class="gatelog-brand-rule"></div></div>
   <div class="gatelog-hero-actions">
    <div class="gatelog-session-label">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—</strong></div>
+   <button class="gatelog-hero-icon gatelog-refresh-icon" id="gatelogRefreshBtn" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
    <details class="gatelog-main-menu" id="gatelogMainMenu">
     <summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open GATELOG main menu" title="GATELOG Main Menu">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -35,6 +36,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
      <button id="gatelogOpenCustomers" type="button">☷ &nbsp; CUSTOMER CATALOGUE</button>
      <button id="gatelogOpenSettings" type="button" hidden>⚙ &nbsp; GATELOG SETTINGS</button>
      <button id="gatelogOpenReports" type="button" hidden>▤ &nbsp; REPORT ARCHIVE</button>
+     <button id="gatelogRefreshMenuBtn" class="gatelog-menu-refresh" type="button" data-yardhub-refresh data-refresh-text="↻ &nbsp; REFRESH DATA">↻ &nbsp; REFRESH DATA</button>
     </nav>
    </details>
    <button class="gatelog-hero-icon" id="gatelogBack" type="button" aria-label="Return to YARD HUB" title="Return to YARD HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></button>
@@ -74,7 +76,9 @@ function formMarkup(customer){const vehicles=customer?state.vehicles.filter(v=>v
 function bindVisitForm(isNew){$('gatelogFormBack').onclick=()=>showModal(isNew?'choice':'catalogue');$('gatelogVisitForm').onsubmit=async e=>{e.preventDefault();const name=$('gatelogFormName').value.trim(),registration=$('gatelogFormReg').value.trim().toUpperCase(),wasteTypes=[...document.querySelectorAll('#gatelogVisitForm input[name="wasteTypes"]:checked')].map(x=>x.value),extra=$('gatelogExtraWaste').value.trim();if(extra)wasteTypes.push(extra);if(!wasteTypes.length){message('Select at least one waste type.');return}const submit=$('gatelogVisitForm').querySelector('[type="submit"]');submit.disabled=true;try{if(isNew){await call('customer-arrival',{customerName:name,registration,wasteTypes})}else{await call('arrival',{customerId:state.selectedCustomer,registration,wasteTypes})}closeModal();await load();message('Visit recorded. Time In was generated automatically.')}catch(err){const m=$('gatelogModalBody');let alert=m.querySelector('.gatelog-form-error');if(!alert){alert=document.createElement('p');alert.className='gatelog-form-error';m.prepend(alert)}alert.textContent=err.message;submit.disabled=false}}}
 document.addEventListener('click',async e=>{const edit=e.target.closest('[data-visit-edit]');if(edit){openVisitEditor(edit.dataset.visitEdit);return}const remove=e.target.closest('[data-visit-delete]');if(remove){await deleteVisit(remove);return}const button=e.target.closest('[data-depart]');if(!button)return;button.disabled=true;try{await call('departure',{visitId:button.dataset.depart});await refreshAfterVisitMutation();message('Departure recorded. Time Out was generated automatically.')}catch(err){message(err.message,true);button.disabled=false}});
 document.addEventListener('yard-hub:shown',()=>{const host=$('gatelogWorkspace');if(host&&!host.hidden)load().catch(e=>message(e.message,true))});
-window.addEventListener('yardhub:manual-refresh',()=>{const host=$('gatelogWorkspace');if(host&&!host.hidden)load().catch(e=>message(e.message,true))});
+// Automatic refresh keeps the operator's place: selected day, open panels and scroll position.
+async function autoReload(){const keepDate=state.selectedDate,dayOpen=document.querySelector('.gatelog-day-panel')?.open,statsOpen=document.querySelector('.gatelog-statistics-panel')?.open,scroll=window.scrollY;await load();if(keepDate&&keepDate!==state.selectedDate){try{const result=await call('day-register',{dutyDate:keepDate});state.selectedDate=keepDate;state.selectedDayVisits=result.visits||[];state.selectedAssignment=result.assignment||null;state.register=state.selectedDayVisits;render()}catch{}}await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const day=document.querySelector('.gatelog-day-panel'),stats=document.querySelector('.gatelog-statistics-panel');if(day&&typeof dayOpen==='boolean')day.open=dayOpen;if(stats&&typeof statsOpen==='boolean')stats.open=statsOpen;window.scrollTo({top:scroll,behavior:'instant'})}
+window.addEventListener('yardhub:manual-refresh',event=>{const host=$('gatelogWorkspace');if(host&&!host.hidden)event.detail?.waitUntil?.((event.detail?.auto?autoReload():load()).catch(e=>message(e.message,true)))});
 window.GATELOG={open,showHome,state,call,render,showModal,closeModal,message};
 const launchButton=$('launchGatelogBtn');if(launchButton)launchButton.addEventListener('click',e=>{e.preventDefault();open()});
 })();

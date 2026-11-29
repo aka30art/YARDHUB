@@ -751,6 +751,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
     <section id="yardHubSettingsScreen" class="yard-hub-settings-screen" hidden aria-label="YARD HUB Settings" role="main" tabindex="-1">
       <header class="yard-hub-settings-heading">
         <button id="yardHubSettingsBack" type="button" class="yard-hub-back">‹ BACK TO YARD HUB</button>
+        <button id="yardHubSettingsRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
         <div class="yard-hub-settings-eyebrow">YARD OPERATIONS CORE · ADMINISTRATION</div>
         <h1 id="yardHubSettingsTitle">STAFF MANAGEMENT</h1>
         <p>Manage USERS, STAFF profiles and YARD ROLE access rights.</p>
@@ -914,6 +915,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div class="downtime-hero-art" aria-hidden="true"><span class="downtime-hero-grid"></span><span class="downtime-hero-stripe"></span></div>
 <div class="brand"><span class="downtime-brand-name">DOWNTIME<sup>®</sup></span><span class="downtime-brand-rule" aria-hidden="true"></span><span class="downtime-visually-hidden">PLANT DOWNTIME TRACKER</span></div>
 <button id="backToYardHub" class="nav yard-return-button" type="button" aria-label="Return to YARD HUB" title="Return to YARD HUB"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="downtime-hero-label">BACK TO YARD HUB</span></button>
+<button id="downtimeRefreshBtn" class="yardhub-refresh-icon downtime-refresh-icon" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
 <details class="nav-menu">
 <summary aria-label="Open DOWNTIME main menu" title="DOWNTIME Main Menu"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="downtime-hero-label">MAIN MENU · OPEN TO NAVIGATE</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
 <div class="downtime-menu-panel">
@@ -964,25 +966,11 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <summary>
 <span class="day-setup-label">DAY TO DAY</span>
 <strong id="dayHeading">MONDAY</strong>
-<span class="day-setup-hint">Shift settings</span>
 <span class="operator-duty-inline"><span id="dailyOperatorStatus" class="operator-duty-status">NOT ASSIGNED</span><button id="openDailyOperator" type="button" class="operator-duty-button">OPERATOR ON DUTY</button></span>
 <span class="disclosure-chevron" aria-hidden="true">⌄</span>
 </summary>
 <div class="day-picker-wrap">
 <div class="days" id="dayTabs" aria-label="Select operating day"></div>
-</div>
-<div class="fields day-setup-fields">
-<div class="field"><label>Date implemented</label><input id="dayDate" type="date"></div>
-<div class="field"><label>Plant start</label><input id="plantStart" type="time" value="06:30"></div>
-<div class="field"><label>Plant finish</label><input id="plantStop" type="time" value="17:00"></div>
-<div class="field"><label>Break excluded</label><input id="breakExcluded" value="" disabled></div>
-<div class="day-lock-actions">
-<div class="lock-action">
-<button id="lockStartBtn" class="primary" type="button">🔒 LOCK DAILY SETUP</button>
-<button id="unlockStartBtn" class="danger" type="button" style="display:none">ADMIN UNLOCK DAILY SETUP</button>
-<small id="startLockStatus" class="muted"></small>
-</div>
-</div>
 </div>
 </details>
 </div>
@@ -1018,7 +1006,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <button id="exportDailyBtn">⇩ Export Daily PDF</button>
 <button class="primary" id="exportBtn">⇩ Export Weekly PDF</button>
 </div>
-<div class="tablewrap weekly-table-wrap"><table><thead><tr><th>Day</th><th>Operator</th><th>Date implemented</th><th>Plant start</th><th>Plant finish</th><th>Downtime</th><th>Downtime %</th><th>Running %</th></tr></thead><tbody id="weekBody"></tbody></table></div>
+<div class="tablewrap weekly-table-wrap"><table><thead><tr><th>Day</th><th>Downtime</th><th>Downtime %</th><th>Running %</th><th>Date implemented</th><th>Plant start</th><th>Plant finish</th><th>Operator</th></tr></thead><tbody id="weekBody"></tbody></table></div>
 <div class="weekly-analytics-subsection">
 <h3>Weekly intelligence</h3>
 <div class="stats">
@@ -1157,6 +1145,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
   <div id="settingsPanelStaff" class="settings-panel" hidden>
   <header class="yard-hub-settings-heading">
     <button id="staffBackToYardHub" type="button" class="yard-hub-back">▦ BACK TO YARD HUB</button>
+    <button id="staffRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
     <div class="yard-hub-settings-eyebrow">YARD OPERATIONS CORE · ADMINISTRATION</div>
     <h1>STAFF</h1>
     <p>Manage USERS, STAFF profiles and YARD ROLE access rights.</p>
@@ -1228,6 +1217,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 </div>
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.YARD_HUB_SETTINGS_API='https://github-native.invalid/functions/v1/yard-hub-settings-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';window.GATELOG_API='https://github-native.invalid/functions/v1/gatelog-api';</script>
 <script src="central-bank-client.js?v=20261125-operator-duty-compat1"></script>
+<script src="yardhub-auto-refresh.js?v=20261129-1"></script>
 <script src="assets/staff/staff-image-library.js"></script>
 <script>
 (()=>{
@@ -1529,12 +1519,12 @@ $('unlockDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyO
 $('dailyOperatorModal')?.addEventListener('click',event=>{if(event.target===$('dailyOperatorModal'))$('dailyOperatorModal').classList.remove('show')});
 function render(){renderActiveAccountIndicator();renderDailyOperatorSummary();renderPlantOperatorControl();renderCrewSwitchboardTrigger();weekLabel();$('dayTabs').innerHTML=DAYS.map((n,i)=>{let d=week().days[i],c=calc(d);return '<button class="day '+(i===selected?'selected':'')+'" data-day="'+i+'">'+n.slice(0,3).toUpperCase()+'<small>'+prettyDate(d.date)+'</small><small>'+fmt(c.down)+'</small></button>'}).join('');
 document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.day);render()});
-let d=day(),c=calc(d);if(centralReady&&!dailyOperatorFetched.has(d.date))loadDailyOperatorRange(d.date,d.date);$('dayHeading').textContent=DAYS[selected].toUpperCase()+' · '+prettyDate(d.date);$('dayDate').value=d.date;$('dayDate').disabled=!!d.startLocked;$('plantStart').value=d.start;$('plantStart').disabled=!!d.startLocked;$('plantStop').value=d.stop;$('plantStop').disabled=!!d.startLocked;$('lockStartBtn').disabled=!!d.startLocked;$('lockStartBtn').textContent=d.startLocked?'✓ DAILY SETUP LOCKED':'🔒 LOCK DAILY SETUP';$('startLockStatus').textContent=d.startLocked?'Daily setup locked · '+(d.startLockedAt||'Locked'):'Date and shift times remain editable until locked';const breakExcluded=$('breakExcluded');if(breakExcluded){const breakMinutes=configuredBreakMinutes(DAYS[selected]);breakExcluded.value=breakMinutes+' '+(breakMinutes===1?'minute':'minutes')}const duty=$('onDuty');if(duty){const todayRecord=dailyOperatorRecords[iso(today)],todayOperator=todayRecord?.operator_name||'';duty.textContent='OPERATOR ON DUTY TODAY · '+(todayOperator?todayOperator.toUpperCase()+(todayRecord.is_locked?' · LOCKED':' · UNLOCKED'):'NOT ASSIGNED');duty.style.color=todayOperator?'#ffd21b':'#f2a7a0';}
+let d=day(),c=calc(d);if(centralReady&&!dailyOperatorFetched.has(d.date))loadDailyOperatorRange(d.date,d.date);$('dayHeading').textContent=DAYS[selected].toUpperCase()+' · '+prettyDate(d.date);const duty=$('onDuty');if(duty){const todayRecord=dailyOperatorRecords[iso(today)],todayOperator=todayRecord?.operator_name||'';duty.textContent='OPERATOR ON DUTY TODAY · '+(todayOperator?todayOperator.toUpperCase()+(todayRecord.is_locked?' · LOCKED':' · UNLOCKED'):'NOT ASSIGNED');duty.style.color=todayOperator?'#ffd21b':'#f2a7a0';}
 $('entriesBody').innerHTML=d.entries.length?d.entries.map((e,i)=>'<tr class="entrycompact"><td colspan="5"><button class="entrytile" data-detail="'+i+'"><span class="entrynumber">#'+String(i+1).padStart(2,'02')+'</span><span class="entrymain"><b>'+safe(e.area)+'</b><small>'+safe(e.reason)+'</small></span><span class="entryduration">'+String(e.hours||0).padStart(2,'0')+':'+String(e.minutes||0).padStart(2,'0')+'</span><span class="entrychevron">›</span></button></td></tr>').join(''):'<tr><td colspan="5" class="empty">No downtime entries recorded for this day.</td></tr>';
 document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openDetails(Number(b.dataset.detail)));
 $('scheduled').textContent=fmt(c.scheduled);$('breakExcludedStat').textContent=fmt(c.breakDeduction);$('net').textContent=fmt(c.net);$('downtime').textContent=fmt(c.down);$('running').textContent=fmt(c.run);$('downPct').textContent=pct(c.downPct);$('runPct').textContent=pct(c.runPct);$('dayFootnote').textContent=c.over?'Warning: recorded downtime exceeds net available plant time. Check the entries.':'Changes sync automatically when the central connection is available.';$('dayFootnote').hidden=!c.over;
 let totals=week().days.map(calc),totalNet=totals.reduce((a,x)=>a+x.net,0),totalDown=totals.reduce((a,x)=>a+x.down,0),totalRun=Math.max(0,totalNet-totalDown);renderWeeklyIntelligence();$("undoBtn").disabled=!state.undoAction;$("dayHeading").textContent=DAYS[selected].toUpperCase();
-$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];return '<tr class="'+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+safe(dailyOperatorRecords[x.date]?.operator_name||x.operator||'—')+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td></tr>'}).join('');
+$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];return '<tr class="'+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+safe(dailyOperatorRecords[x.date]?.operator_name||x.operator||'—')+'</td></tr>'}).join('');
 $('topWeekDown').textContent=fmt(c.down);$('topWeekPct').textContent=pct(c.downPct);$('topWeekRunPct').textContent=pct(c.runPct);$('weekDown').textContent=fmt(totalDown);$('weekNet').textContent=fmt(totalNet);$('weekPct').textContent=pct(totalNet?totalDown/totalNet*100:0);$('weekRunPct').textContent=pct(totalNet?totalRun/totalNet*100:0);
 enforceOperatorMode();
 }
@@ -1569,7 +1559,7 @@ async function flushPendingPhotoDeletes(){if(!pendingPhotoDeletes.length)return;
 function photoDetails(e){const box=$('detailPhotoBox'),content=$('detailPhotoContent');box.style.display='none';content.innerHTML='';if(!e?.attachmentId)return;if(e.photoExpiresAt&&Date.now()>=Date.parse(e.photoExpiresAt)){box.style.display='block';content.textContent='Photo expired';return}box.style.display='block';const b=document.createElement('button');b.textContent='VIEW PHOTO';b.onclick=async()=>{content.textContent='Loading…';try{const u=await photoView(e.attachmentId),img=document.createElement('img');img.src=u;img.alt='Downtime photo evidence';img.style.cssText='max-width:100%;max-height:360px;border-radius:12px';content.replaceChildren(img)}catch(err){content.textContent=err.message.includes('expired')?'Photo expired':'Photo unavailable'}};content.append(b)}
 $('saveEntry').onclick=()=>{if(editing<0?!canEnterManagementRecord():!canEditManagementRecord())return;let area=$('areaManual').value.trim(),reason=$('reasonManual').value.trim(),h=Number($('durationHours').value),m=Number($('durationMinutes').value);if(!area||!reason){alert('Enter or select both a plant area and a downtime reason.');return}if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||m<0||m>59||h>999){alert('Enter a valid duration in hours and minutes.');return}if(photoUploading){alert('Wait for the photo upload to finish, or remove the photo before saving.');return}let previous=editing>=0?day().entries[editing]:null;let item={area,reason,hours:h,minutes:m,recordId:photoRecordId||previous?.recordId||photoId()};if(previous?.entryKey)item.entryKey=previous.entryKey;if(photoDraft){item.attachmentId=photoDraft.attachmentId;item.photoExpiresAt=photoDraft.expiresAt;item.photoEntryKey=photoDraft.entryKey}else if(photoExisting){item.attachmentId=photoExisting.attachmentId;item.photoExpiresAt=photoExisting.expiresAt;item.photoEntryKey=photoEntryKey||previous?.photoEntryKey}else if(previous?.attachmentId&&!photoRemoved){item.attachmentId=previous.attachmentId;item.photoExpiresAt=previous.photoExpiresAt;item.photoEntryKey=previous.photoEntryKey}state.areas=Array.isArray(state.areas)?state.areas:[];if(!state.areas.some(existing=>String(existing).trim().toLowerCase()===area.toLowerCase()))state.areas.push(area);let entries=day().entries;captureUndo();if(editing<0)entries.push(item);else entries[editing]=item;if(photoPendingDelete)pendingPhotoDeletes.push(photoPendingDelete);persist();closeEntry();photoReset();render()};
 
-$('dayDate').onchange=e=>{if(operatorReadOnly||day().startLocked){e.target.value=day().date;return}day().date=e.target.value;persist();render()};$('plantStart').onchange=e=>{if(operatorReadOnly)return;if(day().startLocked){e.target.value=day().start;return}day().start=e.target.value;persist();render()};$('lockStartBtn').onclick=()=>{if(operatorReadOnly||day().startLocked)return;if(!day().start){alert('Set the plant start time first.');return}if(!confirm('Lock Daily Setup for '+DAYS[selected]+'? The date, plant start and plant finish will become read-only until an authorised admin unlocks it.'))return;day().startLocked=true;day().startLockedAt=new Date().toLocaleString('en-GB');persist();render()};$('plantStop').onchange=e=>{if(operatorReadOnly||day().startLocked){e.target.value=day().stop;return}day().stop=e.target.value;persist();render()};
+/* Daily setup (date / plant start / plant finish / lock) is no longer edited on Day to Day: new days take their times from the Settings shift schedule (blankDay); stored day values and locks are kept as they are. */
 $('prevWeek').onclick=()=>{weekStart=plus(weekStart,-7);selected=0;render()};$('nextWeek').onclick=()=>{weekStart=plus(weekStart,7);selected=0;render()};
 const overviewOverlay=$('overviewOverlay'),overviewFrame=$('overviewFrame'),overviewLink=document.querySelector('.overview-link');
 function closePlantOverview(){
@@ -2150,7 +2140,7 @@ function renderOperatorRosterAdmin(){
  renderCrewSwitchboardTrigger();
 }
 $('crewSwitchboardBtn').onclick=crewSwitchboardOpen;
-$('unlockStartBtn').onclick=()=>{if(!isAdmin()||!day().startLocked)return;if(!confirm('Unlock Daily Setup for '+DAYS[selected]+'?'))return;day().startLocked=false;day().startLockedAt=null;persistSettings();render();enforceOperatorMode();$('operatorAdminMsg').textContent='Daily setup unlocked by '+activeOperator+'.'};document.querySelectorAll('[data-pinpad]').forEach(pad=>{const input=$(pad.dataset.pinpad);if(!input)return;input.readOnly=true;pad.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const key=btn.dataset.key;if(key==='clear')input.value='';else if(key==='back')input.value=input.value.slice(0,-1);else if(input.value.length<input.maxLength)input.value+=key;});});
+document.querySelectorAll('[data-pinpad]').forEach(pad=>{const input=$(pad.dataset.pinpad);if(!input)return;input.readOnly=true;pad.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const key=btn.dataset.key;if(key==='clear')input.value='';else if(key==='back')input.value=input.value.slice(0,-1);else if(input.value.length<input.maxLength)input.value+=key;});});
 async function loadCentralUsers(){
   const username=$('centralUsername'),pin=$('teamPin'),button=$('unlockBtn'),status=$('authMsg');
   centralUsers=[];
@@ -2245,7 +2235,7 @@ async function resumeCentralSession(){
 }
 $('unlockBtn').onclick=unlockTracker;$('teamPin').addEventListener('keydown',e=>{if(e.key==='Enter')unlockTracker()});
 $('refreshAppBtn').onclick=()=>{loadCentralUsers().catch(()=>{})};
-async function logoutCentralSession(){try{stopCentralRealtimeSync();await window.DowntimeCentral.logout()}finally{if(managementPollTimer)clearInterval(managementPollTimer);centralReady=false;cloudReady=false;centralUser=null;window.DOWNTIME_ROOTS_AUTHORITY=null;syncStaffModuleAccess();centralBankPayload=null;activeOperator='';operatorReadOnly=false;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='none';$('authGate').style.display='grid';const centralAdminNav=$('centralAdminNav');if(centralAdminNav)centralAdminNav.style.display='none';$('teamPin').value='';loadCentralUsers().catch(()=>{})}}
+async function logoutCentralSession(){try{stopCentralRealtimeSync();await window.DowntimeCentral.logout()}finally{if(managementPollTimer)clearInterval(managementPollTimer);window.YardHubAutoRefresh?.stop();centralReady=false;cloudReady=false;centralUser=null;window.DOWNTIME_ROOTS_AUTHORITY=null;syncStaffModuleAccess();centralBankPayload=null;activeOperator='';operatorReadOnly=false;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='none';$('authGate').style.display='grid';const centralAdminNav=$('centralAdminNav');if(centralAdminNav)centralAdminNav.style.display='none';$('teamPin').value='';loadCentralUsers().catch(()=>{})}}
 $('logoutBtn')?.addEventListener('click',logoutCentralSession);
 $('yardHubLogoutBtn')?.addEventListener('click',logoutCentralSession);
 $('launchDowntimeBtn')?.addEventListener('click',launchDowntime);
@@ -2361,9 +2351,16 @@ async function saveCentralUserSettings(){
 }
 function applyIncomingCloudPayload(payload,status,updatedAt=null,version=centralVersion,remoteUser=null){if(!payload)return;const previous=state,incoming=centralAppData(payload);const additions=cloudReady&&managementRole()?addedEntries(previous,incoming):[];const plantChanged=cloudReady&&managementRole()&&typeof previous?.plantOn==='boolean'&&typeof incoming?.plantOn==='boolean'&&previous.plantOn!==incoming.plantOn;centralBankPayload=payload;mergeDailyOperatorRecords(payload.dailyOperators||[]);if(remoteUser){centralUser=remoteUser;activeOperator=remoteUser.username}state=incoming;centralVersion=Number(version)||centralVersion;localStorage.setItem(STORE,JSON.stringify(state));const last=$('lastSync');if(last)last.textContent='Last successful refresh · '+new Date().toLocaleString('en-GB');render();enforceOperatorMode();applyTierVisibility();renderCentralUserSettings();renderAreaPresetSettings();renderReasonPresetSettings();renderShiftSchedule();renderDailyTaskSettings();renderOperatorRosterAdmin();cloudStatus(status);notifyOverviewFrame(centralVersion,updatedAt);if(plantChanged)showPlantTransitionAlert(incoming.plantOn,updatedAt);if(additions.length){additions.slice(0,5).forEach(item=>{item.dayName=DAYS[item.dayIndex];showManagementToast(item)});if(additions.length>5)showManagementToast({entry:{area:(additions.length-5)+' more new downtime records',reason:'',hours:0,minutes:0},dayName:'Updates'})}}
 let managementPollTimer=null,managementPollBusy=false;
-function startManagementPolling(){if(managementPollTimer)clearInterval(managementPollTimer);managementPollTimer=null;return false}
-async function manualRefresh(){
- const btn=$('manualRefreshBtn');
+// Automatic refresh: a cheap GitHub branch check every 0.5 s while visible; a full silent reload of the
+// whole hub only when another device committed and nothing local is unsaved or being edited.
+function yardHubSafeToAutoApply(){return window.YARDHUB_GITHUB_OFFLINE!==true&&centralReady&&cloudReady&&!cloudBusy&&centralPendingWrites<=0&&!cloudSyncFailed}
+function yardHubCanAutoRefresh(){return yardHubSafeToAutoApply()&&!yardHubRefreshRun}
+function startManagementPolling(){if(managementPollTimer)clearInterval(managementPollTimer);managementPollTimer=null;const store=window.YARDHUB_GITHUB_STORE;if(!window.YardHubAutoRefresh||!store||window.YARDHUB_GITHUB_OFFLINE===true)return false;return window.YardHubAutoRefresh.start({store,canApply:yardHubCanAutoRefresh,apply:()=>window.refreshYardHubSharedData({silent:true})})}
+async function manualRefresh(options={}){
+ // silent: automatic refresh. Never asks, never discards unsynced work, leaves buttons and status alone.
+ const silent=options?.silent===true;
+ if(silent&&!yardHubSafeToAutoApply())return false;
+ const btn=silent?null:$('manualRefreshBtn');
  if(window.YARDHUB_GITHUB_OFFLINE===true){cloudStatus('OFFLINE · CACHED DATA · REFRESH UNAVAILABLE');return false}
  if(!centralReady){cloudStatus('REFRESH FAILED · CENTRAL SESSION NOT CONNECTED');return false}
  if(cloudBusy||centralPendingWrites>0){cloudStatus('REFRESH PAUSED · CENTRAL SAVE IN PROGRESS');return false}
@@ -2371,22 +2368,47 @@ async function manualRefresh(){
  if(btn){btn.disabled=true;btn.textContent='↻ REFRESHING…'}
  try{
   await cloudWrite;
+  if(silent&&!yardHubSafeToAutoApply())return false;
   const result=await window.DowntimeCentral.state();
   await loadCentralUsers();
-  applyIncomingCloudPayload(result.payload,'CENTRAL · MANUAL REFRESH COMPLETE',result.updatedAt,result.version,result.user);
+  if(silent&&(cloudBusy||centralPendingWrites>0||cloudSyncFailed))return false;
+  applyIncomingCloudPayload(result.payload,silent?'CENTRAL · synced':'CENTRAL · MANUAL REFRESH COMPLETE',result.updatedAt,result.version,result.user);
   cloudSyncFailed=false;
   const last=$('lastSync');if(last)last.textContent='Last successful refresh · '+new Date().toLocaleString('en-GB');
   return true;
- }catch(error){cloudStatus('REFRESH FAILED · '+(error.message||'Check central connection'));console.warn('Central manual refresh failed.',error);return false}
+ }catch(error){if(silent)throw error;cloudStatus('REFRESH FAILED · '+(error.message||'Check central connection'));console.warn('Central manual refresh failed.',error);return false}
  finally{if(btn){btn.disabled=false;btn.textContent='↻ REFRESH DATA'}}
 }
-$('manualRefreshBtn').onclick=manualRefresh;
-window.refreshYardHubSharedData=async function(){
- const refreshed=await manualRefresh();
- if(!refreshed)return false;
- window.dispatchEvent(new CustomEvent('yardhub:manual-refresh',{detail:{refreshedAt:new Date().toISOString()}}));
- return true;
+// Every refresh control (DOWNTIME menu REFRESH DATA, launcher REFRESH DATA and the small module icons)
+// reloads the whole YARD HUB: the central DOWNTIME/users data from GitHub, then every open module
+// (GATELOG, Staff management, Hub Settings) through the yardhub:manual-refresh event.
+let yardHubRefreshRun=null;
+function setYardHubRefreshBusy(busy){document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',busy?'true':'false');button.classList.toggle('is-refreshing',busy);button.title=busy?'Refreshing YARD HUB data…':'Refresh YARD HUB data';if(button.dataset.refreshText)button.innerHTML=busy?'↻ &nbsp; REFRESHING…':button.dataset.refreshText})}
+function noteYardHubRefreshResult(ok){const status=$('cloudStatus')?.textContent||'';document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.title=ok?'Refresh YARD HUB data · '+(($('lastSync')?.textContent)||'refreshed'):'Refresh YARD HUB data · '+(status||'refresh unavailable')})}
+window.refreshYardHubSharedData=function(options={}){
+ const silent=options?.silent===true;
+ if(yardHubRefreshRun){
+  const joined=yardHubRefreshRun;
+  if(silent)return joined;
+  setYardHubRefreshBusy(true);
+  return joined.then(ok=>{noteYardHubRefreshResult(!!ok);return ok}).finally(()=>setYardHubRefreshBusy(false));
+ }
+ yardHubRefreshRun=(async()=>{
+  if(!silent)setYardHubRefreshBusy(true);
+  try{
+   const refreshed=await manualRefresh({silent});
+   if(!refreshed){if(!silent)noteYardHubRefreshResult(false);return false}
+   const pending=[];
+   window.dispatchEvent(new CustomEvent('yardhub:manual-refresh',{detail:{refreshedAt:new Date().toISOString(),auto:silent,waitUntil:work=>{pending.push(Promise.resolve(work).catch(()=>{}))}}}));
+   await Promise.all(pending);
+   if(!silent)noteYardHubRefreshResult(true);
+   return true;
+  }finally{if(!silent)setYardHubRefreshBusy(false);yardHubRefreshRun=null}
+ })();
+ return yardHubRefreshRun;
 };
+$('manualRefreshBtn').onclick=()=>window.refreshYardHubSharedData();
+document.addEventListener('click',event=>{const button=event.target.closest?.('[data-yardhub-refresh]');if(!button||button.disabled)return;event.preventDefault();window.refreshYardHubSharedData()});
 $('yardHubRefreshBtn')?.addEventListener('click',async event=>{
  const button=event.currentTarget;if(button.disabled)return;
  button.disabled=true;const previous=button.textContent;button.textContent='↻ REFRESHING…';
@@ -2534,7 +2556,7 @@ window.addEventListener('yardhub:github-connected',()=>{
 })();
 </script>
 <script src="repair-maintenance-launch.js"></script>
-<script src="yard-hub-settings.js?v=20261127-7"></script>
+<script src="yard-hub-settings.js?v=20261129-2"></script>
 <script id="section-page-navigation-script">
 (function(){
  const back=document.getElementById('returnMainMenu');
@@ -2554,9 +2576,9 @@ window.addEventListener('yardhub:github-connected',()=>{
 })();
 </script><link rel="stylesheet" href="yard-hub-structure.css?v=phase09-1">
 <script src="yard-hub-structure.js?v=phase09-1"></script>
-<link rel="stylesheet" href="gatelog-app.css?v=20261126-2">
+<link rel="stylesheet" href="gatelog-app.css?v=20261129-3">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
-<script src="gatelog-app.js?v=20261126-2"></script>
+<script src="gatelog-app.js?v=20261129-3"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
@@ -3134,6 +3156,33 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
  .downtime-hero-title p{font-size:8px;letter-spacing:.7px}
 }
 @media(prefers-reduced-motion:reduce){.shell .downtime-menu-panel .nav{transition:none!important}}
+</style>
+<style id="yardhub-ui-polish">
+/* Weekly summary actions: Export Daily PDF gets its own full-width row (it used to fall into the 40px arrow column). */
+.weekly-controls #exportDailyBtn,.weekly-collapse .weekly-controls #exportDailyBtn{grid-column:1/-1;width:100%;min-width:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;padding:10px}
+/* Weekly table: every column stays visible and scrolls sideways; Day, Downtime and Downtime % come first. */
+@media(max-width:600px){
+ .weekly .weekly-table-wrap table th,.weekly .weekly-table-wrap table td{display:table-cell}
+ .weekly-table-wrap table{min-width:640px}
+}
+/* Small refresh icon (same language as the hero menu / home icons). */
+.yardhub-refresh-icon{box-sizing:border-box;width:46px;height:46px;min-width:46px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:1px solid #334b5d;border-radius:9px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#ffc400;box-shadow:none;font-size:0;line-height:1;cursor:pointer}
+.yardhub-refresh-icon:hover{background:#182f44;border-color:#ffc400}
+.yardhub-refresh-icon:focus-visible{outline:3px solid #ffd21a;outline-offset:3px}
+.yardhub-refresh-icon:disabled{cursor:progress;opacity:.75}
+.yardhub-refresh-svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.is-refreshing .yardhub-refresh-svg{animation:yardhub-refresh-spin .9s linear infinite}
+@keyframes yardhub-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.is-refreshing .yardhub-refresh-svg{animation:none}}
+.shell:not(.staff-workspace-active)>.side.downtime-hero{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"brand refresh menu home" "title title title title" "foot foot foot foot"}
+.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon{grid-area:refresh;position:relative;z-index:2}
+.shell.staff-workspace-active>.side>.downtime-refresh-icon{display:none}
+/* Section pages hide the menu and home icons: collapse their columns so refresh sits at the right edge. */
+@media screen{body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand refresh" "title title" "foot foot"}}
+.yard-hub-settings-heading{position:relative}
+.yardhub-heading-refresh{position:absolute;top:0;right:0;width:40px;height:40px;min-width:40px}
+@media(max-width:620px){.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon{width:40px;height:40px;min-width:40px}}
+@media(max-width:380px){.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon,.yardhub-heading-refresh{width:36px;height:36px;min-width:36px}}
 </style>
 </body>
 </html>

@@ -88,5 +88,6 @@ test("DOWNTIME settings changes wait for the confirmed GitHub commit and roll ba
     assert.match(index, new RegExp("await commitSettingsChange\\(" + keys));
   }
   const persistSettingsCalls = index.match(/persistSettings\(\)/g) || [];
-  assert.equal(persistSettingsCalls.length, 2, "only the definition and the daily-setup unlock may use the unconfirmed save");
+  // The Day to Day daily-setup unlock (the second caller) was removed with the LOCK DAILY SETUP area.
+  assert.equal(persistSettingsCalls.length, 1, "only the definition may use the unconfirmed save");
 });

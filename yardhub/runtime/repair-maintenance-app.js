@@ -180,9 +180,11 @@
     modelDropdownDraft=machineSettings.model_dropdown_enabled===true;
     assetSelectorDraft=machineSettings.asset_selector_enabled===true;
     registrationDraft=machineSettings.registration_enabled!==false;
-    renderAssetSelect();
     machineModels=Array.isArray(modelsResult.models)?modelsResult.models:[];
     settingsAssets=Array.isArray(assetResult.assets)?assetResult.assets:[];
+    // Refresh also updates the dashboard's machine menu (same asset-list as opening the category).
+    if(access?.canReadRepairMaintenanceMachinery===true){assets=settingsAssets.slice();unassignedCount=Number(assetResult.unassignedCount)||0}
+    renderAssetSelect();
     const currentId=currentMachine.key===currentAsset?.machine_type?currentAsset.id:'';
     if(!settingsAssets.some(asset=>asset.id===settingsSelectedAssetId)){
       settingsSelectedAssetId=currentId&&settingsAssets.some(asset=>asset.id===currentId)?currentId:'';
@@ -729,6 +731,7 @@
     $('openSettingsWorkspace').hidden=!canOpenMachineryConfiguration();
     renderSettingsAssetManager();
   }
+  let startRepairMaintenanceAutoRefresh=()=>{},rmRefreshRunning=false;
   async function init(){
     const session=window.DowntimeCentral?.session;
     if(!session?.token){$('loadingView').hidden=true;document.querySelector('.frame').hidden=true;$('accessDenied').classList.add('show');$('accessDeniedMessage').textContent='No active YARD HUB session. Open R&M from YARD HUB after signing in.';return}
@@ -737,6 +740,7 @@
       if(!access.canAccessYardHub||!access.canAccessRepairMaintenance)throw new Error('This account does not have access to YARD HUB · R&M. Contact an administrator.');
       $('sessionUser').textContent=String(result.user?.displayName||result.user?.username||'AUTHENTICATED USER').toUpperCase();
       applyPermissions();$('loadingView').hidden=true;renderSelector();
+      startRepairMaintenanceAutoRefresh();
     }catch(error){$('loadingView').hidden=true;document.querySelector('.frame').hidden=true;$('accessDenied').classList.add('show');$('accessDeniedMessage').textContent=error.message;}
   }
   document.addEventListener('DOMContentLoaded',()=>{
@@ -747,15 +751,35 @@
     $('backToMachineryFromSettings')?.addEventListener('click',renderSelector);
     $('backFromCustomCategory')?.addEventListener('click',renderSelector);
     window.addEventListener('yard-hub:application-structure',event=>applyMachineCategoryConfig(event.detail?.repairMaintenanceCategories?.categories));
-    window.addEventListener('yardhub:manual-refresh',async()=>{
+    // Automatic refresh (GitHub branch check every 0.5 s while visible) once R&M has opened.
+    // Silent: same reload as the refresh icon, without the busy state; skipped while a form is open.
+    startRepairMaintenanceAutoRefresh=()=>{
+      const store=window.YARDHUB_GITHUB_STORE;
+      if(!window.YardHubAutoRefresh||!store||window.YARDHUB_GITHUB_OFFLINE===true||window.YardHubAutoRefresh.running)return;
+      window.YardHubAutoRefresh.start({store,canApply:()=>!rmRefreshRunning&&!document.querySelector('.frame')?.hidden,apply:async()=>{rmRefreshRunning=true;try{await refreshRepairMaintenanceFromGitHub({silent:true});return true}finally{rmRefreshRunning=false}}});
+    };
+    async function refreshRepairMaintenanceFromGitHub(options={}){
       if(document.querySelector('.frame')?.hidden)return;
       try{
+        if(window.YARDHUB_GITHUB_REFRESH)await window.YARDHUB_GITHUB_REFRESH();
         if(!currentMachine){await init();return}
-        const selectedAssetId=currentAsset?.id||null;
+        const selectedAssetId=allEquipmentMode?'__ALL_EQUIPMENT__':unassignedMode?'__UNASSIGNED__':currentAsset?.id||null;
         await Promise.all([refreshMachineConfiguration(),refreshMachinePresets()]);
         if(selectedAssetId)await selectMachineAsset(selectedAssetId);
         if(currentFault)await refreshDetails();
-      }catch(error){say(error.message||'R&M manual refresh failed.','dashboardStatus','error')}
+      }catch(error){if(options.silent)throw error;say(error.message||'R&M manual refresh failed.','dashboardStatus','error')}
+    }
+    window.addEventListener('yardhub:manual-refresh',event=>{const work=refreshRepairMaintenanceFromGitHub();event.detail?.waitUntil?.(work)});
+    // R&M runs on its own page, so its refresh icon reloads this page's R&M records from GitHub;
+    // the other modules reload from GitHub when YARD HUB is opened again.
+    $('rmRefreshBtn')?.addEventListener('click',async event=>{
+      const button=event.currentTarget;if(button.disabled)return;
+      button.disabled=true;button.setAttribute('aria-busy','true');button.title='Refreshing YARD HUB data…';rmRefreshRunning=true;
+      try{
+        const pending=[];
+        window.dispatchEvent(new CustomEvent('yardhub:manual-refresh',{detail:{refreshedAt:new Date().toISOString(),waitUntil:work=>{pending.push(Promise.resolve(work).catch(()=>{}))}}}));
+        await Promise.all(pending);
+      }finally{rmRefreshRunning=false;button.disabled=false;button.setAttribute('aria-busy','false');button.title='Refresh YARD HUB data'}
     });
     document.querySelectorAll('#settingsMachineGrid .machine-card[data-settings-machine]').forEach(button=>button.addEventListener('click',()=>openMachineSettings(button.dataset.settingsMachine)));
     $('machineAssetSelect')?.addEventListener('change',event=>selectMachineAsset(event.target.value));

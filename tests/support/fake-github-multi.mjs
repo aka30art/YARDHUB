@@ -61,7 +61,11 @@ export function createFakeGitHubMulti({ owner = "aka30art" } = {}) {
     let m;
     if ((m = p.match(/^\/git\/(?:ref|refs)\/(heads\/.+)$/)) && method === "GET") {
       const sha = repo.refs.get(decodeURIComponent(m[1]));
-      return sha ? reply(200, { ref: "refs/" + m[1], object: { sha, type: "commit" } }) : reply(404, { message: "Not Found" });
+      if (!sha) return reply(404, { message: "Not Found" });
+      // Like GitHub: the ref carries an ETag and a matching If-None-Match answers 304 with no body.
+      const etag = '"' + sha + '"', cors = { etag, "access-control-expose-headers": "ETag, Retry-After, X-RateLimit-Remaining, X-RateLimit-Reset" };
+      if (String(headers["if-none-match"] || headers["If-None-Match"] || "") === etag) return { status: 304, contentType: "application/json", body: "", headers: { ...extra, ...cors } };
+      return json(200, { ref: "refs/" + m[1], object: { sha, type: "commit" } }, { ...extra, ...cors });
     }
     if ((m = p.match(/^\/git\/refs\/(heads\/.+)$/)) && method === "PATCH") {
       const name = decodeURIComponent(m[1]), current = repo.refs.get(name), next = repo.commits.get(body.sha);
@@ -133,7 +137,7 @@ export function createFakeGitHubMulti({ owner = "aka30art" } = {}) {
     const raw = init.body ?? null;
     if (typeof raw === "string" && raw) { try { body = JSON.parse(raw); } catch { body = null; } }
     const result = handle(String(init.method || "GET").toUpperCase(), url, body, headers);
-    return new Response(result.body, { status: result.status, headers: { "Content-Type": "application/json", ...result.headers } });
+    return new Response(result.status === 304 ? null : result.body, { status: result.status, headers: { "Content-Type": "application/json", ...result.headers } });
   }
 
   function readFile(name, path) {

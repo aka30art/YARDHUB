@@ -170,7 +170,7 @@
 <div class="app rm-module-root" id="appRoot"><div class="frame">
 <header class="hero">
   <div class="hero-top"><div><div class="downtime-mark">DOWNTIME<sup>®</sup></div><div class="mark-rule"></div></div>
-  <div class="hero-actions"><div class="session-label">HUB AUTHENTICATED AS<strong id="sessionUser">—</strong></div><button class="icon-button report-icon" id="openReports" type="button" aria-label="Open PDF EXPORTS" title="PDF EXPORTS">▤</button><a class="icon-button" id="backToHub" href="index.html" aria-label="Return to YARD HUB" title="Return to YARD HUB">⌂</a></div></div>
+  <div class="hero-actions"><div class="session-label">HUB AUTHENTICATED AS<strong id="sessionUser">—</strong></div><button class="icon-button refresh-icon" id="rmRefreshBtn" type="button" aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data">↻</button><button class="icon-button report-icon" id="openReports" type="button" aria-label="Open PDF EXPORTS" title="PDF EXPORTS">▤</button><a class="icon-button" id="backToHub" href="index.html" aria-label="Return to YARD HUB" title="Return to YARD HUB">⌂</a></div></div>
   <div class="hero-word"><span class="slash">/</span><span class="r">R</span><span>&amp;</span><span class="m">M</span></div>
   <p class="hero-tag">REPAIRS &amp; MAINTENANCE</p>
 </header>
@@ -360,7 +360,8 @@
 
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.REPAIR_MAINTENANCE_API='https://github-native.invalid/functions/v1/repair-maintenance-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';</script>
 <script src="central-bank-client.js"></script>
-<script src="repair-maintenance-app.js?v=20261125-4"></script>
+<script src="yardhub-auto-refresh.js?v=20261129-1"></script>
+<script src="repair-maintenance-app.js?v=20261129-2"></script>
 <script src="repair-maintenance-structure.js?v=phase09-1"></script>
 <style>
 .rm-custom-category-icon{display:grid;place-items:center;width:100%;height:100%;color:#ffd21a;font-size:24px;font-weight:950;letter-spacing:-1px}

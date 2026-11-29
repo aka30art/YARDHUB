@@ -272,3 +272,19 @@ body.gatelog-modal-open{overflow:hidden}
 
 /* Legacy Gateman assignments are retained and clearly distinguished from active STAFF assignments. */
 .gatelog-legacy-assignment{display:block;margin:8px 0;padding:8px 10px;border:1px solid rgba(255,210,26,.45);border-radius:8px;background:rgba(255,210,26,.08);color:#f4d36a;font-size:11px;font-style:normal;font-weight:800;line-height:1.4;letter-spacing:.2px}
+
+/* GATELOG — refresh controls. The header icon sits beside menu + home only where the
+   HUB AUTHENTICATED AS label still fits on one line; on phones the same refresh lives in the main menu. */
+@media(max-width:600px){.gatelog-screen .gatelog-hero-actions .gatelog-refresh-icon{display:none}}
+/* Keep "HUB AUTHENTICATED AS" on one line with the user name below it at every width (it wrapped to
+   three lines at 380px and below); a long user name still wraps inside its own line. */
+.gatelog-screen .gatelog-hero-actions .gatelog-session-label{white-space:nowrap;max-width:none}
+.gatelog-screen .gatelog-hero-actions .gatelog-session-label strong{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:340px){
+ .gatelog-screen .gatelog-hero-actions .gatelog-session-label{font-size:6.5px;letter-spacing:0}
+ .gatelog-screen .gatelog-hero .gatelog-hero-top{gap:3px}
+ .gatelog-screen .gatelog-hero .gatelog-hero-actions{gap:3px}
+ .gatelog-screen header.gatelog-hero{padding-left:8px;padding-right:8px}
+ .gatelog-screen .gatelog-hero .gatelog-brand-name{font-size:14px;letter-spacing:-.6px}
+ .gatelog-screen .gatelog-hero .gatelog-hero-icon,.gatelog-screen .gatelog-hero .gatelog-main-menu{flex:0 0 auto}
+}
