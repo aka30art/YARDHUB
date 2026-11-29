@@ -12,11 +12,21 @@ export const DEFAULT_GITHUB_DATA_CONNECTION = Object.freeze({
 const CONNECTION_KEY = "downtimeui:github-data-connection:v2";
 const FORBIDDEN_REPOSITORIES = new Set([
   "aka30art/downtimeui",
-  "aka30art/downtime"
+  "aka30art/downtime",
+  "aka30art/yardhub",
+  "aka30art/yardhub-data"
 ]);
 
-// A token is never written to localStorage or sessionStorage. It exists only
-// in this module's memory and must be re-entered after a reload.
+// Multi-company mode: the private platform registry repository can never be a data store.
+export function protectGitHubRepository(owner, repo) {
+  const key = normaliseRepository(owner, repo);
+  if (key && key !== "/") FORBIDDEN_REPOSITORIES.add(key);
+}
+
+// This helper module keeps its token in memory only. (The live single-company
+// runtime, yardhub/runtime/github-bootstrap.js, deliberately stores its connection in
+// this browser profile so it reconnects after reload, as its connect screen says.
+// Multi-company sessions never store a plaintext token; see src/platform/platform-session.js.)
 let activeToken = null;
 
 function safeStorage(storage) {

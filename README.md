@@ -78,3 +78,35 @@ Workflows:
 - GitHub API rate limit: 5,000 requests per hour per token. Very busy multi-device use can reach it.
 - Two devices saving at the same moment: one save wins and the other is asked to refresh and retry. Commits are fast-forward only.
 - Photos and attachments are stored in the data repository, so keep files small. GitHub refuses files over 100 MB.
+
+## Multi-company mode (built, switched OFF)
+
+YARDHUB can serve several companies from the same site, each with its **own private data repository**. It is off by default: without the two secrets below the published site is exactly the single-company app above, and a browser that already has a working single-company connection keeps it even after the mode is turned on, until it disconnects.
+
+### How it works
+
+- **Platform registry**: one new private repository (for example `aka30art/YARDHUB-PLATFORM`). It stores only `registry/dev-root.json` (DEV ROOT login) and `registry/companies.json` (company records). No users, staff, presets, records or photos.
+  - Passwords and the optional DEV PIN: salted PBKDF2-SHA256, 600,000 iterations (WebCrypto).
+  - GitHub tokens: AES-256-GCM, key derived from the owner's password, with additional authenticated data binding each ciphertext to its record (company id + repository, or DEV username + registry). A company token is encrypted with the company password only. The DEV password cannot decrypt it.
+- **Company repositories**: one new private repository per company, named `YARDHUB-C-<NAME>`, created empty. YARDHUB writes only its empty structure (39 empty tables). No users, staff, presets or records are copied from anywhere, and no in-company DEV account is created. The company names its own first OWNER after signing in.
+- **Isolation**: a company token must open only its own repository. YARDHUB refuses a token that can also open the platform registry, another company's repository or any other private repository, and refuses classic tokens. Every request a company session makes is also pinned in the browser to `api.github.com/repos/<owner>/<company repo>`. Anything else is refused before it is sent. Browser storage is scoped per company, and signing in to another company (or **LOG OUT COMPANY**) removes the previous company's cached data.
+- **Token storage**: the DEV token is kept in page memory only and is gone on reload or log out. A company session survives page changes in the same tab (launcher → R&M) by keeping the session encrypted with a random non-extractable WebCrypto key: the key is in IndexedDB, the ciphertext in this tab's sessionStorage. No plaintext token is written to browser storage. Closing the tab or logging out ends it.
+
+### Turning it on (later)
+
+1. Create the private registry repository, for example `aka30art/YARDHUB-PLATFORM`, **with a README** (the API cannot write to an empty repository).
+2. Create three fine-grained tokens (GitHub → Settings → Developer settings → Fine-grained tokens):
+   - **Registry read token** (goes into the public site): Only select repositories → the registry repository. Contents: **Read-only**.
+   - **DEV registry token** (typed once on the DEV setup screen): Only select repositories → the registry repository. Contents: **Read and write**.
+   - **Repository-creation token** (optional, DEV setup screen): All repositories. **Repository creation: Read and write** only, no Contents. Without it, DEV creates each `YARDHUB-C-<NAME>` repository on GitHub by hand.
+3. In this repository add the Actions secrets `YARDHUB_PLATFORM_REPOSITORY` (`aka30art/YARDHUB-PLATFORM`) and `YARDHUB_PLATFORM_READ_TOKEN`, then re-run **Deploy YARDHUB to GitHub Pages**.
+4. Open `https://aka30art.github.io/YARDHUB/platform-admin.html`. Set up DEV ROOT with a username, a password of at least 12 characters, an optional PIN and the DEV registry token. Setup is refused without a token that can write the registry, and it can only happen once.
+5. As DEV ROOT: create a company (name, company username, company password), create its private repository, then make a fine-grained token for **that repository only** (Contents: Read and write) and paste it. DEV can list, disable and re-enable companies and reset a company password (needs the company token again). DEV cannot open any company's YARDHUB.
+6. Company staff open the normal site address: company username + password, then the usual USER + PIN screen. The first time, they create their first OWNER.
+
+### Limits
+
+- GitHub allows 50 fine-grained tokens per account, so one account covers about 47 companies (up to three tokens go to the platform itself).
+- The GitHub account owner can still open every private repository on github.com. Company data files are not encrypted at rest in this version. Isolation is between companies.
+- The registry read token is public (it is in the published site). It can read only the registry: password hashes and encrypted tokens. That is why company and DEV passwords must be at least 12 characters and use a slow hash.
+- Multi-company mode has been tested only against an in-memory fake GitHub API (`npm run test:platform-browser`), not yet against real GitHub.

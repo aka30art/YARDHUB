@@ -126,8 +126,12 @@ Deno.serve(async(req)=>{
  if(action==="bootstrap"){
    const {data:setupCode,error:setupCodeError}=await db.rpc("downtime_get_bootstrap_code");if(setupCodeError||typeof setupCode!=="string"||!setupCode)return json({error:"Bootstrap code is not configured in Supabase Vault"},503);if(typeof body.bootstrapCode!=="string"||body.bootstrapCode!==setupCode)return json({error:"Bootstrap code invalid"},401);
    if(bank.users.length>0)return json({error:"Bootstrap already completed"},409);
-   const suppliedUsername=String(body.username||"").trim(),username="DEV",pin=String(body.pin||"");
-   if(suppliedUsername.toUpperCase()!=="DEV"||!/^[0-9]{4,8}$/.test(pin))return json({error:"The root OWNER username is fixed as DEV; PIN must be 4-8 digits"},400);
+   // Multi-company mode: a company created by the platform DEV ROOT names its own first OWNER.
+   // Single-company installations keep the fixed in-company DEV root (unchanged behaviour).
+   const firstOwnerMode=Deno.env.get("YARDHUB_FIRST_OWNER_MODE")==="company";
+   const suppliedUsername=String(body.username||"").trim(),username=firstOwnerMode?suppliedUsername:"DEV",pin=String(body.pin||"");
+   if(firstOwnerMode){if(!/^[A-Za-z0-9_.-]{2,32}$/.test(username)||!/^[0-9]{4,8}$/.test(pin))return json({error:"First OWNER username must be 2-32 letters, digits, dot, dash or underscore; PIN must be 4-8 digits"},400)}
+   else if(suppliedUsername.toUpperCase()!=="DEV"||!/^[0-9]{4,8}$/.test(pin))return json({error:"The root OWNER username is fixed as DEV; PIN must be 4-8 digits"},400);
    const salt=cryptoHex(crypto.getRandomValues(new Uint8Array(16)));
    bank.users=[{username,displayName:username,tier:"OWNER",enabled:true,pinSalt:salt,pinHash:await hashPin(pin,salt)}];
    const {data:bootWrite,error}=await db.from("downtime_central_bank").update({payload:bank,version:(row?.version||0)+1,updated_at:new Date().toISOString()}).eq("id",1).eq("version",row?.version||0).select("id").maybeSingle();
@@ -888,7 +892,9 @@ Deno.serve(async(req)=>{
    const canonicalIdentity=!!existing.userId&&!!existing.staffId;
    if(canonicalIdentity&&body.tier!=null)return json({error:"Canonical YARD ROLE identities cannot receive legacy tier claims."},400);
    const newTier=canonicalIdentity?undefined:String(body.tier||existing.tier||"USER");
-   const isRootName=username.toUpperCase()==="DEV";
+   // The immutable root OWNER is "DEV" in single-company installs; in a platform company it is the
+   // first OWNER the company created. Only the root can ever hold the OWNER tier, so OWNER implies root.
+   const isRootName=username.toUpperCase()==="DEV"||existing?.tier==="OWNER";
    if(!isDevRoot){
      if(!canonicalIdentity||!existing.userId||!existing.staffId||body.tier!=null)return json({error:"Management MANAGE can maintain only ordinary canonical USER + STAFF identities; legacy tiers and protected identities remain DEV-controlled."},403);
      if(username.toLowerCase()===currentUser.username.toLowerCase())return json({error:"You cannot change your own USER account."},403);

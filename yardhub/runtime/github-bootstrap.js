@@ -1,15 +1,21 @@
 import { createGitHubDataStore } from "../../src/infrastructure/github-data-store.js";
 import { installGitHubEdgeRuntime } from "./github-edge-runtime.js";
+import { YARDHUB_PLATFORM_CONFIG } from "./platform-config.js";
+import { createRepositoryGuardedFetch, isProtectedRepository } from "../../src/platform/platform-guard.js";
 
 const STORAGE_KEY="yardhub:github-data-connection:v1";
 const nativeFetch=window.fetch.bind(window);
 const overlay=document.getElementById("yardhub-github-connect-overlay");
 const form=document.getElementById("yardhub-github-connect-form");
-const statusNode=overlay?.querySelector("[data-yardhub-github-status]");
+// Looked up on each call: the multi-company sign-in card replaces the overlay content.
+const statusNodeNow=()=>document.getElementById("yardhub-github-connect-overlay")?.querySelector("[data-yardhub-github-status]");
 let activeRuntime=null;
 let activeStore=null;
+// Multi-company (platform) mode is OFF unless the Pages build injected a configuration.
+const platformConfig=YARDHUB_PLATFORM_CONFIG&&YARDHUB_PLATFORM_CONFIG.enabled===true?YARDHUB_PLATFORM_CONFIG:null;
 
 function status(message,isError=false){
+  const statusNode=statusNodeNow();
   if(statusNode){statusNode.textContent=message;statusNode.dataset.state=isError?"error":"info";}
   const auth=document.getElementById("authMsg");
   if(auth&&!document.getElementById("yardhub-github-connect-overlay")?.hidden)auth.textContent=message;
@@ -44,8 +50,8 @@ function setEndpoints(){
   window.SUPABASE_URL="";
   window.SUPABASE_ANON_KEY="";
 }
-async function verifyPrivateRepository(connection){
-  const response=await nativeFetch("https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo),{
+async function verifyPrivateRepository(connection,fetchImpl=nativeFetch){
+  const response=await fetchImpl("https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo),{
     headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+connection.token,"X-GitHub-Api-Version":"2022-11-28"}
   });
   let metadata={};try{metadata=await response.json()}catch{}
@@ -55,10 +61,10 @@ async function verifyPrivateRepository(connection){
   if(metadata.permissions?.push!==true){const error=new Error("The GitHub token must have read and write (Contents) access to the private YARDHUB data repository.");error.status=403;throw error}
   return metadata;
 }
-async function verifyRepositoryWriteAccess(connection){
+async function verifyRepositoryWriteAccess(connection,fetchImpl=nativeFetch){
   // POST /git/blobs is permission-gated by the token's Contents: write scope.
   // It creates an unreferenced Git object only; no branch, ref or operational record changes.
-  const response=await nativeFetch("https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo)+"/git/blobs",{
+  const response=await fetchImpl("https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo)+"/git/blobs",{
     method:"POST",
     headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+connection.token,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
     body:JSON.stringify({content:"YARDHUB direct repository Contents write capability probe v1",encoding:"utf-8"})
@@ -78,8 +84,11 @@ async function verifyRepositoryWriteAccess(connection){
   }
   return result.sha;
 }
-async function connect(connection){
+async function connect(connection,{company=null}={}){
   if(!connection||!connection.owner||!connection.repo||!connection.token)throw new Error("Enter the private data repository and its fine-grained token.");
+  if(platformConfig&&isProtectedRepository(connection.owner,connection.repo,{platform:platformConfig}))throw new Error("The platform registry and application repositories cannot be used for operational data.");
+  // A company session may only ever talk to its own repository (enforced on every request).
+  const repoFetch=company?createRepositoryGuardedFetch({owner:connection.owner,repo:connection.repo,fetchImpl:nativeFetch}):nativeFetch;
   const forbidden=(connection.owner+"/"+connection.repo).toLowerCase();
   if(forbidden==="aka30art/downtime"||forbidden==="aka30art/downtimeui"||forbidden==="aka30art/yardhub")throw new Error("Application source repositories (DOWNTIME, DowntimeUI, YARDHUB) cannot be used for operational data.");
   // YARDHUB-DATA holds the DowntimeUI preview lab's data. YARDHUB never reads or transfers it.
@@ -88,19 +97,19 @@ async function connect(connection){
   let store=null,offline=false;
   try{
     status("Checking private GitHub repository access…");
-    const metadata=await verifyPrivateRepository(connection);
+    const metadata=await verifyPrivateRepository(connection,repoFetch);
     connection.branch=connection.branch||metadata.default_branch||"main";
     status("Verifying GitHub Contents write permission…");
-    await verifyRepositoryWriteAccess(connection);
+    await verifyRepositoryWriteAccess(connection,repoFetch);
     connection.writeAccessVerified=true;
     status("Preparing the empty YARDHUB data structure…");
     store=createGitHubDataStore({
       owner:connection.owner,repo:connection.repo,branch:connection.branch,
-      token:connection.token,systemId:"YARDHUB-PRIMARY",fetchImpl:nativeFetch
+      token:connection.token,systemId:"YARDHUB-PRIMARY",fetchImpl:repoFetch
     });
   }catch(error){
     const networkUnavailable=!Number.isInteger(error?.status)||error.status===0||error.status>=500;
-    if(!networkUnavailable)throw error;
+    if(!networkUnavailable||company)throw error;
     if(connection.writeAccessVerified!==true){
       throw new Error("This device has no saved proof of Contents: write access for this repository. Connect successfully while online before using cached offline mode.");
     }
@@ -114,9 +123,12 @@ async function connect(connection){
     if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("GitHub is offline and this device has no previously loaded YARDHUB data. Reconnect to load the shared repository.");
     offline=true;
   }
+  // Company repositories created by the platform DEV ROOT name their own first OWNER
+  // (no automatic in-company DEV account). Single-company installs are unchanged.
+  globalThis.__YARDHUB_FIRST_OWNER_MODE__=company?"company":null;
   const runtime=await installGitHubEdgeRuntime({
     store,fetchImpl:nativeFetch,offline,
-    env:{DOWNTIME_CANONICAL_AUTH_READY:"true",DOWNTIME_IDENTITY_FINGERPRINT_SECRET:connection.token}
+    env:{DOWNTIME_CANONICAL_AUTH_READY:"true",DOWNTIME_IDENTITY_FINGERPRINT_SECRET:connection.token,...(company?{YARDHUB_FIRST_OWNER_MODE:"company"}:{})}
   });
   activeStore=store;activeRuntime=runtime;
   // Publish connection state before any session-resume callback can run.
@@ -124,11 +136,14 @@ async function connect(connection){
   window.YARDHUB_GITHUB_RUNTIME=runtime;
   window.YARDHUB_GITHUB_CONNECTED=true;
   window.YARDHUB_GITHUB_OFFLINE=Boolean(offline);
+  window.YARDHUB_ACTIVE_COMPANY=company?Object.freeze({id:company.id,name:company.name}):null;
   await window.DowntimeCentral.configureGitHubRuntime(runtime);
   setEndpoints();
-  if(!offline)saveConnection(connection);
+  // Company tokens are never saved in plaintext browser storage (see platform-session.js).
+  if(!offline&&!company)saveConnection(connection);
   hideOverlay();
   if(offline)status("OFFLINE MODE · previously loaded shared data only · saves are not sent to GitHub");
+  else if(company)status("Signed in to company · "+company.name);
   else status("Connected to private GitHub data repository · "+connection.owner+"/"+connection.repo);
   window.dispatchEvent(new Event(offline?"yardhub:github-offline":"yardhub:github-connected"));
   return {store,runtime,offline};
@@ -155,8 +170,15 @@ async function connectFromForm(){
   }finally{if(submit)submit.disabled=false}
 }
 form?.addEventListener("submit",event=>{event.preventDefault();void connectFromForm()});
+const scopeApi=window.YARDHUB_STORAGE_SCOPE;
+if(!platformConfig&&scopeApi?.activeCompany?.()){
+  // Platform mode was switched off: drop the tab's company scope and start normally.
+  scopeApi.clearActiveCompany();scopeApi.purgeCompanies();location.reload();
+}
 const saved=readSaved();
 if(saved){
+  // An existing single-company connection keeps working even when platform mode is
+  // enabled later, until this browser disconnects it.
   showOverlay();
   if(form){
     for(const [name,value] of Object.entries({owner:saved.owner,repo:saved.repo,branch:saved.branch||"main"})){
@@ -168,6 +190,13 @@ if(saved){
     status((error?.message||"Saved GitHub connection could not be restored.")+" Re-enter the repository token to reconnect.",true);
     const token=form?.querySelector('[name="token"]');if(token)token.focus();
   });
+}else if(platformConfig){
+  showOverlay();
+  status("Loading company sign-in…");
+  import("./platform-company.js").then(module=>module.startCompanyMode({
+    config:platformConfig,nativeFetch,status,showOverlay,hideOverlay,
+    connectCompany:session=>connect({owner:session.owner,repo:session.repo,branch:session.branch,token:session.token},{company:{id:session.companyId,name:session.name}})
+  })).catch(error=>status(error?.message||"Company sign-in could not start.",true));
 }else{
   showOverlay();
   status("Connect your private YARDHUB data repository using its fine-grained token.");

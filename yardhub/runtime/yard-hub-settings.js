@@ -245,7 +245,7 @@
     return node;
   }
   function userIsProtected(user){
-    return String(user.username||'').toUpperCase()==='DEV'||Boolean(user.rootsClass||user.rootsStatus);
+    return String(user.username||'').toUpperCase()==='DEV'||user.legacyTier==='OWNER'||Boolean(user.rootsClass||user.rootsStatus);
   }
   function renderUsers(){
     const host=$('yardHubUsersList');if(!host||!state)return;
@@ -273,7 +273,7 @@
       edit.addEventListener('click',()=>openUserModal(user));
       actions.appendChild(edit);
       const status=element('button','yard-hub-small-button '+(user.enabled===false?'':'danger'),user.provisioningState==='YARD_ROLE_PENDING'?'COMPLETE SETUP':user.enabled===false?'RE-ENABLE':'DISABLE');
-      status.type='button';status.disabled=saving||state.canManageUserAccounts!==true||isSelf||protectedUser||(String(user.username).toUpperCase()==='DEV');
+      status.type='button';status.disabled=saving||state.canManageUserAccounts!==true||isSelf||protectedUser||(String(user.username).toUpperCase()==='DEV')||user.legacyTier==='OWNER';
       status.addEventListener('click',()=>setUserEnabled(user,user.enabled===false));
       actions.appendChild(status);
       row.append(identity,meta,actions);
@@ -314,11 +314,11 @@
       host.appendChild(row);
     });
   }
-  function allowedHubTiers(existingTier,username){
+  function allowedHubTiers(existingTier,username,legacyTier){
     if(isRootAdmin()){
       const options=allRoles().filter(role=>role!=='OWNER'&&(role!=='DEVACC'||rootDev()));
       if(existingTier==='DEVACC'&&!options.includes('DEVACC'))options.unshift('DEVACC');
-      if(username?.toUpperCase()==='DEV')return ['OWNER'];
+      if(username?.toUpperCase()==='DEV'||existingTier==='OWNER'||legacyTier==='OWNER')return ['OWNER'];
       return options;
     }
     return editableByAdmin.slice();
@@ -359,7 +359,7 @@
     $('yardHubUserEnabled').disabled=state?.canManageUserAccounts!==true;
     $('yardHubUserDowntimeTier').textContent=user?(user.legacyTier||'NO LEGACY TIER'):'NO LEGACY TIER · NEW IDENTITY';
     $('yardHubUserHubTier').replaceChildren();
-    allowedHubTiers(user?.hubTier,user?.username||'').forEach(role=>{
+    allowedHubTiers(user?.hubTier,user?.username||'',user?.legacyTier).forEach(role=>{
       const option=element('option','',roleLabels[role]||role);option.value=role;
       $('yardHubUserHubTier').appendChild(option);
     });
@@ -418,7 +418,7 @@
     if(!canonicalIdentity&&!isRootAdmin()&&!editableByAdmin.includes(hubTier)&&(hubTier!==existing?.hubTier)){
       setStatus('ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR YARD HUB tiers.','error');return;
     }
-    if(hubTier==='OWNER'&&username.toUpperCase()!=='DEV'){setStatus('DEV is the only OWNER account.','error');return}
+    if(hubTier==='OWNER'&&username.toUpperCase()!=='DEV'&&existing?.legacyTier!=='OWNER'){setStatus('DEV is the only OWNER account.','error');return}
     if(hubTier==='DEVACC'&&(!isRootAdmin()||!rootDev())){setStatus('Only root DEV can assign the DEVACC YARD HUB tier.','error');return}
     const userData={username,displayName,tier:downtimeTier,enabled};
     if(pin)userData.pin=pin;

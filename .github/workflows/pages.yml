@@ -34,6 +34,11 @@ jobs:
           test -s yardhub/runtime/functions/spectator-read.js
           test -s yardhub/runtime/functions/yard-hub-settings-api.js
       - name: Assemble pure YARDHUB Pages site
+        # Multi-company mode stays OFF unless BOTH repository secrets exist. Without them
+        # (the default) this builds exactly the current single-company site.
+        env:
+          YARDHUB_PLATFORM_REPOSITORY: ${{ secrets.YARDHUB_PLATFORM_REPOSITORY }}
+          YARDHUB_PLATFORM_READ_TOKEN: ${{ secrets.YARDHUB_PLATFORM_READ_TOKEN }}
         run: npm run build:pages-site
       - name: Configure Pages
         uses: actions/configure-pages@v5
