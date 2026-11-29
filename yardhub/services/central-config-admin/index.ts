@@ -21,7 +21,7 @@ const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"
 const departmentDefaults = [
   { id: "downtime", route: "dept-downtime", mark: "D", title: "DOWNTIME", description: "PLANT DOWNTIME & OPERATIONS", categoryId: "operations", enabled: true, order: 0, status: "PROTECTED LIVE APPLICATION", statusTone: "live", submenu: [] },
   { id: "floor", route: "dept-floor", mark: "F", title: "FLOOR", description: "FLOOR & YARD OPERATIONS", categoryId: "operations", enabled: true, order: 1, status: "RESERVED MODULE", statusTone: "planned", submenu: [] },
-  { id: "check-sheets", route: "dept-checksheets", mark: "CS", title: "CHECK SHEETS", description: "INSPECTIONS & COMPLIANCE", categoryId: "operations", enabled: true, order: 2, status: "RESERVED MODULE", statusTone: "planned", submenu: [] },
+  { id: "check-sheets", route: "dept-checksheets", mark: "CS", title: "DAILY", description: "INSPECTIONS & COMPLIANCE", categoryId: "operations", enabled: true, order: 2, status: "RESERVED MODULE", statusTone: "planned", submenu: [] },
   { id: "repairs-maintenance", route: "dept-rm", mark: "R&M", title: "R&M", description: "REPAIRS & MAINTENANCE", categoryId: "operations", enabled: true, order: 3, status: "EXISTING APPLICATION", statusTone: "live", submenu: [] },
   { id: "hub-settings", route: "dept-yardhub", mark: "YH", title: "HUB SETTINGS", description: "YARD HUB & APPLICATION ACCESS", categoryId: "administration", enabled: true, order: 0, status: "ADMINISTRATION", statusTone: "admin", submenu: [] },
 ];
@@ -240,7 +240,7 @@ const yardHubDepartmentDefaults = [
   { id: "downtime", kind: "downtime", title: "DOWNTIME", description: "PLANT DOWNTIME & OPERATIONS", enabled: true, order: 0, protected: true, submenus: [] },
   { id: "gatelog", kind: "gatelog", title: "GATELOG", description: "CUSTOMER & SITE ENTRY MANAGEMENT", enabled: true, order: 5, protected: true, submenus: [] },
   { id: "floor", kind: "floor", title: "FLOOR", description: "FLOOR & YARD OPERATIONS", enabled: true, order: 1, protected: false, submenus: [] },
-  { id: "check-sheets", kind: "check-sheets", title: "CHECK SHEETS", description: "INSPECTIONS & COMPLIANCE", enabled: true, order: 2, protected: false, submenus: [] },
+  { id: "check-sheets", kind: "check-sheets", title: "DAILY", description: "INSPECTIONS & COMPLIANCE", enabled: true, order: 2, protected: false, submenus: [] },
   { id: "repairs-maintenance", kind: "repairs-maintenance", title: "R&M", description: "REPAIRS & MAINTENANCE", enabled: true, order: 3, protected: false, submenus: [] },
   { id: "hub-settings", kind: "hub-settings", title: "HUB SETTINGS", description: "YARD HUB CONFIGURATION & ACCESS CONTROL", enabled: true, order: 4, protected: true, submenus: [] },
 ];

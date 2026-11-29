@@ -15,6 +15,9 @@
   function session(){return window.DowntimeCentral?.session||null}
   function endpoint(){return window.CENTRAL_CONFIG_ADMIN_API||''}
   function key(){return String(window.DOWNTIME_CENTRAL_API_KEY||'').trim()}
+  // Display only: the reserved check-sheets department is shown as DAILY. A structure saved with the
+  // old default title (check sheets) keeps that title in the data; only the launcher text is mapped.
+  function launcherTitle(kind,title){return kind==='check-sheets'&&/^\s*check[\s_-]*sheets?\s*$/i.test(String(title||''))?'DAILY':title}
   function initials(title){return String(title||'').trim().split(/\s+/).map(part=>part[0]||'').join('').slice(0,2).toUpperCase()||'+'}
   function nativeButton(kind){
     if(kind==='downtime')return document.getElementById(nativeTargets.downtime);
@@ -125,10 +128,11 @@
       button.dataset.structureKind=kind;
       if(entry.enabled===false&&kind!=='staff-management')button.hidden=true;
       else if(kind!=='hub-settings')button.hidden=false;
-      button.setAttribute('aria-label','Open '+entry.title+' department');
+      const displayTitle=launcherTitle(kind,entry.title);
+      button.setAttribute('aria-label','Open '+displayTitle+' department');
       const hasSubmenus=(entry.submenus||[]).some(item=>item.enabled!==false);
       const status=hasSubmenus?'OPEN SUB-MENUS':undefined;
-      tileCopy(button,entry.title,entry.description,status);
+      tileCopy(button,displayTitle,entry.description,status);
       if(kind==='custom')button.disabled=false;
       if(kind==='floor'||kind==='check-sheets'){
         button.disabled=!hasSubmenus;

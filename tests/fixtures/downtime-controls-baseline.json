@@ -1,0 +1,529 @@
+{
+  "inventory": {
+    "ids": [
+      "accessRightsStatus",
+      "accessRightsTierList",
+      "addAreaPresetBtn",
+      "addDailyTaskPresetBtn",
+      "addDowntimeReasonBtn",
+      "addEntry",
+      "addOperatorBtn",
+      "addStaffBtn",
+      "addStationBtn",
+      "applyShiftPreset",
+      "areaPresetAdmin",
+      "areaPresetAdminList",
+      "areaPresetAdminMsg",
+      "backToYardHub",
+      "breakExcluded",
+      "breakExcludedStat",
+      "centralAccountCancel",
+      "centralAccountDisplay",
+      "centralAccountFormTitle",
+      "centralAccountPin",
+      "centralAccountSave",
+      "centralAccountTier",
+      "centralAccountTierHint",
+      "centralAccountUsername",
+      "centralAdminNav",
+      "centralUsersManageList",
+      "centralUsersManager",
+      "centralUsersRefresh",
+      "centralUsersStatus",
+      "cloudStatus",
+      "crewSwitchboardBtn",
+      "dailyOperatorStatus",
+      "dailyStatsHeading",
+      "dailyTaskPresetInput",
+      "dailyTaskPresetList",
+      "dailyTaskPresetMsg",
+      "dayDate",
+      "dayFootnote",
+      "dayHeading",
+      "dayTabs",
+      "downPct",
+      "downtime",
+      "downtimeReasonAdminList",
+      "entriesBody",
+      "exportBtn",
+      "exportDailyBtn",
+      "lastSync",
+      "lockStartBtn",
+      "logoutBtn",
+      "manageStaffRolesBtn",
+      "manualRefreshBtn",
+      "menuAccount",
+      "menuAccountName",
+      "net",
+      "newAreaPreset",
+      "newDowntimeReason",
+      "newOperatorInitialPin",
+      "newOperatorName",
+      "nextWeek",
+      "onDuty",
+      "openDailyOperator",
+      "openDailyTasks",
+      "openStaffUserAccounts",
+      "operatorAdminMsg",
+      "operatorAdminPanel",
+      "operatorRosterList",
+      "plantOperatorToggle",
+      "plantStart",
+      "plantStatusControls",
+      "plantStop",
+      "prevWeek",
+      "prevWeekDown",
+      "printTitle",
+      "reasonPresetAdmin",
+      "reasonPresetAdminMsg",
+      "reports",
+      "reportsList",
+      "resetShiftSchedule",
+      "returnMainMenu",
+      "runPct",
+      "running",
+      "saveAccessRights",
+      "saveShiftPreset",
+      "saveShiftSchedule",
+      "saveStationsBtn",
+      "scheduled",
+      "settings",
+      "settingsAdminControls",
+      "settingsAreasAdminControls",
+      "settingsHub",
+      "settingsHubEmpty",
+      "settingsOwnerAccess",
+      "settingsPanelAccessRights",
+      "settingsPanelAreas",
+      "settingsPanelDailyTasks",
+      "settingsPanelReasons",
+      "settingsPanelSchedule",
+      "settingsPanelStaff",
+      "settingsPanelStations",
+      "settingsPanelUsers",
+      "shiftPresetName",
+      "shiftPresetSelect",
+      "shiftScheduleAdmin",
+      "shiftScheduleEditor",
+      "shiftScheduleStatus",
+      "staffAdminMsg",
+      "staffBackToYardHub",
+      "staffManagementBackBtn",
+      "staffRosterList",
+      "startLockStatus",
+      "stationManagerList",
+      "stationManagerStatus",
+      "subtitle",
+      "supervisorReasonHelp",
+      "topCause",
+      "topCauseShare",
+      "topWeekDown",
+      "topWeekPct",
+      "topWeekRunPct",
+      "undoBtn",
+      "unlockStartBtn",
+      "weekBody",
+      "weekChange",
+      "weekDown",
+      "weekLabel",
+      "weekNet",
+      "weekPct",
+      "weekRunPct",
+      "weekly",
+      "weeklyInsight"
+    ],
+    "dataViews": [
+      "button.reports",
+      "button.settings",
+      "button.weekly"
+    ],
+    "settingsCards": [
+      "accessRights",
+      "areas",
+      "dailyTasks",
+      "reasons",
+      "schedule",
+      "stations"
+    ],
+    "navItems": [
+      "backToYardHub :: ▦ BACK TO YARD HUB",
+      "centralAdminNav :: ▣ Central Data Bank Admin",
+      "logoutBtn :: ↪ LOG OUT",
+      "plant-overview-preview.html :: ▦ Overview",
+      "reports :: ▤ WEEKLY Reports",
+      "settings :: ⚙ Settings",
+      "weekly :: ▦ DOWNTIME"
+    ],
+    "menuChrome": {
+      "navMenuIsDetails": true,
+      "navItemsInMenu": [
+        "centralAdminNav",
+        "logoutBtn",
+        "plant-overview-preview.html",
+        "reports",
+        "settings",
+        "weekly"
+      ],
+      "utilitiesInMenu": [
+        "cloudStatus",
+        "lastSync",
+        "manualRefreshBtn",
+        "onDuty",
+        "subtitle"
+      ]
+    },
+    "controlCount": 159
+  },
+  "listeners": {
+    "byId": {
+      "backToYardHub": "click,click",
+      "centralAdminNav": "click",
+      "logoutBtn": "click,click",
+      "manualRefreshBtn": "click",
+      "returnMainMenu": "click",
+      "plantOperatorToggle": "click",
+      "openDailyTasks": "click",
+      "crewSwitchboardBtn": "click",
+      "openDailyOperator": "click",
+      "dayDate": "change",
+      "plantStart": "change",
+      "plantStop": "change",
+      "lockStartBtn": "click",
+      "unlockStartBtn": "click",
+      "addEntry": "click",
+      "undoBtn": "click",
+      "prevWeek": "click",
+      "nextWeek": "click",
+      "exportDailyBtn": "click",
+      "exportBtn": "click",
+      "centralAccountSave": "click",
+      "centralAccountCancel": "click",
+      "centralUsersRefresh": "click",
+      "addAreaPresetBtn": "click",
+      "addStationBtn": "click",
+      "saveStationsBtn": "click",
+      "addDowntimeReasonBtn": "click",
+      "dailyTaskPresetInput": "keydown",
+      "addDailyTaskPresetBtn": "click",
+      "staffBackToYardHub": "click",
+      "staffManagementBackBtn": "click",
+      "openStaffUserAccounts": "click",
+      "saveShiftSchedule": "click",
+      "resetShiftSchedule": "click",
+      "saveShiftPreset": "click",
+      "applyShiftPreset": "click",
+      "saveAccessRights": "click"
+    },
+    "navOnclick": [
+      "backToYardHub:true",
+      "centralAdminNav:true",
+      "logoutBtn:true",
+      "plant-overview-preview.html:true",
+      "reports:true",
+      "settings:true",
+      "weekly:true"
+    ]
+  },
+  "behaviour": [
+    [
+      "desktop",
+      "launch",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": false,
+        "menuOpen": false,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "menu-open",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "view:weekly",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "returnMainMenu after weekly",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "view:reports",
+      {
+        "activeView": "reports",
+        "activeNav": [
+          "reports"
+        ],
+        "subtitle": "Weekly reports archive",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "returnMainMenu after reports",
+      {
+        "activeView": "reports",
+        "activeNav": [
+          "reports"
+        ],
+        "subtitle": "Weekly reports archive",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "view:settings",
+      {
+        "activeView": "settings",
+        "activeNav": [
+          "settings"
+        ],
+        "subtitle": "Settings hub · Administration and configuration",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "returnMainMenu after settings",
+      {
+        "activeView": "settings",
+        "activeNav": [
+          "settings"
+        ],
+        "subtitle": "Settings hub · Administration and configuration",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "settings:areas",
+      {
+        "activeView": "settings",
+        "activeNav": [
+          "settings"
+        ],
+        "subtitle": "Settings · Area Presets",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "desktop",
+      "overview",
+      {
+        "overviewOpen": true
+      }
+    ],
+    [
+      "desktop",
+      "backToYardHub",
+      {
+        "hubVisible": true,
+        "shellShown": false
+      }
+    ],
+    [
+      "phone",
+      "launch",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": false,
+        "menuOpen": false,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "menu-open",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "view:weekly",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "returnMainMenu after weekly",
+      {
+        "activeView": "weekly",
+        "activeNav": [
+          "weekly"
+        ],
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "view:reports",
+      {
+        "activeView": "reports",
+        "activeNav": [
+          "reports"
+        ],
+        "subtitle": "Weekly reports archive",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "returnMainMenu after reports",
+      {
+        "activeView": "reports",
+        "activeNav": [
+          "reports"
+        ],
+        "subtitle": "Weekly reports archive",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "view:settings",
+      {
+        "activeView": "settings",
+        "activeNav": [
+          "settings"
+        ],
+        "subtitle": "Settings hub · Administration and configuration",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "returnMainMenu after settings",
+      {
+        "activeView": "settings",
+        "activeNav": [
+          "settings"
+        ],
+        "subtitle": "Settings hub · Administration and configuration",
+        "sectionPage": false,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "settings:areas",
+      {
+        "activeView": "settings",
+        "activeNav": [
+          "settings"
+        ],
+        "subtitle": "Settings · Area Presets",
+        "sectionPage": true,
+        "menuOpen": true,
+        "hubVisible": false,
+        "shellShown": true
+      }
+    ],
+    [
+      "phone",
+      "overview",
+      {
+        "overviewOpen": true
+      }
+    ],
+    [
+      "phone",
+      "backToYardHub",
+      {
+        "hubVisible": true,
+        "shellShown": false
+      }
+    ]
+  ]
+}

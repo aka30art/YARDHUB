@@ -39,3 +39,12 @@ jobs:
           name: yardhub-multi-company-screens
           path: ci-screens/multi-company/
           if-no-files-found: ignore
+      - name: DOWNTIME header/menu regression test (controls, handlers and screenshots vs main; in-memory fake GitHub)
+        run: npm run test:downtime-chrome
+      - name: Upload DOWNTIME header/menu screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yardhub-downtime-ui-screens
+          path: ci-screens/downtime-ui/
+          if-no-files-found: ignore
