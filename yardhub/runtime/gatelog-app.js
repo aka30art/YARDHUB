@@ -36,6 +36,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
      <button id="gatelogOpenCustomers" type="button">☷ &nbsp; CUSTOMER CATALOGUE</button>
      <button id="gatelogOpenSettings" type="button" hidden>⚙ &nbsp; GATELOG SETTINGS</button>
      <button id="gatelogOpenReports" type="button" hidden>▤ &nbsp; REPORT ARCHIVE</button>
+     <button id="gatelogRefreshMenuBtn" class="gatelog-menu-refresh" type="button" data-yardhub-refresh data-refresh-text="↻ &nbsp; REFRESH DATA">↻ &nbsp; REFRESH DATA</button>
     </nav>
    </details>
    <button class="gatelog-hero-icon" id="gatelogBack" type="button" aria-label="Return to YARD HUB" title="Return to YARD HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></button>

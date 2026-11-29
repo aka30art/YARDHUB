@@ -2373,7 +2373,7 @@ async function manualRefresh(){
 // reloads the whole YARD HUB: the central DOWNTIME/users data from GitHub, then every open module
 // (GATELOG, Staff management, Hub Settings) through the yardhub:manual-refresh event.
 let yardHubRefreshRun=null;
-function setYardHubRefreshBusy(busy){document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',busy?'true':'false');button.classList.toggle('is-refreshing',busy);button.title=busy?'Refreshing YARD HUB data…':'Refresh YARD HUB data'})}
+function setYardHubRefreshBusy(busy){document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',busy?'true':'false');button.classList.toggle('is-refreshing',busy);button.title=busy?'Refreshing YARD HUB data…':'Refresh YARD HUB data';if(button.dataset.refreshText)button.innerHTML=busy?'↻ &nbsp; REFRESHING…':button.dataset.refreshText})}
 function noteYardHubRefreshResult(ok){const status=$('cloudStatus')?.textContent||'';document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.title=ok?'Refresh YARD HUB data · '+(($('lastSync')?.textContent)||'refreshed'):'Refresh YARD HUB data · '+(status||'refresh unavailable')})}
 window.refreshYardHubSharedData=function(){
  if(yardHubRefreshRun)return yardHubRefreshRun;
@@ -2560,9 +2560,9 @@ window.addEventListener('yardhub:github-connected',()=>{
 })();
 </script><link rel="stylesheet" href="yard-hub-structure.css?v=phase09-1">
 <script src="yard-hub-structure.js?v=phase09-1"></script>
-<link rel="stylesheet" href="gatelog-app.css?v=20261126-2">
+<link rel="stylesheet" href="gatelog-app.css?v=20261129-1">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
-<script src="gatelog-app.js?v=20261129-1"></script>
+<script src="gatelog-app.js?v=20261129-2"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
@@ -3161,6 +3161,8 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .shell:not(.staff-workspace-active)>.side.downtime-hero{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"brand refresh menu home" "title title title title" "foot foot foot foot"}
 .shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon{grid-area:refresh;position:relative;z-index:2}
 .shell.staff-workspace-active>.side>.downtime-refresh-icon{display:none}
+/* Section pages hide the menu and home icons: collapse their columns so refresh sits at the right edge. */
+@media screen{body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand refresh" "title title" "foot foot"}}
 .yard-hub-settings-heading{position:relative}
 .yardhub-heading-refresh{position:absolute;top:0;right:0;width:40px;height:40px;min-width:40px}
 @media(max-width:620px){.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon{width:40px;height:40px;min-width:40px}}

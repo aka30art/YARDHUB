@@ -194,6 +194,18 @@ try {
   assert.match(await page.locator("#manualRefreshBtn").textContent(), /REFRESH DATA/);
   assert.match(await page.locator("#lastSync").textContent(), /Last successful refresh/);
 
+  // Section pages (menu and home hidden): the refresh icon sits at the right edge of the hero.
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 1000 });
+    if (!(await page.evaluate(() => document.querySelector("details.nav-menu").open))) await page.click("details.nav-menu > summary");
+    await page.locator('.shell .nav[data-view="settings"]').click(); await page.waitForTimeout(300);
+    const placed = await page.evaluate(() => { const side = document.querySelector(".shell>.side").getBoundingClientRect(), b = document.getElementById("downtimeRefreshBtn").getBoundingClientRect(), pad = parseFloat(getComputedStyle(document.querySelector(".shell>.side")).paddingRight); return { section: document.body.classList.contains("section-page-open"), gap: Math.round(side.right - b.right - pad) }; });
+    assert.equal(placed.section, true);
+    assert.ok(Math.abs(placed.gap) <= 2, width + "px: section-page refresh icon at the right edge " + JSON.stringify(placed));
+    await page.click("#returnMainMenu"); await page.waitForTimeout(300);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
   // GATELOG: icon in the hero actions; reloads central data and GATELOG entries from GitHub.
   await toHub();
   await page.click("#launchGatelogBtn"); await page.locator("#gatelogRefreshBtn").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(800);
@@ -203,6 +215,34 @@ try {
   assert.ok(calls.some(c => /gatelog_/.test(c)), "GATELOG icon reloads GATELOG entries: " + calls.join(" | "));
   assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA THREE/);
   assert.equal(await page.locator("#gatelogRefreshBtn").isVisible(), true, "GATELOG refresh icon still rendered after reload");
+  // GATELOG header: "HUB AUTHENTICATED AS" stays on one line with the name below and menu + home fully
+  // inside the hero at every width; the header refresh icon only shows where it fits (above 600px),
+  // otherwise REFRESH DATA is in the GATELOG main menu.
+  for (const width of [320, 360, 390, 600, 760, 1440]) {
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 1000 }); await page.waitForTimeout(200);
+    const head = await page.evaluate(() => {
+      const label = document.querySelector(".gatelog-session-label"), strong = label.querySelector("strong"), hero = document.querySelector(".gatelog-hero").getBoundingClientRect();
+      const text = [...label.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()), range = document.createRange(); range.selectNodeContents(text);
+      const shown = el => !!el && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0;
+      const inside = el => { const r = el.getBoundingClientRect(); return r.left >= hero.left && r.right <= hero.right - 8; };
+      const icons = [document.getElementById("gatelogRefreshBtn"), document.querySelector(".gatelog-main-menu-trigger"), document.getElementById("gatelogBack")].filter(shown);
+      return { lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size, nameBelow: strong.getBoundingClientRect().top >= range.getBoundingClientRect().bottom - 1, headerRefresh: shown(document.getElementById("gatelogRefreshBtn")), iconsInside: icons.every(inside), iconCount: icons.length, overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.equal(head.lines, 1, width + "px: HUB AUTHENTICATED AS on one line " + JSON.stringify(head));
+    assert.equal(head.nameBelow, true, width + "px: user name below the label");
+    assert.equal(head.iconsInside, true, width + "px: header icons inside the hero " + JSON.stringify(head));
+    assert.equal(head.headerRefresh, width > 600, width + "px: header refresh icon only where it fits");
+    assert.ok(head.overflow <= 1, width + "px: no sideways scroll");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click(".gatelog-main-menu-trigger");
+  assert.equal(await page.locator("#gatelogRefreshMenuBtn").isVisible(), true, "REFRESH DATA in the GATELOG menu on phone");
+  remoteEditBank(p => { p.appData.areas = ["REMOTE AREA MENU"]; });
+  calls = await refreshWith("#gatelogRefreshMenuBtn");
+  assert.ok(calls.some(c => c.includes("downtime_central_bank")) && calls.some(c => /gatelog_/.test(c)), "GATELOG menu REFRESH DATA reloads central data and GATELOG entries");
+  assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA MENU/);
+  assert.match(await page.locator("#gatelogRefreshMenuBtn").textContent(), /REFRESH DATA/);
+  await page.setViewportSize({ width: 1440, height: 1000 });
 
   // Staff management screen (shared with Hub Settings): icon in the heading; reloads users / roles.
   await toHub();
