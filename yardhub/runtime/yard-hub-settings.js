@@ -36,8 +36,8 @@
     const select=$('yardHubUserYardRole');if(!select)return false;
     select.replaceChildren();
     const roles=(Array.isArray(state?.yardRoles)?state.yardRoles:[]).filter(role=>role.status==='ACTIVE');
-    if(!roles.length){const option=element('option','','NO ACTIVE YARD ROLES CONFIGURED');option.value='';option.disabled=true;select.appendChild(option);select.value='';return false}
-    const placeholder=element('option','','SELECT A YARD ROLE');placeholder.value='';placeholder.disabled=true;select.appendChild(placeholder);
+    if(!roles.length){const option=element('option','','NO ACTIVE WORKSITE ROLES CONFIGURED');option.value='';option.disabled=true;select.appendChild(option);select.value='';return false}
+    const placeholder=element('option','','SELECT A WORKSITE ROLE');placeholder.value='';placeholder.disabled=true;select.appendChild(placeholder);
     roles.forEach(role=>{const option=element('option','',role.name);option.value=role.id;select.appendChild(option)});
     select.value=roles.some(role=>role.id===selectedId)?selectedId:'';
     return true;
@@ -51,6 +51,7 @@
   function setBusy(value){
     saving=value;
     ['yardHubUserSave','yardHubUserStatus','yardHubTierSave','yardHubRoleSave','yardHubRoleAdd','yardHubIdentityResetExecute'].forEach(id=>{const b=$(id);if(b)b.disabled=value});
+    document.querySelectorAll('#yardHubUsersList [data-remove-user]').forEach(b=>{b.disabled=value});
     const addUser=$('yardHubUserAdd');
     if(addUser)addUser.disabled=value||state?.canManageStaffUsers!==true||!(state?.yardRoles||[]).some(role=>role.status==='ACTIVE');
   }
@@ -108,8 +109,16 @@
     accessRefresh=refreshHubAccess().finally(()=>{if(button)button.dataset.accessChecked='true';accessRefresh=null});
     return accessRefresh;
   }
+  let presetRolesEnsured=false;
   async function loadState(){
-    const result=await callApi('settings-state');
+    let result=await callApi('settings-state');
+    // The six STAFF operational roles are preset canonical Worksite Roles. Create any that
+    // are missing once per page load (protected ROOTS only; existing roles are never changed).
+    if(result.presetRolesMissing===true&&!presetRolesEnsured){
+      presetRolesEnsured=true;
+      try{await callApi('yard-role-presets');result=await callApi('settings-state')}
+      catch(error){console.warn('Preset Worksite Roles could not be created.',error)}
+    }
     state=result;
     myHubTier=String(result.user?.hubTier||myHubTier||'USER').toUpperCase();
     myRootsAuthority=result.rootsAuthority||myRootsAuthority||null;
@@ -260,7 +269,7 @@
       identity.appendChild(element('strong','',user.displayName||user.username));
       identity.appendChild(element('small','',user.username));
       const meta=element('div','yard-hub-user-meta');
-      meta.appendChild(element('span','yard-hub-tier-tag',user.yardRoleId?'YARD ROLE · '+((state.yardRoles||[]).find(role=>role.id===user.yardRoleId)?.name||'ASSIGNED'):'LEGACY WS PILOT · '+(user.hubTier||'USER')));
+      meta.appendChild(element('span','yard-hub-tier-tag',user.yardRoleId?'WORKSITE ROLE · '+((state.yardRoles||[]).find(role=>role.id===user.yardRoleId)?.name||'ASSIGNED'):'LEGACY WS PILOT · '+(user.hubTier||'USER')));
       meta.appendChild(element('span','yard-hub-legacy-tag','DOWNTIME · '+(user.legacyTier||'NO LEGACY TIER')));
       meta.appendChild(element('span',user.provisioningState==='YARD_ROLE_PENDING'?'yard-hub-status off':user.enabled===false?'yard-hub-status off':'yard-hub-status',user.provisioningState==='YARD_ROLE_PENDING'?'PENDING SETUP':user.enabled===false?'DISABLED':'ACTIVE'));
       if(user.rootsStatus==='REVOKED')meta.appendChild(element('span','yard-hub-legacy-tag','ROOTS · REVOKED'));
@@ -276,6 +285,13 @@
       status.type='button';status.disabled=saving||state.canManageUserAccounts!==true||isSelf||protectedUser||(String(user.username).toUpperCase()==='DEV')||user.legacyTier==='OWNER';
       status.addEventListener('click',()=>setUserEnabled(user,user.enabled===false));
       actions.appendChild(status);
+      if(rootDev()&&String(user.username).toUpperCase()!=='DEV'&&user.legacyTier!=='OWNER'&&!user.rootsClass&&!isSelf&&/^[0-9a-f-]{36}$/i.test(String(user.userId||''))){
+        const remove=element('button','yard-hub-small-button danger','REMOVE');
+        remove.type='button';remove.disabled=saving;remove.dataset.removeUser=user.username;
+        remove.title='Permanently remove this USER account';
+        remove.addEventListener('click',()=>openRemoveUserModal(user));
+        actions.appendChild(remove);
+      }
       row.append(identity,meta,actions);
       if(rootAuthority()==='DEV1'&&user.userId&&user.staffId&&!user.rootsClass&&user.enabled!==false&&user.provisioningState!=='YARD_ROLE_PENDING'){
         const rootButton=element('button','yard-hub-small-button','ASSIGN ADMIN ROOTS');rootButton.type='button';rootButton.disabled=saving;
@@ -290,23 +306,23 @@
       }
       if(isProtectedRoot()&&user.userId&&user.staffId&&(!user.rootsClass||rootAuthority()==='DEV')&&String(user.username).toUpperCase()!=='DEV'&&user.enabled!==false&&user.provisioningState!=='YARD_ROLE_PENDING'){
         const assign=element('div','yard-hub-user-role-assignment');
-        const select=document.createElement('select');select.setAttribute('aria-label','YARD ROLE for '+user.username);
+        const select=document.createElement('select');select.setAttribute('aria-label','WORKSITE ROLE for '+user.username);
         (state.yardRoles||[]).forEach(role=>{const option=element('option','',role.name);option.value=role.id;select.appendChild(option)});
         select.value=(state.yardRoles||[]).some(role=>role.id===user.yardRoleId)?user.yardRoleId:(state.yardRoles?.[0]?.id||'');
         select.disabled=saving||!(state.yardRoles||[]).length;
-        const assignButton=element('button','yard-hub-small-button',user.yardRoleId?'ASSIGN / CHANGE ROLE':'ASSIGN YARD ROLE');
+        const assignButton=element('button','yard-hub-small-button',user.yardRoleId?'ASSIGN / CHANGE ROLE':'ASSIGN WORKSITE ROLE');
         assignButton.type='button';assignButton.disabled=saving||!select.value;
         assignButton.addEventListener('click',async()=>{
           if(!select.value)return;
-          setBusy(true);setStatus('ASSIGNING YARD ROLE…');
+          setBusy(true);setStatus('ASSIGNING WORKSITE ROLE…');
           try{
             await callApi('assign-user-role',{userId:user.userId,yardRoleId:select.value,assignmentVersion:Number(user.yardRoleVersion||0)||undefined});
             await loadState();
             const persistedUser=state.users.find(item=>String(item.userId||'').toLowerCase()===String(user.userId).toLowerCase());
-            if(!persistedUser||String(persistedUser.yardRoleId||'')!==String(select.value))throw new Error('GitHub accepted the YARD ROLE assignment, but a fresh private-repository read did not confirm it. Assignment is NOT confirmed.');
-            setStatus('YARD ROLE ASSIGNMENT SAVED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+            if(!persistedUser||String(persistedUser.yardRoleId||'')!==String(select.value))throw new Error('GitHub accepted the WORKSITE ROLE assignment, but a fresh private-repository read did not confirm it. Assignment is NOT confirmed.');
+            setStatus('WORKSITE ROLE ASSIGNMENT SAVED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
           }
-          catch(error){setStatus(error.message||'Unable to assign YARD ROLE.','error')}
+          catch(error){setStatus(error.message||'Unable to assign WORKSITE ROLE.','error')}
           finally{setBusy(false)}
         });
         assign.append(select,assignButton);row.appendChild(assign);
@@ -366,19 +382,58 @@
     $('yardHubUserHubTier').value=user?.hubTier||'USER';
     if(isPending)$('yardHubUserYardRole').value=user?.requestedYardRoleId||'';
     $('yardHubUserModalHint').textContent=isPending
-      ?'USER + STAFF are saved but inactive. Complete the canonical YARD ROLE assignment, then enable the account.'
+      ?'USER + STAFF are saved but inactive. Complete the canonical WORKSITE ROLE assignment, then enable the account.'
       :isCanonical
-        ?'Canonical YARD ROLE is the account authority. Legacy WS PILOT tiers are not applied to this identity.'
+        ?'Canonical WORKSITE ROLE is the account authority. Legacy WS PILOT tiers are not applied to this identity.'
         :user
           ?'Legacy account settings remain compatibility-only. USER and STAFF history are preserved.'
           :hasRoles
-            ?'A new USER receives a linked STAFF profile and one canonical YARD ROLE. No legacy tier is assigned.'
-            :'No active canonical YARD ROLE is configured. Account creation remains disabled.';
+            ?'A new USER receives a linked STAFF profile and one canonical WORKSITE ROLE. No legacy tier is assigned.'
+            :'No active canonical WORKSITE ROLE is configured. Account creation remains disabled.';
     $('yardHubUserSave').textContent=user?'SAVE USER':'ADD USER';
     $('yardHubUserSave').disabled=!user&&!hasRoles;
     $('yardHubUserStatus').hidden=!user||state?.canManageUserAccounts!==true;
     if(user)$('yardHubUserStatus').textContent=user.enabled===false?'RE-ENABLE ACCOUNT':'DISABLE ACCOUNT';
     $('yardHubUserUsername').focus();
+  }
+  let removingUser=null;
+  function openRemoveUserModal(user){
+    if(saving||!state||!rootDev())return;
+    if(String(user.username).toLowerCase()===String(currentUser()?.username||'').toLowerCase()){setStatus('You cannot remove the account you are signed in with.','error');return}
+    removingUser=user;
+    $('yardHubUserRemoveName').textContent=(user.displayName||user.username)+' · '+user.username;
+    $('yardHubUserRemoveConfirmLabel').firstChild.textContent='TYPE '+user.username+' TO CONFIRM';
+    const input=$('yardHubUserRemoveConfirm');input.value='';input.placeholder=user.username;
+    $('yardHubUserRemoveExecute').disabled=true;$('yardHubUserRemoveHint').textContent='';
+    $('yardHubUserRemoveModal').hidden=false;input.focus();
+  }
+  function closeRemoveUserModal(){
+    $('yardHubUserRemoveModal').hidden=true;removingUser=null;
+    $('yardHubUserRemoveForm').reset();
+  }
+  async function removeUser(event){
+    event.preventDefault();
+    const user=removingUser;
+    if(saving||!state||!user||!rootDev())return;
+    const typed=String($('yardHubUserRemoveConfirm').value||'');
+    if(typed!==user.username){$('yardHubUserRemoveHint').textContent='Type '+user.username+' exactly to confirm.';return}
+    const remove=window.removeDowntimeCentralUserFromYardHub;
+    if(typeof remove!=='function'){$('yardHubUserRemoveHint').textContent='USER removal bridge is unavailable. Refresh and try again.';return}
+    setBusy(true);$('yardHubUserRemoveExecute').disabled=true;setStatus('REMOVING '+user.username+'…');
+    try{
+      const result=await remove(user.userId,user.username,typed);
+      state.centralVersion=Number(result.version||state.centralVersion+1);
+      await loadState();
+      if(state.users.some(item=>String(item.userId||'').toLowerCase()===String(user.userId).toLowerCase()))throw new Error('GitHub accepted the removal, but a fresh private-repository read still lists the USER. Removal is NOT confirmed.');
+      closeRemoveUserModal();
+      const staffNote=result.staffOutcome==='ARCHIVED_UNLINKED'?' STAFF profile '+result.staffName+' archived and kept with its history.':result.staffOutcome==='DELETED_PENDING_PAIR'?' Pending STAFF profile '+result.staffName+' deleted.':'';
+      setStatus('USER '+user.username+' PERMANENTLY REMOVED. Sessions revoked. Verified from the private GitHub repository.'+staffNote,'ok');
+    }catch(error){
+      $('yardHubUserRemoveHint').textContent=error.message||'Unable to remove the USER.';
+      setStatus(error.message||'Unable to remove the USER.','error');
+      try{await loadState()}catch{}
+      $('yardHubUserRemoveExecute').disabled=String($('yardHubUserRemoveConfirm').value||'')!==user.username;
+    }finally{setBusy(false);if(removingUser)$('yardHubUserRemoveExecute').disabled=String($('yardHubUserRemoveConfirm').value||'')!==removingUser.username}
   }
   function closeUserModal(){
     $('yardHubUserModal').hidden=true;editingUsername=null;
@@ -396,7 +451,7 @@
     const isNew=!existing;
     const pendingProvisioning=existing?.provisioningState==='YARD_ROLE_PENDING';
     const canonicalIdentity=Boolean(existing?.userId&&existing?.staffId);
-    if(existing&&!canonicalIdentity){setStatus('Legacy account profiles are read-only. New access must be provisioned as a linked USER + STAFF and assigned a canonical YARD ROLE.','error');return}
+    if(existing&&!canonicalIdentity){setStatus('Legacy account profiles are read-only. New access must be provisioned as a linked USER + STAFF and assigned a canonical WORKSITE ROLE.','error');return}
     const canonicalLinkedIdentity=canonicalIdentity&&!pendingProvisioning;
     const requestedYardRoleId=String($('yardHubUserYardRole')?.value||existing?.requestedYardRoleId||existing?.yardRoleId||'');
     const yardRoleChanged=canonicalLinkedIdentity&&requestedYardRoleId!==String(existing?.yardRoleId||'');
@@ -413,7 +468,7 @@
     if(pin&&(!/^[0-9]{4,8}$/.test(pin))){setStatus('PIN must contain 4–8 digits.','error');return}
     if(!editingUsername&&!pin){setStatus('A PIN is required for a new user.','error');return}
     if(isNew||pendingProvisioning||yardRoleChanged){
-      if(!requestedYardRoleId||!(state?.yardRoles||[]).some(role=>role.id===requestedYardRoleId)){setStatus('Select an active canonical YARD ROLE.','error');return}
+      if(!requestedYardRoleId||!(state?.yardRoles||[]).some(role=>role.id===requestedYardRoleId)){setStatus('Select an active canonical WORKSITE ROLE.','error');return}
     }else if(!canonicalIdentity&&!allRoles().includes(hubTier)){setStatus('Select a valid legacy WS PILOT tier.','error');return}
     if(!canonicalIdentity&&!isRootAdmin()&&!editableByAdmin.includes(hubTier)&&(hubTier!==existing?.hubTier)){
       setStatus('ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR WS PILOT tiers.','error');return;
@@ -466,19 +521,19 @@
         throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the USER details. The account change is NOT confirmed as saved.');
       }
       if(requestedYardRoleId&&String(persistedUser.yardRoleId||persistedUser.requestedYardRoleId||'')!==requestedYardRoleId){
-        throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the requested YARD ROLE. The account change is NOT confirmed as saved.');
+        throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the requested WORKSITE ROLE. The account change is NOT confirmed as saved.');
       }
       if(!canonicalIdentity&&String(persistedUser.hubTier||'').toUpperCase()!==hubTier){
         throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the WS PILOT tier. The change is NOT confirmed as saved.');
       }
       closeUserModal();
       setStatus((isNew||pendingProvisioning)&&!enabled
-        ?'USER + STAFF SAVED WITH A PENDING YARD ROLE AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY. ACCOUNT REMAINS INACTIVE.'
-        :(isNew||pendingProvisioning)?'USER, STAFF AND CANONICAL YARD ROLE VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.'
-        :yardRoleChanged?'CANONICAL YARD ROLE REASSIGNED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':canonicalIdentity?'CANONICAL USER AND LINKED STAFF DETAILS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':'LEGACY USER AND WS PILOT SETTINGS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+        ?'USER + STAFF SAVED WITH A PENDING WORKSITE ROLE AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY. ACCOUNT REMAINS INACTIVE.'
+        :(isNew||pendingProvisioning)?'USER, STAFF AND CANONICAL WORKSITE ROLE VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.'
+        :yardRoleChanged?'CANONICAL WORKSITE ROLE REASSIGNED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':canonicalIdentity?'CANONICAL USER AND LINKED STAFF DETAILS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':'LEGACY USER AND WS PILOT SETTINGS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
       const detail=centralSaved||error?.centralUserSaved
-        ?'Central USER + STAFF record was saved, but YARD ROLE assignment or activation did not complete. Refresh the user list before retrying. '
+        ?'Central USER + STAFF record was saved, but WORKSITE ROLE assignment or activation did not complete. Refresh the user list before retrying. '
         :'';
       setStatus(detail+(error.message||'Unable to save the user account.'),'error');
       try{await loadState()}catch{}
@@ -491,7 +546,7 @@
     setBusy(true);setStatus((enabled?'RE-ENABLING ':'DISABLING ')+user.username+'…');
     try{
       if(user.provisioningState==='YARD_ROLE_PENDING'&&enabled){
-        if(!user.requestedYardRoleId)throw new Error('The pending USER has no requested canonical YARD ROLE.');
+        if(!user.requestedYardRoleId)throw new Error('The pending USER has no requested canonical WORKSITE ROLE.');
         if(!/^[0-9a-f-]{36}$/i.test(String(user.userId||'')))throw new Error('Pending USER has no immutable USER ID.');
         await callApi('assign-user-role',{userId:user.userId,yardRoleId:user.requestedYardRoleId});
         const activate=window.activateDowntimeCentralUserFromYardHub;
@@ -542,7 +597,7 @@
         const capabilities=role.capabilities||{};
         const rights=element('p','yard-hub-note',
           'Department authority: '+(capabilities.hasAutomaticDepartmentManage?'MANAGE':'NOT GRANTED')+
-          ' · YARD ROLE catalogue: '+(capabilities.canManageYardRoles?'MANAGE':'NOT GRANTED')+
+          ' · WORKSITE ROLE catalogue: '+(capabilities.canManageYardRoles?'MANAGE':'NOT GRANTED')+
           ' · Assign ADMIN: '+(capabilities.canAssignAdmin?'YES':'NO')+
           ' · ROOTS directory: '+(capabilities.canBrowseRoots?'YES':'DEV ONLY'));
         card.append(identity,rights);roleHost.appendChild(card);
@@ -639,14 +694,14 @@
       'INPUT':{can_view:true,can_enter:true,can_edit:false,can_manage:false},
       'MANAGE':{can_view:true,can_enter:true,can_edit:true,can_manage:true}
     }[level];
-    if(!flags)throw new Error('Select one valid YARD ROLE access level.');
+    if(!flags)throw new Error('Select one valid WORKSITE ROLE access level.');
     Object.assign(row,flags);
   }
   function renderYardRoleCards(){
     const host=$('yardHubRoleCards');if(!host||!state)return;
     host.replaceChildren();
     const catalogue=Array.isArray(state.roleCatalogue)?state.roleCatalogue:[];
-    if(!catalogue.length){host.appendChild(element('p','yard-hub-empty','No YARD ROLES have been created. Create the first role and configure its five-department permission matrix.'));return}
+    if(!catalogue.length){host.appendChild(element('p','yard-hub-empty','No WORKSITE ROLES have been created. Create the first role and configure its five-department permission matrix.'));return}
     catalogue.forEach(role=>{
       const card=element('article','yard-hub-role-card');
       const head=element('header','yard-hub-role-card-head');
@@ -673,7 +728,7 @@
       row.appendChild(element('strong','',department));
       const label=element('label','yard-hub-role-level');
       const select=document.createElement('select');
-      select.setAttribute('aria-label',department+' YARD ROLE access level');
+      select.setAttribute('aria-label',department+' WORKSITE ROLE access level');
       yardPermissionLevels.forEach(level=>{const option=element('option','',level);option.value=level;select.appendChild(option)});
       const level=yardRoleLevel(current);
       if(level.startsWith('INVALID')){
@@ -698,7 +753,7 @@
       return {department,can_view:row.can_view===true,can_enter:row.can_enter===true,can_edit:row.can_edit===true,can_manage:row.can_manage===true};
     });
     yardRoleOriginal=JSON.stringify({name:role?.name||'',description:role?.description||'',status:role?.status||'DRAFT',permissions:workingYardRolePermissions});
-    $('yardHubRoleModalTitle').textContent=role?'EDIT YARD ROLE':'CREATE YARD ROLE';
+    $('yardHubRoleModalTitle').textContent=role?'EDIT WORKSITE ROLE':'CREATE WORKSITE ROLE';
     $('yardHubRoleSave').disabled=false;
     renderYardRolePermissionControls();
     $('yardHubRoleModal').hidden=false;
@@ -707,17 +762,17 @@
   function closeYardRoleModal(){
     const modal=$('yardHubRoleModal');if(!modal||modal.hidden)return;
     const current=JSON.stringify({name:$('yardHubRoleName').value.trim(),description:$('yardHubRoleDescription').value.trim(),status:$('yardHubRoleStatus').value,permissions:workingYardRolePermissions});
-    if(current!==yardRoleOriginal&&!window.confirm('Discard unsaved YARD ROLE changes?'))return;
+    if(current!==yardRoleOriginal&&!window.confirm('Discard unsaved WORKSITE ROLE changes?'))return;
     modal.hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
   }
   async function saveYardRole(event){
     event?.preventDefault();
     if(saving||!isProtectedRoot())return;
     const name=String($('yardHubRoleName').value||'').trim(),description=String($('yardHubRoleDescription').value||'').trim(),status=String($('yardHubRoleStatus').value||'DRAFT');
-    if(!name||name.length>80||description.length>500){setStatus('Enter a valid YARD ROLE name and description.','error');return}
+    if(!name||name.length>80||description.length>500){setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
     if(workingYardRolePermissions.length!==5||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setStatus('All five departments require a permission record.','error');return}
     if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setStatus('Choose one valid OFF, READ ONLY, INPUT or MANAGE level for every department.','error');return}
-    setBusy(true);setStatus('SAVING YARD ROLE…');
+    setBusy(true);setStatus('SAVING WORKSITE ROLE…');
     try{
       const saved=await callApi('yard-role-save',{roleId:editingYardRoleId||undefined,version:editingYardRoleVersion,name,description,status,permissions:workingYardRolePermissions});
       await loadState();
@@ -725,12 +780,12 @@
       const normalisePermissions=rows=>rows.map(row=>({department:row.department,can_view:row.can_view===true||row.view===true,can_enter:row.can_enter===true||row.enter===true,can_edit:row.can_edit===true||row.edit===true,can_manage:row.can_manage===true||row.manage===true})).sort((a,b)=>a.department.localeCompare(b.department));
       if(!persistedRole||persistedRole.name!==name||persistedRole.description!==description||persistedRole.status!==status||
         JSON.stringify(normalisePermissions(persistedRole.permissions||[]))!==JSON.stringify(normalisePermissions(workingYardRolePermissions))){
-        throw new Error('GitHub accepted the YARD ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. YARD ROLE is NOT confirmed as saved.');
+        throw new Error('GitHub accepted the WORKSITE ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. WORKSITE ROLE is NOT confirmed as saved.');
       }
       $('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
-      setStatus('YARD ROLE AND FIVE-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('WORKSITE ROLE AND FIVE-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
-      setStatus(error.message||'Unable to save YARD ROLE.','error');
+      setStatus(error.message||'Unable to save WORKSITE ROLE.','error');
       if(error.status===409){try{await loadState()}catch{}}
     }finally{setBusy(false)}
   }
@@ -825,7 +880,7 @@
     if(confirmation!=='KEEP DEV - CLEAR USERS STAFF PHOTOS'){
       setStatus('Type KEEP DEV - CLEAR USERS STAFF PHOTOS exactly to confirm.','error');return;
     }
-    if(!window.confirm('PERMANENT DIRECTORY RESET: remove every USER except the existing DEV, every STAFF profile and roster entry, every STAFF photo object, and all GitHub STAFF original PNGs. DEV keeps the same immutable ID, PIN and current session. DEV1 and ADMIN remain role definitions only. Operational records, ordinary YARD ROLE definitions and department permissions are retained. Continue?'))return;
+    if(!window.confirm('PERMANENT DIRECTORY RESET: remove every USER except the existing DEV, every STAFF profile and roster entry, every STAFF photo object, and all GitHub STAFF original PNGs. DEV keeps the same immutable ID, PIN and current session. DEV1 and ADMIN remain role definitions only. Operational records, ordinary WORKSITE ROLE definitions and department permissions are retained. Continue?'))return;
     setBusy(true);setStatus('VERIFYING DEV AND CLEARING USER / STAFF DATA…');
     try{
       if(!window.DowntimeCentral?.resetIdentities)throw new Error('Central identity reset action is unavailable. Refresh the application.');
@@ -864,6 +919,11 @@
     document.querySelectorAll('[data-yard-settings-home]').forEach(node=>node.addEventListener('click',showSettingsHome));
     $('yardHubUserAdd')?.addEventListener('click',()=>openUserModal());
     $('yardHubUserCancel')?.addEventListener('click',closeUserModal);
+    $('yardHubUserRemoveCancel')?.addEventListener('click',closeRemoveUserModal);
+    $('yardHubUserRemoveBack')?.addEventListener('click',closeRemoveUserModal);
+    $('yardHubUserRemoveForm')?.addEventListener('submit',removeUser);
+    $('yardHubUserRemoveConfirm')?.addEventListener('input',event=>{$('yardHubUserRemoveExecute').disabled=saving||!removingUser||event.target.value!==removingUser.username});
+    $('yardHubUserRemoveModal')?.addEventListener('click',event=>{if(event.target===$('yardHubUserRemoveModal'))closeRemoveUserModal()});
     $('yardHubUserForm')?.addEventListener('submit',saveUser);
     $('yardHubStaffDepartment')?.addEventListener('change',syncStaffRoleOptions);
     $('yardHubUserStatus')?.addEventListener('click',()=>{
@@ -879,7 +939,7 @@
       renderTierCards();updateTierSaveState();setStatus('');
     });
     $('yardHubUserModal')?.addEventListener('click',event=>{if(event.target===$('yardHubUserModal'))closeUserModal()});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('yardHubUserModal')?.hidden)closeUserModal();if(event.key==='Escape'&&!$('yardHubRoleModal')?.hidden)closeYardRoleModal()});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('yardHubUserModal')?.hidden)closeUserModal();if(event.key==='Escape'&&!$('yardHubUserRemoveModal')?.hidden)closeRemoveUserModal();if(event.key==='Escape'&&!$('yardHubRoleModal')?.hidden)closeYardRoleModal()});
     window.addEventListener('yard-hub:shown',()=>configureButton().catch(()=>{}));
     window.addEventListener('yardhub:manual-refresh',event=>{const screen=$('yardHubSettingsScreen');if(screen&&!screen.hidden)event.detail?.waitUntil?.(loadState().then(()=>renderUsers()).catch(error=>setStatus(error.message||'Manual refresh failed.','error')))});
     if(window.YARDHUB_GITHUB_CONNECTED)configureButton().catch(()=>{});

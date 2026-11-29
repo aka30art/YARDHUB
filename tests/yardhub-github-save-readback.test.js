@@ -20,8 +20,8 @@ assert.match(gate,/state\(\)\.wasteTypes\.some\(item=>item\.id===saved\.wasteTyp
   "GATELOG waste type updates must be verified after reload");
 assert.match(gate,/await reload\(\);const id=saved\?\.customer\?\.id\|\|c\?\.id/,
   "GATELOG customer changes must be verified after reload");
-assert.match(staff,/YARD ROLE AND FIVE-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY/,
-  "YARD ROLE definitions must not report saved until the canonical role and permission matrix are read back");
+assert.match(staff,/WORKSITE ROLE AND FIVE-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY/,
+  "WORKSITE ROLE definitions must not report saved until the canonical role and permission matrix are read back");
 assert.match(staff,/fresh private-repository read did not confirm the USER details/,
   "USER changes must not report saved until account details are read back");
 assert.match(staff,/fresh private-repository read did not confirm the saved tier permissions/,

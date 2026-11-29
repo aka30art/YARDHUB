@@ -171,6 +171,67 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     return result;
   },
 
+  // Permanent removal of one USER: the Central Bank payload (already built and checked by the
+  // central-bank service), the USER's sessions, canonical role assignment and legacy hub tier
+  // change in one compare-and-swap commit, so a retry either repeats nothing or everything.
+  downtime_user_staff_remove({ tables, args, now }) {
+    const userId = cleanText(args.p_user_id, 120), username = cleanText(args.p_username, 80);
+    const actorUserId = cleanText(args.p_actor_user_id, 120);
+    const actorUsername = cleanText(args.p_actor_username, 80);
+    const actorDisplayName = cleanText(args.p_actor_display_name, 120);
+    if (!userId || !username || !actorUserId || !actorUsername) throw new Error("Invalid USER removal request");
+    const bootstrap = rows(tables, "downtime_roots_bootstrap").find(x => x.singleton === true);
+    if (!bootstrap || bootstrap.user_id !== actorUserId) throw new Error("Only the immutable DEV may permanently remove a USER");
+    if (bootstrap.user_id === userId) throw new Error("The DEV root account cannot be removed");
+    if (rows(tables, "downtime_roots_assignments").some(x => x.user_id === userId && x.status === "ACTIVE")) {
+      throw new Error("Revoke this account's ROOTS authority before removing it");
+    }
+    const payload = args.p_payload;
+    if (!payload || !Array.isArray(payload.users) || payload.users.some(x => String(x?.userId || "").toLowerCase() === userId.toLowerCase())) {
+      throw new Error("USER removal payload is invalid");
+    }
+    const result = saveCentralBank(tables, {
+      p_expected_version: args.p_expected_version, p_payload: payload,
+      p_actor_username: actorUsername, p_action: "USER_PERMANENTLY_REMOVED", p_details: args.p_details
+    }, now, false);
+    if (!result) throw Object.assign(new Error("VERSION_CONFLICT"), { status: 409 });
+    let revokedRoleAssignments = 0;
+    for (const assignment of rows(tables, "yard_role_assignments")) {
+      if (assignment.user_id !== userId || assignment.status !== "ACTIVE") continue;
+      assignment.status = "REVOKED";
+      assignment.version = Number(assignment.version || 0) + 1;
+      assignment.updated_at = now().toISOString();
+      revokedRoleAssignments++;
+      rows(tables, "yard_role_assignment_audit").push({
+        id: id(), assignment_id: assignment.id, user_id: assignment.user_id,
+        staff_id: assignment.staff_id, yard_role_id: assignment.yard_role_id,
+        actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName || actorUsername,
+        action: "USER_REMOVED_REVOKED_ASSIGNMENT", details: { username }, created_at: now().toISOString()
+      });
+    }
+    const sessions = rows(tables, "downtime_central_sessions");
+    const kept = sessions.filter(x => String(x.username).toLowerCase() !== username.toLowerCase());
+    const revokedSessions = sessions.length - kept.length;
+    tables.downtime_central_sessions = kept;
+    const tier = rows(tables, "yard_hub_tier_config").find(x => Number(x.id) === 1);
+    const userTiers = tier?.payload?.userTiers;
+    if (userTiers && typeof userTiers === "object") {
+      const key = Object.keys(userTiers).find(name => name.toLowerCase() === username.toLowerCase());
+      if (key) {
+        const previous = structuredClone(tier.payload);
+        delete tier.payload.userTiers[key];
+        tier.version = Number(tier.version || 0) + 1;
+        tier.updated_by = actorName(actorUsername);
+        tier.updated_at = now().toISOString();
+        rows(tables, "yard_hub_access_audit").push({
+          id: id(), actor: actorName(actorUsername), action: "user-removed-clear-user-tier",
+          previous_payload: previous, new_payload: tier.payload, created_at: tier.updated_at
+        });
+      }
+    }
+    return { ...result, revokedSessions, revokedRoleAssignments };
+  },
+
   downtime_commit_central_bank({ tables, args, now }) {
     return saveCentralBank(tables, args, now, true);
   },
@@ -411,6 +472,42 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     };
   },
 
+  // Create any missing preset Worksite Roles (by name, case-insensitive) in one commit.
+  // Existing roles with the same name are never changed.
+  yard_role_ensure_presets: function({ tables, args, now }) {
+    const actorUserId = cleanText(args.p_actor_user_id, 120);
+    const actorUsername = cleanText(args.p_actor_username, 80);
+    const actorDisplayName = cleanText(args.p_actor_display_name, 120);
+    const presets = Array.isArray(args.p_presets) ? args.p_presets : null;
+    const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic"];
+    if (!actorUserId || !actorUsername || !actorDisplayName || !presets || presets.length > 20) throw new Error("Invalid Worksite Role preset request");
+    const roles = rows(tables, "yard_roles");
+    const permissionRows = rows(tables, "yard_role_department_permissions");
+    const created = [];
+    for (const preset of presets) {
+      const name = cleanText(preset?.name, 80), description = cleanText(preset?.description, 500);
+      const permissions = Array.isArray(preset?.permissions) ? preset.permissions : [];
+      if (!name || permissions.length !== 5 || new Set(permissions.map(p => p?.department)).size !== 5 ||
+          permissions.some(p => !departments.includes(p?.department) || ["can_view", "can_enter", "can_edit", "can_manage"].some(key => typeof p[key] !== "boolean"))) {
+        throw new Error("Worksite Role presets must define all five approved departments");
+      }
+      if (roles.some(role => String(role.name || "").trim().toLowerCase() === name.toLowerCase())) continue;
+      const roleId = id(), timestamp = now().toISOString();
+      const role = { id: roleId, name, description, status: "ACTIVE", version: 1, created_by_user_id: actorUserId, created_by: actorUsername, created_at: timestamp, updated_at: timestamp };
+      roles.push(role);
+      const nextPermissions = permissions.map(p => ({ yard_role_id: roleId, department: p.department, can_view: p.can_view, can_enter: p.can_enter, can_edit: p.can_edit, can_manage: p.can_manage }));
+      permissionRows.push(...nextPermissions);
+      rows(tables, "yard_role_definition_audit").push({
+        id: id(), yard_role_id: roleId, actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName,
+        action: "YARD_ROLE_PRESET_CREATED", previous_definition: null,
+        next_definition: { id: roleId, name, description, status: "ACTIVE", version: 1, permissions: nextPermissions.map(({ yard_role_id, ...rest }) => rest) },
+        created_at: timestamp
+      });
+      created.push({ id: roleId, name });
+    }
+    return { created };
+  },
+
   yard_role_save_definition: function({ tables, args, now }) {
     const roleId = cleanText(args.p_role_id, 120);
     const name = cleanText(args.p_name, 80);
@@ -422,24 +519,24 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const permissions = args.p_permissions;
     const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic"];
     if (!roleId || !name || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !actorUserId || !actorUsername || !actorDisplayName || !Array.isArray(permissions) || permissions.length !== 5) {
-      throw new Error("Invalid YARD ROLE definition request");
+      throw new Error("Invalid WORKSITE ROLE definition request");
     }
     const seen = new Set();
     for (const permission of permissions) {
       if (!permission || !departments.includes(permission.department) || seen.has(permission.department) ||
           ["can_view", "can_enter", "can_edit", "can_manage"].some(key => typeof permission[key] !== "boolean")) {
-        throw new Error("YARD ROLE permissions must contain exactly one explicit record for each approved department");
+        throw new Error("WORKSITE ROLE permissions must contain exactly one explicit record for each approved department");
       }
       seen.add(permission.department);
     }
-    if (seen.size !== 5) throw new Error("YARD ROLE must define all five approved departments");
+    if (seen.size !== 5) throw new Error("WORKSITE ROLE must define all five approved departments");
     const roles = rows(tables, "yard_roles");
     let role = roles.find(x => x.id === roleId);
     let previous = null, action;
     if (role) {
       if (Number(role.version) !== Number(args.p_expected_version)) throw Object.assign(new Error("YARD_ROLE_VERSION_CONFLICT"), { status: 409 });
       if (status === "RETIRED" && rows(tables, "yard_role_assignments").some(x => x.yard_role_id === roleId && x.status === "ACTIVE")) {
-        throw new Error("Reassign every USER before retiring this YARD ROLE");
+        throw new Error("Reassign every USER before retiring this WORKSITE ROLE");
       }
       const existingPermissions = rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId);
       previous = {
@@ -487,10 +584,10 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const actorUsername = cleanText(args.p_actor_username, 80);
     const actorDisplayName = cleanText(args.p_actor_display_name, 120);
     const role = rows(tables, "yard_roles").find(x => x.id === roleId && x.status === "ACTIVE");
-    if (!userId || !staffId || !roleId || userId === staffId || !actorUserId || !actorUsername || !actorDisplayName) throw new Error("Invalid USER/STAFF/YARD ROLE assignment request");
-    if (!role) throw new Error("Canonical YARD ROLE is missing or inactive");
+    if (!userId || !staffId || !roleId || userId === staffId || !actorUserId || !actorUsername || !actorDisplayName) throw new Error("Invalid USER/STAFF/WORKSITE ROLE assignment request");
+    if (!role) throw new Error("Canonical WORKSITE ROLE is missing or inactive");
     const permissionCount = rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId).length;
-    if (permissionCount !== 5) throw new Error("Canonical YARD ROLE requires exactly five department permission records");
+    if (permissionCount !== 5) throw new Error("Canonical WORKSITE ROLE requires exactly five department permission records");
     const assignments = rows(tables, "yard_role_assignments");
     let assignment = assignments.find(x => x.user_id === userId);
     let inserted = false;
@@ -510,7 +607,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
         details: { version: assignment.version, role_name: role.name }, created_at: now().toISOString()
       });
     } else if (assignment.staff_id !== staffId || assignment.yard_role_id !== roleId || assignment.status !== "ACTIVE") {
-      throw new Error("USER already has a different or inactive YARD ROLE assignment");
+      throw new Error("USER already has a different or inactive WORKSITE ROLE assignment");
     }
     return {
       user_id: assignment.user_id, staff_id: assignment.staff_id,
@@ -526,15 +623,15 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const actorUsername = cleanText(args.p_actor_username, 80);
     const actorDisplayName = cleanText(args.p_actor_display_name, 120);
     if (!userId || !staffId || !roleId || userId === staffId || !actorUserId || !actorUsername || !actorDisplayName) {
-      throw new Error("Invalid USER/STAFF/YARD ROLE reassignment request");
+      throw new Error("Invalid USER/STAFF/WORKSITE ROLE reassignment request");
     }
     const role = rows(tables, "yard_roles").find(x => x.id === roleId && x.status === "ACTIVE");
-    if (!role) throw new Error("Canonical YARD ROLE is missing or inactive");
+    if (!role) throw new Error("Canonical WORKSITE ROLE is missing or inactive");
     if (rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId).length !== 5) {
-      throw new Error("Canonical YARD ROLE requires exactly five department permission records");
+      throw new Error("Canonical WORKSITE ROLE requires exactly five department permission records");
     }
     const assignment = rows(tables, "yard_role_assignments").find(x => x.user_id === userId);
-    if (!assignment) throw new Error("USER has no existing YARD ROLE assignment");
+    if (!assignment) throw new Error("USER has no existing WORKSITE ROLE assignment");
     if (assignment.staff_id !== staffId) throw new Error("USER/STAFF assignment does not match immutable linked identity");
     if (Number(assignment.version) !== Number(args.p_expected_version)) throw Object.assign(new Error("YARD_ROLE_ASSIGNMENT_VERSION_CONFLICT"), { status: 409 });
     if (assignment.status === "ACTIVE" && assignment.yard_role_id === roleId) {
@@ -604,7 +701,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
         staff_id: assignment.staff_id, yard_role_id: assignment.yard_role_id,
         actor_user_id: actorUserId, actor_username: "DEV", actor_display_name: actorDisplayName,
         action: "IDENTITY_RESET_REVOKED_ASSIGNMENT",
-        details: { reason: "USER and STAFF directory reset; YARD ROLE definitions retained" },
+        details: { reason: "USER and STAFF directory reset; WORKSITE ROLE definitions retained" },
         created_at: now().toISOString()
       });
     }

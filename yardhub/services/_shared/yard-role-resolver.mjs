@@ -1,5 +1,5 @@
 /**
- * Canonical ordinary YARD ROLE access resolver.
+ * Canonical ordinary WORKSITE ROLE access resolver.
  * Each department receives exactly one of four hierarchical access levels.
  * ROOTS classifications are handled by a separate authorization layer.
  */
@@ -18,13 +18,13 @@ export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
 /** Project department permissions onto connected modules without crossing access domains. */
 export function resolveYardRoleModulePermissions(resolvedRole) {
   if (!isObject(resolvedRole) || !isObject(resolvedRole.departments)) {
-    throw new Error("A resolved canonical YARD ROLE is required to map module permissions.");
+    throw new Error("A resolved canonical WORKSITE ROLE is required to map module permissions.");
   }
   const modules = Object.create(null);
   for (const [department, module] of Object.entries(YARD_ROLE_DEPARTMENT_MODULES)) {
     if (!module) continue;
     const permissions = resolvedRole.departments[department];
-    if (!isObject(permissions)) throw new Error("YARD ROLE module mapping is missing its " + department + " department permissions.");
+    if (!isObject(permissions)) throw new Error("WORKSITE ROLE module mapping is missing its " + department + " department permissions.");
     modules[module] = permissions;
   }
   return Object.freeze(modules);
@@ -39,33 +39,33 @@ function resolveAccessLevel(permissions) {
   if (view && !enter && !edit && !manage) return "READ ONLY";
   if (view && enter && !edit && !manage) return "INPUT";
   if (view && enter && edit && manage) return "MANAGE";
-  throw new Error("YARD ROLE department permissions must map to OFF, READ ONLY, INPUT or MANAGE.");
+  throw new Error("WORKSITE ROLE department permissions must map to OFF, READ ONLY, INPUT or MANAGE.");
 }
 
 export function resolveYardRolePermissions(role, permissionRows = []) {
-  if (!isObject(role) || !UUID_PATTERN.test(String(role.id || ""))) throw new Error("A canonical YARD ROLE with an immutable UUID is required.");
-  if (String(role.status || "").toUpperCase() !== "ACTIVE") throw new Error("YARD ROLE is not active.");
+  if (!isObject(role) || !UUID_PATTERN.test(String(role.id || ""))) throw new Error("A canonical WORKSITE ROLE with an immutable UUID is required.");
+  if (String(role.status || "").toUpperCase() !== "ACTIVE") throw new Error("WORKSITE ROLE is not active.");
   const roleName = String(role.name || "").trim();
-  if (!roleName || roleName.length > 80) throw new Error("YARD ROLE name is invalid.");
-  if (!Array.isArray(permissionRows)) throw new Error("YARD ROLE department permissions must be an array.");
+  if (!roleName || roleName.length > 80) throw new Error("WORKSITE ROLE name is invalid.");
+  if (!Array.isArray(permissionRows)) throw new Error("WORKSITE ROLE department permissions must be an array.");
   const departments = Object.create(null), seen = new Set();
   for (const row of permissionRows) {
-    if (!isObject(row)) throw new Error("YARD ROLE department permission record is invalid.");
+    if (!isObject(row)) throw new Error("WORKSITE ROLE department permission record is invalid.");
     if (String(row.yard_role_id || row.yardRoleId || "").toLowerCase() !== String(role.id).toLowerCase()) continue;
     const department = String(row.department || "").trim(), key = department.toLocaleLowerCase("en-GB");
-    if (!YARD_ROLE_DEPARTMENTS.includes(department)) throw new Error("YARD ROLE department is not in the approved department catalogue.");
-    if (seen.has(key)) throw new Error("A YARD ROLE can have only one permission record per department.");
+    if (!YARD_ROLE_DEPARTMENTS.includes(department)) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
+    if (seen.has(key)) throw new Error("A WORKSITE ROLE can have only one permission record per department.");
     const permissions = {};
     for (const permission of YARD_ROLE_PERMISSION_KEYS) {
       const field = "can_" + permission;
-      if (typeof row[field] !== "boolean") throw new Error("YARD ROLE " + permission + " permission must be an explicit boolean.");
+      if (typeof row[field] !== "boolean") throw new Error("WORKSITE ROLE " + permission + " permission must be an explicit boolean.");
       permissions[permission] = row[field];
     }
     permissions.level = resolveAccessLevel(permissions);
     seen.add(key); departments[department] = Object.freeze(permissions);
   }
   const missing = YARD_ROLE_DEPARTMENTS.filter((department) => !seen.has(department.toLocaleLowerCase("en-GB")));
-  if (missing.length) throw new Error("YARD ROLE must define exactly one access-level record for each approved department: " + missing.join(", "));
+  if (missing.length) throw new Error("WORKSITE ROLE must define exactly one access-level record for each approved department: " + missing.join(", "));
   return Object.freeze({ yardRoleId: role.id, name: roleName, departments: Object.freeze({ ...departments }) });
 }
 

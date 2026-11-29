@@ -6,10 +6,10 @@
  * - validates immutable UUID references and reciprocal links;
  * - reports migration diagnostics without writing data;
  * - builds pending USER/STAFF payloads that remain inactive until a trusted
- *   canonical YARD ROLE assignment is independently verified.
+ *   canonical WORKSITE ROLE assignment is independently verified.
  *
  * This module is deliberately not wired to a provisioning API until the
- * canonical YARD ROLE catalogue and assignment store are implemented.
+ * canonical WORKSITE ROLE catalogue and assignment store are implemented.
  */
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -315,7 +315,7 @@ export function validateNewUserStaffPair(user, staff, existingUsers = [], existi
 
 /**
  * Builds a new ordinary USER/STAFF identity pair with fresh immutable IDs.
- * The new USER is deliberately non-active until the cross-store YARD ROLE
+ * The new USER is deliberately non-active until the cross-store WORKSITE ROLE
  * provisioning workflow finalizes it. Callers cannot provide IDs, tier claims,
  * credentials, ROOTS classifications or an active status.
  *
@@ -362,6 +362,17 @@ const STAFF_DEPARTMENT_RULES = Object.freeze({
 // YARDHUB starts empty: stations are created by the installation, never pre-seeded.
 const DEFAULT_STATIONS = [];
 
+/**
+ * SCPL STAFF may be assigned only to Stations 1-6. Legacy installs identify them by the
+ * fixed IDs station-1 … station-6; stations added in Station Manager get generated IDs
+ * (station-<time>-<n>) and are identified by their name "Station 1" … "Station 6".
+ */
+export function isAssignableScplStation(station) {
+  if (!isObject(station) || station.active === false) return false;
+  if (/^station-[1-6]$/.test(String(station.id ?? ""))) return true;
+  return /^station\s*[1-6]$/i.test(String(station.name ?? "").trim());
+}
+
 /** Validate existing operational STAFF fields without granting application access. */
 export function validateStaffOperationalProfile(fields, stationConfig = DEFAULT_STATIONS) {
   if (!isObject(fields)) throw new TypeError("STAFF operational details are required.");
@@ -376,7 +387,7 @@ export function validateStaffOperationalProfile(fields, stationConfig = DEFAULT_
 
   const station = String(fields.station ?? "").trim();
   const activeStations = (Array.isArray(stationConfig) && stationConfig.length ? stationConfig : DEFAULT_STATIONS)
-    .filter((item) => isObject(item) && item.active !== false && /^station-[1-6]$/.test(String(item.id ?? "")));
+    .filter(isAssignableScplStation);
 
   if (department === "SCPL") {
     if (station && !activeStations.some((item) => {
@@ -405,7 +416,7 @@ export function validateStaffOperationalProfile(fields, stationConfig = DEFAULT_
 /**
  * Create a pending USER and linked STAFF record in one cloned Central Bank payload.
  * The USER remains disabled and the STAFF profile stays out of active roster copies
- * until the canonical YARD ROLE assignment is independently persisted and verified.
+ * until the canonical WORKSITE ROLE assignment is independently persisted and verified.
  */
 export function buildPendingUserStaffProvisioning(bank, input) {
   if (!isObject(input) || !isObject(input.userFields) || !isObject(input.staffFields)) {
@@ -415,7 +426,7 @@ export function buildPendingUserStaffProvisioning(bank, input) {
   if (!isUuid(input.userId) || !isUuid(input.staffId) || input.userId.toLowerCase() === input.staffId.toLowerCase()) {
     throw new Error("Two distinct server-generated identity UUIDs are required.");
   }
-  if (!isUuid(input.requestedYardRoleId)) throw new Error("A canonical YARD ROLE ID is required.");
+  if (!isUuid(input.requestedYardRoleId)) throw new Error("A canonical WORKSITE ROLE ID is required.");
   if (typeof input.requestFingerprint !== "string" || !/^[a-f0-9]{64}$/i.test(input.requestFingerprint)) {
     throw new Error("A SHA-256 provisioning request fingerprint is required.");
   }
@@ -529,7 +540,7 @@ export function buildPendingUserStaffProvisioning(bank, input) {
 }
 
 /**
- * Finalize only from a trusted server-side result read from the canonical YARD ROLE
+ * Finalize only from a trusted server-side result read from the canonical WORKSITE ROLE
  * assignment store. The caller must not pass a client-supplied role claim.
  */
 export function activatePendingUserStaffProvisioning(bank, roleAssignment, actor, now = new Date().toISOString()) {
@@ -546,7 +557,7 @@ export function activatePendingUserStaffProvisioning(bank, roleAssignment, actor
       roleAssignment.version < 1 ||
       typeof roleAssignment.verifiedAt !== "string" ||
       Number.isNaN(Date.parse(roleAssignment.verifiedAt))) {
-    throw new Error("A verified active canonical YARD ROLE assignment is required.");
+    throw new Error("A verified active canonical WORKSITE ROLE assignment is required.");
   }
 
   const next = structuredClone(bank);
@@ -554,7 +565,7 @@ export function activatePendingUserStaffProvisioning(bank, roleAssignment, actor
     .find((item) => item?.userId?.toLowerCase() === roleAssignment.userId.toLowerCase());
   if (!user) throw new Error("Provisioned USER was not found.");
   if (user.staffId?.toLowerCase() !== roleAssignment.staffId.toLowerCase()) {
-    throw new Error("Canonical YARD ROLE assignment does not match the USER/STAFF identity pair.");
+    throw new Error("Canonical WORKSITE ROLE assignment does not match the USER/STAFF identity pair.");
   }
 
   if (!user.provisioning) {
@@ -575,11 +586,11 @@ export function activatePendingUserStaffProvisioning(bank, roleAssignment, actor
     throw new Error("USER is not awaiting provisioning activation.");
   }
   if (user.status !== "PROVISIONING" || user.enabled !== false) {
-    throw new Error("USER must remain disabled and in PROVISIONING state until canonical YARD ROLE assignment is verified.");
+    throw new Error("USER must remain disabled and in PROVISIONING state until canonical WORKSITE ROLE assignment is verified.");
   }
   if (user.provisioning.stage !== "YARD_ROLE_PENDING") throw new Error("Unsupported USER provisioning stage.");
   if (user.provisioning.requestedYardRoleId !== roleAssignment.yardRoleId) {
-    throw new Error("Persisted YARD ROLE assignment does not match the requested role.");
+    throw new Error("Persisted WORKSITE ROLE assignment does not match the requested role.");
   }
   if (user.tier != null) throw new Error("New USER provisioning must not restore a legacy tier permission claim.");
 
@@ -598,10 +609,21 @@ export function activatePendingUserStaffProvisioning(bank, roleAssignment, actor
   next.appData.operatorProfiles = isObject(next.appData.operatorProfiles) ? next.appData.operatorProfiles : {};
   next.appData.staffRoster = Array.isArray(next.appData.staffRoster) ? next.appData.staffRoster : [];
 
-  if (next.staff.roster.some((name) => normaliseUsername(name) === normaliseUsername(staffName)) ||
-      next.appData.staffRoster.some((name) => normaliseUsername(name) === normaliseUsername(staffName)) ||
-      Object.keys(next.appData.operatorProfiles).some((name) => normaliseUsername(name) === normaliseUsername(staffName))) {
-    throw new Error("STAFF display name became occupied before provisioning activation.");
+  // A compatibility copy of this pending STAFF profile (same immutable STAFF ID and USER link)
+  // is the pending identity itself: DOWNTIME settings saves mirror staff.profiles into
+  // appData.operatorProfiles. Any other entry with the same name is a different STAFF.
+  const isPendingCopy = (profile) => isObject(profile) &&
+    String(profile.staffId ?? "").toLowerCase() === user.staffId.toLowerCase() &&
+    String(profile.linkedUserId ?? "").toLowerCase() === user.userId.toLowerCase();
+  const sameName = (name) => normaliseUsername(name) === normaliseUsername(staffName);
+  if (next.staff.roster.some(sameName) ||
+      next.appData.staffRoster.some(sameName) ||
+      Object.entries(next.appData.operatorProfiles).some(([name, profile]) => sameName(name) && !isPendingCopy(profile)) ||
+      Object.entries(profiles).some(([name]) => name !== staffName && sameName(name))) {
+    throw new Error("STAFF display name already exists; use a unique display name.");
+  }
+  for (const name of Object.keys(next.appData.operatorProfiles)) {
+    if (sameName(name)) delete next.appData.operatorProfiles[name];
   }
 
   staff.status = "ACTIVE";
@@ -688,4 +710,93 @@ export function renameLinkedStaffDisplayName(bank, userId, staffId, nextDisplayN
     next.appData.staffRoster = next.appData.staffRoster.map((entry) => entry === oldName ? name : entry);
   }
   return { payload: next, changed: true, oldName, newName: name };
+}
+
+
+/**
+ * Permanently remove one USER login identity (immutable DEV only; enforced by the caller).
+ * - The USER record, its PIN credentials and provisioning receipts are deleted.
+ * - A linked STAFF profile that never left PROVISIONING existed only as the pair for this
+ *   USER and is deleted with it.
+ * - Any other linked STAFF profile is kept and archived the way STAFF archive already works:
+ *   status ARCHIVED, still in the roster, photo and operational history untouched; only the
+ *   USER link is removed. Operational records (DOWNTIME, daily operator locks, GATELOG, R&M,
+ *   photos, audit history) are not part of this payload change.
+ * The caller commits the returned payload with compare-and-swap and revokes sessions and the
+ * canonical role assignment in the same transaction.
+ */
+export function buildUserStaffRemoval(bank, input, now = new Date().toISOString()) {
+  if (!isObject(bank) || !Array.isArray(bank.users)) throw new Error("Central USER directory is unavailable.");
+  if (!isObject(input)) throw new TypeError("USER removal request is required.");
+  const userId = String(input.userId ?? "");
+  const username = String(input.username ?? "").trim();
+  const confirmation = String(input.confirmation ?? "");
+  const actor = isObject(input.actor) ? input.actor : {};
+  if (!isUuid(userId)) throw new Error("Immutable USER ID required.");
+  if (!isUuid(actor.userId) || !String(actor.username ?? "").trim()) {
+    throw new Error("Authenticated actor USER ID and username are required.");
+  }
+  const target = bank.users.find((item) => String(item?.userId ?? "").toLowerCase() === userId.toLowerCase());
+  if (!target) throw new Error("USER was not found. Refresh the user list.");
+  if (!username || target.username !== username) throw new Error("USER username does not match the selected account.");
+  if (confirmation !== target.username) throw new Error("Type the username " + target.username + " exactly to confirm the permanent removal.");
+  if (normaliseUsername(target.username) === "dev" || target.tier === "OWNER" ||
+      (isUuid(input.devUserId) && input.devUserId.toLowerCase() === userId.toLowerCase())) {
+    throw new Error("The DEV root account cannot be removed.");
+  }
+  if (userId.toLowerCase() === actor.userId.toLowerCase() || normaliseUsername(target.username) === normaliseUsername(actor.username)) {
+    throw new Error("You cannot remove the account you are signed in with.");
+  }
+  if (input.rootsActive === true) throw new Error("Revoke this account's ROOTS authority before removing it.");
+
+  const next = structuredClone(bank);
+  next.users = next.users.filter((item) => String(item?.userId ?? "").toLowerCase() !== userId.toLowerCase());
+  next.staff = isObject(next.staff) ? next.staff : {};
+  next.staff.profiles = isObject(next.staff.profiles) ? next.staff.profiles : {};
+  next.appData = isObject(next.appData) ? next.appData : {};
+  const staffId = isUuid(target.staffId) ? target.staffId.toLowerCase() : null;
+  const isLinked = (profile) => isObject(profile) && staffId &&
+    String(profile.staffId ?? "").toLowerCase() === staffId &&
+    String(profile.linkedUserId ?? "").toLowerCase() === userId.toLowerCase();
+  let staffName = null, staffOutcome = "NONE";
+  const linked = Object.entries(next.staff.profiles).filter(([, profile]) => isLinked(profile));
+  if (linked.length > 1) throw new Error("More than one STAFF profile is linked to this USER. Nothing was removed.");
+  const compatibility = isObject(next.appData.operatorProfiles) ? next.appData.operatorProfiles : null;
+  if (linked.length === 1) {
+    const [name, profile] = linked[0];
+    staffName = name;
+    if (String(profile.status ?? "").toUpperCase() === "PROVISIONING") {
+      delete next.staff.profiles[name];
+      if (compatibility && isLinked(compatibility[name])) delete compatibility[name];
+      staffOutcome = "DELETED_PENDING_PAIR";
+    } else {
+      const archived = { ...profile, status: "ARCHIVED", archivedAt: profile.archivedAt || now, userRemovedAt: now };
+      delete archived.linkedUserId;
+      next.staff.profiles[name] = archived;
+      if (compatibility && Object.hasOwn(compatibility, name) &&
+          String(compatibility[name]?.staffId ?? "").toLowerCase() === staffId) {
+        compatibility[name] = structuredClone(archived);
+      }
+      staffOutcome = "ARCHIVED_UNLINKED";
+    }
+  }
+  if (isObject(next.identityProvisioningReceipts)) {
+    for (const [key, receipt] of Object.entries(next.identityProvisioningReceipts)) {
+      if (String(receipt?.userId ?? "").toLowerCase() === userId.toLowerCase()) delete next.identityProvisioningReceipts[key];
+    }
+  }
+  const auditEvent = {
+    action: "USER_PERMANENTLY_REMOVED",
+    actorUserId: actor.userId,
+    actorUsername: String(actor.username).trim(),
+    actorDisplayName: String(actor.displayName || actor.username).trim(),
+    username: target.username,
+    displayName: target.displayName || target.username,
+    userId: target.userId,
+    staffId: target.staffId || null,
+    staffName,
+    staffOutcome,
+    at: now,
+  };
+  return { payload: next, user: target, staffName, staffOutcome, auditEvent };
 }
