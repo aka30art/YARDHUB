@@ -67,3 +67,12 @@ jobs:
           if-no-files-found: ignore
       - name: Module loading screen (GATELOG, DOWNTIME, R&M open behind the WS PILOT splash; no company sign-in flash; in-memory fake GitHub)
         run: npm run test:module-loading
+      - name: WS PILOT brand in module headers (GATELOG, DOWNTIME, R&M wordmark is WS PILOT, module names kept; in-memory fake GitHub)
+        run: npm run test:brand-headers
+      - name: Upload brand header screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yardhub-brand-header-screens
+          path: ci-screens/brand-headers/
+          if-no-files-found: ignore
