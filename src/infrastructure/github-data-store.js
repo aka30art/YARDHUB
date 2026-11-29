@@ -86,7 +86,12 @@ export function createGitHubDataStore({
   now = () => new Date(),
   sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
   cacheStorage = null,
-  cacheKey = null
+  cacheKey = null,
+  // How long a branch HEAD SHA seen by this store (fresh read, 304 check or own commit) is
+  // reused by plain reads before asking GitHub again. Writes always read the HEAD fresh.
+  // 0 (default) asks GitHub on every read; the YARDHUB page opts in with a short window.
+  headReuseMs = 0,
+  clock = () => Date.now()
 } = {}) {
   owner = requiredString(owner, "GitHub owner", /^[A-Za-z0-9-]+$/);
   repo = requiredString(repo, "GitHub repository", /^[A-Za-z0-9_.-]+$/);
@@ -149,7 +154,25 @@ export function createGitHubDataStore({
     // made by another device/profile; content reads pinned to a commit SHA remain cache-safe.
     const result = await request("/git/ref/heads/" + branchPath(branch), { cache: "no-store" });
     if (!result?.object?.sha) throw new GitHubStoreError("GitHub data branch has no valid HEAD.");
+    noteHead(result.object.sha);
     return result.object.sha;
+  };
+
+  // Most recent branch HEAD this store has seen, and when. Plain reads reuse it for
+  // headReuseMs so a burst of queries costs one branch lookup instead of one each.
+  let headHint = null;
+  // Bumped whenever the known HEAD moves (or this device commits), so a read that started
+  // before the move is never shared with a caller that asked after it.
+  let headGeneration = 0;
+  function noteHead(sha) {
+    if (typeof sha !== "string" || !sha) return;
+    if (headHint?.sha !== sha) headGeneration += 1;
+    headHint = { sha, at: clock() };
+  }
+  function forgetHead() { headHint = null; }
+  const getReadHead = async () => {
+    if (headHint && headReuseMs > 0 && clock() - headHint.at <= headReuseMs) return headHint.sha;
+    return getHead();
   };
 
   // Cheap change detection for automatic refresh: a conditional GET of the branch ref.
@@ -172,7 +195,7 @@ export function createGitHubDataStore({
       }
     });
     const header = name => (typeof response.headers?.get === "function" ? response.headers.get(name) : null);
-    if (response.status === 304 && headEtagSha) return { sha: headEtagSha, notModified: true };
+    if (response.status === 304 && headEtagSha) { noteHead(headEtagSha); return { sha: headEtagSha, notModified: true }; }
     const raw = await response.text();
     let data = null;
     if (raw) { try { data = JSON.parse(raw); } catch { data = null; } }
@@ -188,6 +211,7 @@ export function createGitHubDataStore({
     if (!data?.object?.sha) throw new GitHubStoreError("GitHub data branch has no valid HEAD.");
     headEtag = header("etag") || null;
     headEtagSha = data.object.sha;
+    noteHead(data.object.sha);
     return { sha: data.object.sha, notModified: false };
   };
 
@@ -197,15 +221,18 @@ export function createGitHubDataStore({
     return result.tree.sha;
   };
 
-  const readJsonAt = async (path, ref) => {
+  const readJsonAt = async (path, ref) => (await readJsonFileAt(path, ref))?.value ?? null;
+  const readJsonFileAt = async (path, ref) => {
     const result = await request("/contents/" + contentPath(path) + "?ref=" + encodeURIComponent(ref), {}, { allowNotFound: true });
     if (!result) return null;
     if (result.type !== "file" || result.encoding !== "base64" || typeof result.content !== "string") {
       throw new GitHubStoreError("Expected a base64-encoded JSON file at " + path + ".");
     }
     const text = decodeBase64Utf8(result.content);
-    try { return JSON.parse(text); }
+    let value;
+    try { value = JSON.parse(text); }
     catch { throw new GitHubStoreError("Stored JSON is invalid at " + path + "."); }
+    return { value, sha: typeof result.sha === "string" ? result.sha : null };
   };
 
   const commitJsonFilesAtHead = async ({ headSha, treeSha, files, message }) => {
@@ -239,7 +266,8 @@ export function createGitHubDataStore({
         body: JSON.stringify({ sha: commit.sha, force: false })
       });
       rememberOwnCommit(commit.sha, headSha);
-      return { committed: true, commitSha: commit.sha };
+      noteHead(commit.sha);
+      return { committed: true, commitSha: commit.sha, blobs: Object.fromEntries(entries.map(entry => [entry.path, entry.sha ?? null])) };
     } catch (error) {
       if (error instanceof GitHubStoreError && (error.status === 409 || error.status === 422)) {
         return { committed: false, conflict: error };
@@ -269,7 +297,8 @@ export function createGitHubDataStore({
         body: JSON.stringify({ sha: commit.sha, force: false })
       });
       rememberOwnCommit(commit.sha, headSha);
-      return { committed: true, commitSha: commit.sha };
+      noteHead(commit.sha);
+      return { committed: true, commitSha: commit.sha, blobs: Object.fromEntries(entries.map(entry => [entry.path, entry.sha ?? null])) };
     } catch (error) {
       if (error instanceof GitHubStoreError && (error.status === 409 || error.status === 422)) {
         return { committed: false, conflict: error };
@@ -305,17 +334,68 @@ export function createGitHubDataStore({
     tables: {},
     updatedAt: null
   });
-  const readDatabaseAtHead = async (headSha) => {
-    const manifest = validateDatabaseManifest(await readJsonAt(databaseManifestPath, headSha) || emptyDatabaseManifest());
-    const entries = await Promise.all(Object.keys(manifest.tables).map(async (name) => {
-      const shard = await readJsonAt(databaseTablePath(name), headSha);
-      if (!shard || shard.schemaVersion !== 1 || shard.table !== name || !Array.isArray(shard.rows)) {
-        throw new GitHubStoreError("GitHub database table shard is missing or malformed: " + name);
+  // In-memory copy of the parsed database at one commit. Files pinned to a commit SHA never
+  // change, so a snapshot for the same HEAD is exact. It is internal: callers get clones.
+  // When the HEAD moves, only table shards whose Git blob SHA changed are downloaded again
+  // (blob SHAs come from one directory listing), so any writer's change is picked up.
+  let snapshot = null; // { headSha, manifest, tables, blobs: { table: blobSha|null }, seq }
+  let snapshotSeq = 0;
+  const inflightLoads = new Map(); // headSha -> Promise<snapshot>
+  const databaseTablesDir = "database/" + systemId.toLowerCase() + "/tables";
+  const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
+  function adoptSnapshot(next) {
+    if (snapshot && snapshot.seq > next.seq) return snapshot;
+    snapshot = next;
+    return snapshot;
+  }
+  const listTableBlobs = async (headSha) => {
+    try {
+      const list = await request("/contents/" + contentPath(databaseTablesDir) + "?ref=" + encodeURIComponent(headSha), {}, { allowNotFound: true });
+      if (!Array.isArray(list)) return null;
+      const blobs = {};
+      for (const item of list) {
+        if (item && item.type === "file" && typeof item.name === "string" && item.name.endsWith(".json") && typeof item.sha === "string") {
+          blobs[item.name.slice(0, -5)] = item.sha;
+        }
       }
-      return [name, shard.rows];
-    }));
-    return { manifest, tables: Object.fromEntries(entries), headSha };
+      return blobs;
+    } catch { return null; } // No listing: fall back to reading every shard, as before.
   };
+  const loadDatabaseAtHead = async (headSha) => {
+    if (snapshot && snapshot.headSha === headSha) return snapshot;
+    if (inflightLoads.has(headSha)) return inflightLoads.get(headSha);
+    const previous = snapshot, seq = ++snapshotSeq;
+    const load = (async () => {
+      const [manifestValue, listed] = await Promise.all([
+        readJsonAt(databaseManifestPath, headSha),
+        previous ? listTableBlobs(headSha) : Promise.resolve(null)
+      ]);
+      const manifest = validateDatabaseManifest(manifestValue || emptyDatabaseManifest());
+      const blobs = {};
+      const entries = await Promise.all(Object.keys(manifest.tables).map(async (name) => {
+        const listedSha = listed?.[name] || null;
+        if (listedSha && previous?.blobs?.[name] === listedSha && hasOwn(previous.tables, name)) {
+          blobs[name] = listedSha;
+          return [name, previous.tables[name]];
+        }
+        const file = await readJsonFileAt(databaseTablePath(name), headSha);
+        const shard = file?.value;
+        if (!shard || shard.schemaVersion !== 1 || shard.table !== name || !Array.isArray(shard.rows)) {
+          throw new GitHubStoreError("GitHub database table shard is missing or malformed: " + name);
+        }
+        blobs[name] = file.sha || listedSha;
+        return [name, shard.rows];
+      }));
+      return adoptSnapshot({ manifest, tables: Object.fromEntries(entries), headSha, blobs, seq });
+    })();
+    inflightLoads.set(headSha, load);
+    try { return await load; }
+    finally { inflightLoads.delete(headSha); }
+  };
+  const readDatabaseAtHead = loadDatabaseAtHead;
+  let lastCachedSha = null;
+  let readInflight = null; // { generation, promise }
+  const cloneDatabase = (result) => ({ ...result, manifest: structuredClone(result.manifest), tables: structuredClone(result.tables) });
 
   const mutateAuthority = async (expectedEpoch, mutator, message) => {
     if (!Number.isInteger(expectedEpoch) || expectedEpoch < 1) {
@@ -490,12 +570,15 @@ export function createGitHubDataStore({
     getHeadSha,
     /** HEAD SHA of the last database read or write cached on this device (null when none). */
     cachedHeadSha() { return readLocalCache()?.headSha || null; },
+    /** Forget the remembered branch HEAD so the next read asks GitHub (manual refresh buttons). */
+    expireHead() { forgetHead(); },
     /** Parent of a commit this store made itself, or null when the commit came from elsewhere. */
     ownCommitParent(commitSha) { return ownCommits.has(commitSha) ? ownCommits.get(commitSha) : null; },
 
     async readTable(tableInput) {
       const table = requiredString(tableInput, "Database table", /^[a-z][a-z0-9_]{0,62}$/);
-      const headSha = await getHead();
+      const headSha = await getReadHead();
+      if (snapshot && snapshot.headSha === headSha && hasOwn(snapshot.tables, table)) return structuredClone(snapshot.tables[table]);
       const shard = await readJsonAt(databaseTablePath(table), headSha);
       if (!shard) return [];
       if (shard.schemaVersion !== 1 || shard.table !== table || !Array.isArray(shard.rows)) {
@@ -506,12 +589,24 @@ export function createGitHubDataStore({
 
     async readDatabase() {
       try {
-        const headSha = await getHead();
-        const { manifest, tables } = await readDatabaseAtHead(headSha);
-        const cached = readLocalCache();
-        const result = { revision: manifest.revision, manifest, tables, headSha, offline: false };
-        writeLocalCache({ ...result, authority: cached?.authority || null });
-        return result;
+        // Overlapping reads share one GitHub fetch, unless the known HEAD moved since it started.
+        if (!readInflight || readInflight.generation !== headGeneration) {
+          const entry = { generation: headGeneration, promise: null };
+          entry.promise = (async () => {
+            const headSha = await getReadHead();
+            const { manifest, tables } = await loadDatabaseAtHead(headSha);
+            const result = { revision: manifest.revision, manifest, tables, headSha, offline: false };
+            if (lastCachedSha !== headSha) {
+              // The device cache only changes when the data does (no rewrite for an unchanged HEAD).
+              const cached = readLocalCache();
+              writeLocalCache({ ...result, authority: cached?.authority || null });
+              lastCachedSha = headSha;
+            }
+            return result;
+          })().finally(() => { if (readInflight === entry) readInflight = null; });
+          readInflight = entry;
+        }
+        return cloneDatabase(await readInflight.promise);
       } catch (error) {
         if (Number.isInteger(error?.status) && error.status > 0 && error.status < 500) throw error;
         const cached = readLocalCache();
@@ -597,12 +692,21 @@ export function createGitHubDataStore({
         message: "YARDHUB database transaction r" + nextManifest.revision + " · " + String(operationId || "operation").slice(0, 80)
       });
       if (!committed.committed) {
+        forgetHead();
         throw new GitHubStoreError("Database transaction conflicted with another writer. No records were committed; reload and retry.", 409);
       }
       writeLocalCache({
         revision: nextManifest.revision, manifest: nextManifest, tables,
         headSha: committed.commitSha, authority: readLocalCache()?.authority || null
       });
+      lastCachedSha = committed.commitSha;
+      // This device's own commit: the in-memory snapshot moves to exactly what was committed.
+      const blobs = { ...(current.blobs || {}) };
+      for (const name of Object.keys(tables)) {
+        const path = databaseTablePath(name);
+        if (committed.blobs && hasOwn(committed.blobs, path)) blobs[name] = committed.blobs[path];
+      }
+      adoptSnapshot({ manifest: structuredClone(nextManifest), tables: structuredClone(tables), headSha: committed.commitSha, blobs, seq: ++snapshotSeq });
       return {
         committed: true,
         revision: nextManifest.revision,

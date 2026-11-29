@@ -24,6 +24,18 @@ const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 const gh = createFakeGitHubMulti();
 gh.addRepository(REPO);
 gh.addToken(TOKEN, { repos: [REPO], contents: "write" });
+// Another device changes a database table file directly in the GitHub repository.
+// Data-neutral edits still change the file bytes (trailing whitespace), so GitHub has a new blob.
+let remoteEdits = 0;
+function remoteEditTable(table, mutate) {
+  const url = "https://api.github.com/repos/" + gh.owner + "/" + REPO + "/contents/database/yardhub-primary/tables/" + table + ".json";
+  const headers = { authorization: "Bearer " + TOKEN };
+  const current = JSON.parse(gh.handle("GET", url, null, headers).body);
+  const doc = JSON.parse(Buffer.from(current.content, "base64").toString("utf8"));
+  mutate(doc.rows);
+  const put = gh.handle("PUT", url, { message: "remote edit " + table, sha: current.sha, content: Buffer.from(JSON.stringify(doc) + " ".repeat(++remoteEdits)).toString("base64") }, headers);
+  assert.ok(put.status === 200, "remote edit committed " + put.body);
+}
 // Another device changes the central DOWNTIME data directly in the GitHub repository.
 function remoteEditBank(mutate) {
   const url = "https://api.github.com/repos/" + gh.owner + "/" + REPO + "/contents/" + BANK;
@@ -108,6 +120,27 @@ try {
     assert.doesNotMatch(dayToDay.text, /LOCK DAILY SETUP|Date implemented|Plant start|Break excluded|Shift settings|editable until locked/i);
     assert.equal(dayToDay.tabs, 6, label + ": six day tabs");
     assert.equal(dayToDay.operator, true, label + ": OPERATOR ON DUTY kept");
+    // PLANT ON/OFF is disabled and hidden on request, even for DEV (who holds canControlPlantPower).
+    const plant = await page.evaluate(() => { const b = document.getElementById("plantOperatorToggle"), w = document.getElementById("plantStatusControls"); return { exists: !!b && !!w, disabled: b?.disabled, wrapShown: !!w && getComputedStyle(w).display !== "none" && w.getBoundingClientRect().height > 0, onclick: typeof b?.onclick }; });
+    assert.equal(plant.exists, true, label + ": plant control markup kept");
+    assert.equal(await page.locator("#plantOperatorToggle").isVisible(), false, label + ": PLANT ON/OFF hidden");
+    assert.deepEqual({ disabled: plant.disabled, wrapShown: plant.wrapShown, onclick: plant.onclick }, { disabled: true, wrapShown: false, onclick: "object" }, label + ": PLANT ON/OFF disabled with no click handler " + JSON.stringify(plant));
+  }
+  // Plant Overview (test mode, authorised QA operator): TURN PLANT ON/OFF hidden, disabled and inert;
+  // the read-only PLANT STATUS lamp and note stay.
+  {
+    const overview = await context.newPage();
+    await overview.goto(base + "/plant-overview-preview.html?test=1&operator=QA", { waitUntil: "load" });
+    await overview.waitForTimeout(300);
+    const before = await overview.locator("#plantLabel").textContent();
+    const toggle = await overview.evaluate(() => { const b = document.getElementById("plantToggle"); return { hidden: b.hidden, disabled: b.disabled }; });
+    assert.equal(await overview.locator("#plantToggle").isVisible(), false, "Plant Overview: TURN PLANT ON/OFF hidden");
+    assert.deepEqual(toggle, { hidden: true, disabled: true }, "Plant Overview: TURN PLANT ON/OFF disabled");
+    await overview.evaluate(() => document.getElementById("plantToggle").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    assert.equal(await overview.locator("#plantLabel").textContent(), before, "Plant Overview: a click does not change plant status");
+    assert.equal(await overview.locator("#plantLamp").isVisible(), true, "Plant Overview: PLANT STATUS lamp kept");
+    assert.match(await overview.locator("#plantControlNote").textContent(), /STATUS VIEW · READ ONLY/);
+    await overview.close();
   }
 
   // 2. Settings shift schedule still supplies new days; a locked day stays locked with its stored
@@ -216,9 +249,15 @@ try {
   await toHub();
   await page.click("#launchGatelogBtn"); await page.locator("#gatelogRefreshBtn").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(800);
   remoteEditBank(p => { p.appData.areas = ["REMOTE AREA THREE"]; });
+  // Another device also changes a GATELOG table. GitHub reads are incremental (only table files
+  // whose Git blob changed are downloaded again), so the refresh must re-read exactly that table
+  // and re-render GATELOG from it.
+  remoteEditTable("gatelog_customers", rows => { rows.push({ id: "remote-customer-1", customer_name: "REMOTE CUSTOMER", active: true, created_at: new Date().toISOString() }); });
+  await page.evaluate(() => { window.__gatelogBtnBefore = document.getElementById("gatelogRefreshBtn"); });
   calls = await refreshWith("#gatelogRefreshBtn");
   assert.ok(calls.some(c => c.includes("downtime_central_bank")), "GATELOG icon reads the central bank");
-  assert.ok(calls.some(c => /gatelog_/.test(c)), "GATELOG icon reloads GATELOG entries: " + calls.join(" | "));
+  assert.ok(calls.some(c => /tables\/gatelog_customers\.json/.test(c)), "GATELOG icon reloads the changed GATELOG entries from GitHub: " + calls.join(" | "));
+  assert.equal(await page.evaluate(() => document.getElementById("gatelogRefreshBtn") !== window.__gatelogBtnBefore), true, "GATELOG re-rendered from the reloaded entries");
   assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA THREE/);
   assert.equal(await page.locator("#gatelogRefreshBtn").isVisible(), true, "GATELOG refresh icon still rendered after reload");
   // GATELOG header: "HUB AUTHENTICATED AS" stays on one line with the name below and menu + home fully
@@ -275,8 +314,9 @@ try {
   await page.click(".gatelog-main-menu-trigger");
   assert.equal(await page.locator("#gatelogRefreshMenuBtn").isVisible(), true, "REFRESH DATA in the GATELOG menu on phone");
   remoteEditBank(p => { p.appData.areas = ["REMOTE AREA MENU"]; });
+  remoteEditTable("gatelog_visits", () => {}); // same rows, new file bytes: a new Git blob to fetch
   calls = await refreshWith("#gatelogRefreshMenuBtn");
-  assert.ok(calls.some(c => c.includes("downtime_central_bank")) && calls.some(c => /gatelog_/.test(c)), "GATELOG menu REFRESH DATA reloads central data and GATELOG entries");
+  assert.ok(calls.some(c => c.includes("downtime_central_bank")) && calls.some(c => /tables\/gatelog_visits\.json/.test(c)), "GATELOG menu REFRESH DATA reloads central data and GATELOG entries: " + calls.join(" | "));
   assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA MENU/);
   assert.match(await page.locator("#gatelogRefreshMenuBtn").textContent(), /REFRESH DATA/);
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -284,6 +324,7 @@ try {
   // Staff management screen (shared with Hub Settings): icon in the heading; reloads users / roles.
   await toHub();
   await page.click("#launchStaffManagementBtn"); await page.locator("#yardHubSettingsRefreshBtn").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(800);
+  remoteEditTable("downtime_central_bank", () => {}); remoteEditTable("yard_roles", () => {}); remoteEditTable("yard_hub_tier_config", () => {});
   calls = await refreshWith("#yardHubSettingsRefreshBtn");
   assert.ok(calls.some(c => c.includes("downtime_central_bank")), "Staff management icon reads the central bank");
   assert.ok(calls.some(c => /yard_role|yard_hub_tier/.test(c)), "Staff management icon reloads users / roles: " + calls.join(" | "));
@@ -291,6 +332,7 @@ try {
   // STAFF directory workspace: icon in its heading; reloads the central roster.
   await toHub();
   await page.evaluate(() => window.launchStaffWorkspace()); await page.locator("#staffRefreshBtn").waitFor({ state: "visible", timeout: 30000 });
+  remoteEditTable("downtime_central_bank", () => {});
   calls = await refreshWith("#staffRefreshBtn");
   assert.ok(calls.some(c => c.includes("downtime_central_bank")), "STAFF icon reads the central bank");
 
@@ -304,6 +346,7 @@ try {
   // R&M (own page): icon in hero actions reloads R&M from GitHub.
   await page.click("#launchRepairMaintenanceBtn");
   await page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 }); await page.waitForLoadState("networkidle"); await page.waitForTimeout(1500);
+  remoteEditTable("repair_maintenance_assets", () => {}); remoteEditTable("yard_roles", () => {});
   calls = await refreshWith("#rmRefreshBtn");
   assert.ok(calls.some(c => /repair_maintenance|yard_role|downtime_central/.test(c)), "R&M icon reloads R&M data: " + calls.join(" | "));
 

@@ -110,7 +110,16 @@ export function createFakeGitHubMulti({ owner = "aka30art" } = {}) {
       const ref = u.searchParams.get("ref") || "main";
       const commitSha = repo.commits.has(ref) ? ref : repo.refs.get(ref.startsWith("heads/") ? ref : "heads/" + ref);
       const tree = commitSha && fileTree(repo.commits.get(commitSha).tree), file = decodeURIComponent(m[1]), sha = tree?.get(file);
-      return sha ? reply(200, { type: "file", path: file, sha, encoding: "base64", content: repo.blobs.get(sha) }) : reply(404, { message: "Not Found" });
+      if (sha) return reply(200, { type: "file", path: file, sha, encoding: "base64", content: repo.blobs.get(sha) });
+      // Like GitHub: a directory path lists its direct children (name, path, sha, type).
+      const prefix = file.replace(/\/$/, "") + "/", children = new Map();
+      for (const [path, blob] of tree || []) {
+        if (!path.startsWith(prefix)) continue;
+        const rest = path.slice(prefix.length), slash = rest.indexOf("/");
+        if (slash < 0) children.set(rest, { type: "file", name: rest, path, sha: blob });
+        else if (!children.has(rest.slice(0, slash))) children.set(rest.slice(0, slash), { type: "dir", name: rest.slice(0, slash), path: prefix + rest.slice(0, slash), sha: null });
+      }
+      return children.size ? reply(200, [...children.values()]) : reply(404, { message: "Not Found" });
     }
     if ((m = p.match(/^\/contents\/(.+)$/)) && method === "PUT") {
       const file = decodeURIComponent(m[1]), branch = "heads/" + (body.branch || "main");

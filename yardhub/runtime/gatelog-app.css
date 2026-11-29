@@ -239,6 +239,11 @@ body.gatelog-modal-open{overflow:hidden}
 
 /* GATELOG — single DOWNTIME-style main navigation dropdown */
 .gatelog-hero{overflow:visible}
+/* The grid and the yellow stripe sit in their own clipping layer (same construction as the
+   DOWNTIME hero art), so the stripe ends at the rounded header edge while the header itself
+   stays overflow:visible for the main-menu dropdown. */
+.gatelog-hero-decor{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none}
+/* Kept: clips each element to its own box (it hides the stripe's faint box-shadow halo exactly as before). */
 .gatelog-hero-grid,.gatelog-hero-stripe{clip-path:inset(0 round 18px)}
 .gatelog-main-menu{position:relative;z-index:12;flex:0 0 auto}
 .gatelog-main-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
