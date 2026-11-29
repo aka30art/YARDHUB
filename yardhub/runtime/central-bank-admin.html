@@ -283,7 +283,7 @@ small,.muted{color:var(--muted)}
     <div class="cdb-dept-grid" id="departmentLauncher">
      <button class="cdb-dept-card" type="button" data-section="dept-downtime"><span class="cdb-dept-mark">D</span><span class="cdb-dept-copy"><strong>DOWNTIME</strong><small>PLANT DOWNTIME &amp; OPERATIONS</small><em class="live">PROTECTED LIVE APPLICATION</em></span></button>
      <button class="cdb-dept-card" type="button" data-section="dept-floor"><span class="cdb-dept-mark">F</span><span class="cdb-dept-copy"><strong>FLOOR</strong><small>FLOOR &amp; YARD OPERATIONS</small><em class="planned">RESERVED MODULE</em></span></button>
-     <button class="cdb-dept-card" type="button" data-section="dept-checksheets"><span class="cdb-dept-mark">CS</span><span class="cdb-dept-copy"><strong>CHECK SHEETS</strong><small>INSPECTIONS &amp; COMPLIANCE</small><em class="planned">RESERVED MODULE</em></span></button>
+     <button class="cdb-dept-card" type="button" data-section="dept-checksheets"><span class="cdb-dept-mark">CS</span><span class="cdb-dept-copy"><strong>DAILY</strong><small>INSPECTIONS &amp; COMPLIANCE</small><em class="planned">RESERVED MODULE</em></span></button>
      <button class="cdb-dept-card" type="button" data-section="dept-rm"><span class="cdb-dept-mark">R&amp;M</span><span class="cdb-dept-copy"><strong>R&amp;M</strong><small>REPAIRS &amp; MAINTENANCE</small><em class="live">EXISTING APPLICATION</em></span></button>
      <button class="cdb-dept-card" type="button" data-section="dept-yardhub"><span class="cdb-dept-mark">YH</span><span class="cdb-dept-copy"><strong>HUB SETTINGS</strong><small>YARD HUB &amp; APPLICATION ACCESS</small><em class="admin">ADMINISTRATION</em></span></button>
     </div>
@@ -304,8 +304,8 @@ small,.muted{color:var(--muted)}
    </section>
 
    <section class="view" id="view-dept-checksheets">
-    <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / CHECK SHEETS</div><h1>CHECK SHEETS</h1><p>Reserved workspace for inspections and compliance.</p></div><span class="pill">NOT RELEASED</span></div>
-    <div class="cdb-foundation-note"><strong>RESERVED MODULE</strong><span>CHECK SHEETS is not currently released. Phase 01 does not enable, install or expose this module to operational users.</span></div>
+    <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / DAILY</div><h1>DAILY</h1><p>Reserved workspace for inspections and compliance.</p></div><span class="pill">NOT RELEASED</span></div>
+    <div class="cdb-foundation-note"><strong>RESERVED MODULE</strong><span>DAILY is not currently released. Phase 01 does not enable, install or expose this module to operational users.</span></div>
     <button type="button" class="quiet" data-section="departments">‹ BACK TO DEPARTMENTS</button>
    </section>
 
@@ -523,7 +523,7 @@ small,.muted{color:var(--muted)}
  }
 
  const SUPPORTED_MENU_TARGETS=["overview","organisation","structure","libraries","defaults","history","navigation","department-menu-settings","modules","controls","information","dept-downtime","dept-floor","dept-checksheets","dept-rm","dept-yardhub"];
- function defaultDepartmentMenu(){return {categories:[{id:"operations",label:"Operations",order:0},{id:"administration",label:"Administration",order:1}],entries:[{id:"downtime",route:"dept-downtime",mark:"D",title:"DOWNTIME",description:"PLANT DOWNTIME & OPERATIONS",categoryId:"operations",enabled:true,order:0,status:"PROTECTED LIVE APPLICATION",statusTone:"live",submenu:[]},{id:"floor",route:"dept-floor",mark:"F",title:"FLOOR",description:"FLOOR & YARD OPERATIONS",categoryId:"operations",enabled:true,order:1,status:"RESERVED MODULE",statusTone:"planned",submenu:[]},{id:"check-sheets",route:"dept-checksheets",mark:"CS",title:"CHECK SHEETS",description:"INSPECTIONS & COMPLIANCE",categoryId:"operations",enabled:true,order:2,status:"RESERVED MODULE",statusTone:"planned",submenu:[]},{id:"repairs-maintenance",route:"dept-rm",mark:"R&M",title:"R&M",description:"REPAIRS & MAINTENANCE",categoryId:"operations",enabled:true,order:3,status:"EXISTING APPLICATION",statusTone:"live",submenu:[]},{id:"hub-settings",route:"dept-yardhub",mark:"YH",title:"HUB SETTINGS",description:"YARD HUB & APPLICATION ACCESS",categoryId:"administration",enabled:true,order:0,status:"ADMINISTRATION",statusTone:"admin",submenu:[]}]};}
+ function defaultDepartmentMenu(){return {categories:[{id:"operations",label:"Operations",order:0},{id:"administration",label:"Administration",order:1}],entries:[{id:"downtime",route:"dept-downtime",mark:"D",title:"DOWNTIME",description:"PLANT DOWNTIME & OPERATIONS",categoryId:"operations",enabled:true,order:0,status:"PROTECTED LIVE APPLICATION",statusTone:"live",submenu:[]},{id:"floor",route:"dept-floor",mark:"F",title:"FLOOR",description:"FLOOR & YARD OPERATIONS",categoryId:"operations",enabled:true,order:1,status:"RESERVED MODULE",statusTone:"planned",submenu:[]},{id:"check-sheets",route:"dept-checksheets",mark:"CS",title:"DAILY",description:"INSPECTIONS & COMPLIANCE",categoryId:"operations",enabled:true,order:2,status:"RESERVED MODULE",statusTone:"planned",submenu:[]},{id:"repairs-maintenance",route:"dept-rm",mark:"R&M",title:"R&M",description:"REPAIRS & MAINTENANCE",categoryId:"operations",enabled:true,order:3,status:"EXISTING APPLICATION",statusTone:"live",submenu:[]},{id:"hub-settings",route:"dept-yardhub",mark:"YH",title:"HUB SETTINGS",description:"YARD HUB & APPLICATION ACCESS",categoryId:"administration",enabled:true,order:0,status:"ADMINISTRATION",statusTone:"admin",submenu:[]}]};}
 function defaultDepartmentSettings(){
   return {
    downtime:{moduleAvailable:true,defaultLandingPage:"dept-downtime",availableFeatures:["weekly-tracker","weekly-reports","daily-tasks","operator-on-duty","plant-overview","crew-switchboard","plant-power","settings"],displayPreferences:{density:"comfortable",showDescriptions:true,showStatusBadges:true,showQuickLinks:true}},
@@ -542,7 +542,7 @@ function defaultDepartmentSettings(){
  };
  function renderDepartmentConfiguration(config){
   const defaults=defaultDepartmentSettings(),source=config&&typeof config==="object"?config:{},host=$("departmentConfigurationEditors");if(!host)return;host.replaceChildren();
-  const departments=[["downtime","DOWNTIME","dept-downtime"],["floor","FLOOR","dept-floor"],["check-sheets","CHECK SHEETS","dept-checksheets"],["repairs-maintenance","R&M","dept-rm"],["hub-settings","HUB SETTINGS","dept-yardhub"]];
+  const departments=[["downtime","DOWNTIME","dept-downtime"],["floor","FLOOR","dept-floor"],["check-sheets","DAILY","dept-checksheets"],["repairs-maintenance","R&M","dept-rm"],["hub-settings","HUB SETTINGS","dept-yardhub"]];
   departments.forEach(([id,title,route])=>{
    const value={...defaults[id],...(source[id]||{}),displayPreferences:{...defaults[id].displayPreferences,...((source[id]||{}).displayPreferences||{})}};
    const card=menuNode("section","cdb-department-config-card"),head=menuNode("div","cdb-department-config-head"),name=menuNode("strong","",title),state=menuNode("span","pill",value.moduleAvailable?"MODULE AVAILABLE":"MODULE UNAVAILABLE");head.append(name,state);card.append(head);card.dataset.departmentConfig=id;
@@ -689,7 +689,7 @@ function defaultDepartmentSettings(){
   {id:"downtime",kind:"downtime",title:"DOWNTIME",description:"PLANT DOWNTIME & OPERATIONS",enabled:true,order:0,protected:true,submenus:[]},
   {id:"gatelog",kind:"gatelog",title:"GATELOG",description:"CUSTOMER & SITE ENTRY MANAGEMENT",enabled:true,order:5,protected:true,submenus:[]},
   {id:"floor",kind:"floor",title:"FLOOR",description:"FLOOR & YARD OPERATIONS",enabled:true,order:1,protected:false,submenus:[]},
-  {id:"check-sheets",kind:"check-sheets",title:"CHECK SHEETS",description:"INSPECTIONS & COMPLIANCE",enabled:true,order:2,protected:false,submenus:[]},
+  {id:"check-sheets",kind:"check-sheets",title:"DAILY",description:"INSPECTIONS & COMPLIANCE",enabled:true,order:2,protected:false,submenus:[]},
   {id:"repairs-maintenance",kind:"repairs-maintenance",title:"R&M",description:"REPAIRS & MAINTENANCE",enabled:true,order:3,protected:false,submenus:[]},
   {id:"hub-settings",kind:"hub-settings",title:"HUB SETTINGS",description:"YARD HUB CONFIGURATION & ACCESS CONTROL",enabled:true,order:4,protected:true,submenus:[]}
  ]};}

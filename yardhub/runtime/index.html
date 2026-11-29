@@ -910,11 +910,13 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 </section>
 
 <div class="shell">
-<aside class="side">
-<div class="brand"><b>///</b> PLANT<br>DOWNTIME<br>TRACKER</div>
-<button id="backToYardHub" class="nav yard-return-button" type="button">▦ &nbsp; BACK TO YARD HUB</button>
+<aside class="side downtime-hero" aria-label="DOWNTIME header and main menu">
+<div class="downtime-hero-art" aria-hidden="true"><span class="downtime-hero-grid"></span><span class="downtime-hero-stripe"></span></div>
+<div class="brand"><span class="downtime-brand-name">DOWNTIME<sup>®</sup></span><span class="downtime-brand-rule" aria-hidden="true"></span><span class="downtime-visually-hidden">PLANT DOWNTIME TRACKER</span></div>
+<button id="backToYardHub" class="nav yard-return-button" type="button" aria-label="Return to YARD HUB" title="Return to YARD HUB"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="downtime-hero-label">BACK TO YARD HUB</span></button>
 <details class="nav-menu">
-<summary><span>MAIN MENU · OPEN TO NAVIGATE</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
+<summary aria-label="Open DOWNTIME main menu" title="DOWNTIME Main Menu"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="downtime-hero-label">MAIN MENU · OPEN TO NAVIGATE</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
+<div class="downtime-menu-panel">
 <div class="nav-items">
 <div id="menuAccount" class="menu-account" hidden><span>LOGGED IN AS</span><strong id="menuAccountName">—</strong></div>
 <button class="nav active" data-view="weekly">▦ &nbsp; DOWNTIME</button>
@@ -934,7 +936,9 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 
 <div id="onDuty" class="pill menu-duty">OPERATOR ON DUTY · NOT ASSIGNED</div>
 </div>
+</div>
 </details>
+<div class="downtime-hero-title"><h1><span class="downtime-title-slash">/</span><span class="downtime-title-main">DOWN</span><span class="downtime-title-light">TIME</span></h1><p>PLANT DOWNTIME TRACKER</p></div>
 <div class="sidefoot">75-minute daily break excluded from calculations.</div>
 </aside>
 <main>
@@ -3043,6 +3047,93 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .yard-hub-staff-fields strong{font-size:11px;letter-spacing:.08em}
 .yard-hub-staff-fields p{margin:0;font-size:12px;color:var(--muted)}
 .yard-hub-staff-fields label{margin:0}
+</style>
+<style id="downtime-chrome-gatelog">
+/* DOWNTIME header + main menu · GATELOG / R&M hero system.
+   Presentation only: the same .side, #backToYardHub, details.nav-menu, .nav items, menu utilities and
+   #returnMainMenu as before, re-laid out as the YARD HUB module hero with an icon menu and home button.
+   Scoped to the DOWNTIME shell; the Staff workspace (.shell.staff-workspace-active) keeps its own layout. */
+.downtime-visually-hidden,.shell .downtime-hero-label{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+.shell.staff-workspace-active>.side>.downtime-hero-art,.shell.staff-workspace-active>.side>.downtime-hero-title{display:none!important}
+.shell:not(.staff-workspace-active){display:block;min-height:100vh}
+.shell:not(.staff-workspace-active)>.side.downtime-hero{position:relative;top:auto;z-index:20;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand menu home" "title title title" "foot foot foot";align-items:start;column-gap:8px;row-gap:0;width:auto;height:auto;min-height:158px;max-width:1652px;margin:24px max(24px,calc((100% - 1652px)/2)) 0;padding:18px 24px;border:1px solid #334b5d;border-radius:14px;background:linear-gradient(110deg,#071828 0%,#0d1b26 100%);color:#f3f6f8;box-shadow:none;overflow:visible;backdrop-filter:none;box-sizing:border-box}
+.shell:not(.staff-workspace-active)>main{padding-top:14px}
+.downtime-hero-art{position:absolute;z-index:-1;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.downtime-hero-grid{position:absolute;inset:0 0 0 auto;width:51%;background:repeating-linear-gradient(0deg,transparent 0 23px,#b6c2d015 24px 25px),repeating-linear-gradient(90deg,transparent 0 39px,#b6c2d015 40px 41px)}
+.downtime-hero-stripe{position:absolute;top:-20%;right:28%;width:10px;height:140%;transform:rotate(36deg);background:#ffc400;opacity:.9;box-shadow:0 0 0 10px #ffc40016}
+.shell:not(.staff-workspace-active)>.side>.brand{grid-area:brand;display:block;width:auto;margin:0;font-size:inherit;line-height:normal;letter-spacing:0;position:relative;z-index:2}
+.downtime-brand-name{display:block;font-size:21px;font-weight:950;letter-spacing:-.5px;color:#f3f6fa;line-height:1.15}
+.downtime-brand-name sup{font-size:8px}
+.downtime-brand-rule{display:block;height:5px;width:54px;background:#ffc400;margin-top:5px}
+.shell:not(.staff-workspace-active)>.side>#backToYardHub,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary{box-sizing:border-box;width:46px;height:46px;min-width:46px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:1px solid #334b5d;border-radius:9px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#ffc400;box-shadow:none;font-size:0;line-height:1;position:relative;z-index:2}
+.shell:not(.staff-workspace-active)>.side>#backToYardHub{grid-area:home}
+.shell:not(.staff-workspace-active)>.side>#backToYardHub:hover,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary:hover{background:#182f44;border-color:#ffc400}
+.shell:not(.staff-workspace-active)>.side>#backToYardHub:focus-visible,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary:focus-visible{outline:3px solid #ffd21a;outline-offset:3px;border-radius:9px}
+.downtime-hero-svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shell:not(.staff-workspace-active)>.side>.nav-menu{grid-area:menu;position:relative;z-index:12;width:auto;min-width:0}
+.shell:not(.staff-workspace-active)>.side>.nav-menu>summary .disclosure-chevron{display:none}
+.shell:not(.staff-workspace-active)>.side>.nav-menu[open]>summary{border-color:#ffc400;background:#182f44;color:#ffc400}
+.downtime-menu-panel{position:absolute;top:calc(100% + 8px);right:-54px;z-index:30;box-sizing:border-box;width:min(300px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow-y:auto;display:grid;gap:7px;padding:10px;border:1px solid #40596d;border-radius:13px;background:linear-gradient(180deg,#1c3345,#0a1a28);box-shadow:0 14px 34px #0009;text-align:left}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav-items{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:0}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:48px;margin:0;padding:11px 13px;border:1px solid #40596d;border-radius:9px;background:linear-gradient(180deg,#263e50,#152735);color:#f3f6f8;text-align:left;font-size:12px;font-weight:900;letter-spacing:.55px;line-height:1.25;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;box-shadow:none;grid-column:auto}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav:hover,.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav:focus-visible{border-color:#ffd21a;color:#ffd21a;background:#1a3447;outline:none}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav.active{border-color:#ffd21a;color:#ffd21a;background:#1a3447;box-shadow:inset 4px 0 0 #ffd21a}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-account{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border:1px solid #2a4155;border-radius:9px;background:#0a1d2b;font-size:10px;font-weight:850;letter-spacing:.7px;color:#d6e0e8}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-account[hidden]{display:none}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-account strong{color:#ffd21a;font-size:13px}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-utilities{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:2px 0 0;padding:9px 0 0;border-top:1px solid #2a4155}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-status,.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-sync{grid-column:auto;color:#9aafbd;font-size:10px;font-weight:800;letter-spacing:.45px;overflow-wrap:anywhere}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-action{box-sizing:border-box;width:100%;min-height:46px;padding:12px 15px;border:1px solid #63768a;border-radius:10px;background:linear-gradient(145deg,#10273d,#0a1d30);color:#f4f7fa;font-size:11px;font-weight:950;letter-spacing:.6px}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-action:hover{border-color:#ffd21a;background:#142b40}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-duty{grid-column:auto;border-radius:9px;font-size:10px;font-weight:850;letter-spacing:.5px;padding:9px 11px}
+.shell:not(.staff-workspace-active)>.side>.downtime-hero-title{grid-area:title;position:relative;z-index:1;margin-top:45px;min-width:0}
+.downtime-hero-title h1{display:flex;align-items:baseline;gap:0;margin:0;font-size:clamp(58px,8vw,100px);line-height:.93;font-weight:1000;font-style:italic;letter-spacing:-5px;color:#f3f6f8}
+.downtime-title-slash,.downtime-title-main{color:#ffd21a}
+.downtime-title-light{color:#f3f6f8;padding-right:.08em}
+.downtime-hero-title p{margin:8px 0 0 6px;font-size:clamp(11px,1.4vw,16px);font-weight:850;letter-spacing:clamp(1.4px,.45vw,3.2px);color:#f3f6f8}
+.shell:not(.staff-workspace-active)>.side>.sidefoot{grid-area:foot;position:relative;z-index:1;margin:8px 0 0 6px;padding:0;border:0;color:#9aafbd;font-size:11px;font-weight:700;letter-spacing:.3px}
+/* Section pages keep their own BACK TO MAIN MENU path: the hero stays as the page header without the menu. */
+@media screen{
+ body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{display:grid!important;min-height:0;padding-bottom:20px}
+ body.section-page-open .shell:not(.staff-workspace-active)>.side>.nav-menu,body.section-page-open .shell:not(.staff-workspace-active)>.side>#backToYardHub{display:none!important}
+ body.section-page-open .shell:not(.staff-workspace-active)>.side>.downtime-hero-title{margin-top:22px}
+ body.section-page-open .shell:not(.staff-workspace-active)>.side .downtime-hero-title h1{font-size:clamp(40px,5vw,62px);letter-spacing:-3px}
+ body.section-page-open .shell:not(.staff-workspace-active)>.side>.sidefoot{display:none}
+}
+.shell #returnMainMenu{box-sizing:border-box;min-height:46px;margin:0 0 16px;padding:12px 17px;border:1px solid #63768a;border-radius:10px;background:linear-gradient(145deg,#10273d,#0a1d30);color:#f4f7fa;font-size:11px;font-weight:950;letter-spacing:.6px}
+.shell #returnMainMenu:hover{border-color:#ffd21a;background:#142b40}
+.shell #returnMainMenu:focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
+@media(max-width:800px){
+ .shell:not(.staff-workspace-active)>.side.downtime-hero{margin:14px 14px 0}
+ .shell:not(.staff-workspace-active)>main{padding-top:12px}
+ .shell:not(.staff-workspace-active)>.side>.sidefoot{display:none}
+}
+@media(max-width:620px){
+ .shell:not(.staff-workspace-active)>.side.downtime-hero{min-height:138px;padding:13px 14px;border-radius:12px;column-gap:6px}
+ body.section-page-open .shell:not(.staff-workspace-active)>.side.downtime-hero{min-height:0;padding-bottom:14px}
+ .downtime-hero-stripe{right:16%;width:8px}
+ .shell:not(.staff-workspace-active)>.side>#backToYardHub,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary{width:40px;height:40px;min-width:40px}
+ .downtime-hero-svg{width:22px;height:22px}
+ .downtime-brand-name{font-size:16px}
+ .downtime-menu-panel{right:-46px;width:min(280px,calc(100vw - 28px));max-height:calc(100dvh - 110px);padding:9px}
+ .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav{min-height:46px;font-size:11px}
+ .shell:not(.staff-workspace-active)>.side>.downtime-hero-title,body.section-page-open .shell:not(.staff-workspace-active)>.side>.downtime-hero-title{margin-top:8px}
+ .downtime-hero-title h1,body.section-page-open .shell:not(.staff-workspace-active)>.side .downtime-hero-title h1{font-size:46px;letter-spacing:-2px}
+ .downtime-hero-title p{max-width:100%;margin:6px 0 0 4px;font-size:9px;line-height:1.35;letter-spacing:1.6px;overflow-wrap:anywhere}
+}
+@media(max-width:600px){
+ .shell:not(.staff-workspace-active)>.side.downtime-hero{margin:10px 10px 0}
+ .shell:not(.staff-workspace-active)>main{padding-top:10px}
+}
+@media(max-width:380px){
+ .shell:not(.staff-workspace-active)>.side.downtime-hero{padding-left:11px;padding-right:11px;column-gap:4px}
+ .shell:not(.staff-workspace-active)>.side>#backToYardHub,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary{width:36px;height:36px;min-width:36px}
+ .downtime-brand-name{font-size:15px}
+ .downtime-menu-panel{right:-40px}
+ .downtime-hero-title h1,body.section-page-open .shell:not(.staff-workspace-active)>.side .downtime-hero-title h1{font-size:42px}
+ .downtime-hero-title p{font-size:8px;letter-spacing:.7px}
+}
+@media(prefers-reduced-motion:reduce){.shell .downtime-menu-panel .nav{transition:none!important}}
 </style>
 </body>
 </html>
