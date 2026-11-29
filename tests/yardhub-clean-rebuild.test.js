@@ -71,6 +71,25 @@ test("every page isolates browser storage from the other apps on the same github
   assert.match(bootstrap, /forbidden==="aka30art\/yardhub-data"/);
 });
 
+test("R&M starts with the same WS PILOT splash as the app, decided before the first paint", async () => {
+  const index = await read("yardhub/runtime/index.html");
+  const rm = await read("yardhub/runtime/repair-maintenance.html");
+  const splash = html => html.match(/<div id="yardhubBootSplash"[\s\S]*?<p class="yardhub-boot-splash-text">Opening WS PILOT…<\/p><\/div><\/div>/)?.[0];
+  assert.ok(splash(index), "index.html has the splash");
+  assert.equal(splash(rm), splash(index), "R&M uses the identical splash markup");
+  assert.match(rm, /<body><div id="yardhubBootSplash"/, "R&M splash is the first thing in <body>");
+  for (const [page, html] of [["index.html", index], ["repair-maintenance.html", rm]]) {
+    assert.match(html, /<head>\n<script src="yardhub-storage-scope\.js"><\/script>\n<script src="yardhub-boot-gate\.js"><\/script>/, page + " loads the boot gate straight after the storage scope");
+    assert.match(html, /<link rel="stylesheet" href="yardhub-connect\.css">/, page + " has the splash CSS in <head>");
+  }
+  const gate = await read("yardhub/runtime/yardhub-boot-gate.js");
+  for (const api of ["YARDHUB_BOOT_REVEAL", "YARDHUB_BOOT_HOLD", "YARDHUB_OPEN_MODULE"]) assert.match(gate, new RegExp("window\\." + api + "="));
+  assert.match(await read("yardhub/runtime/gatelog-app.js"), /YARDHUB_OPEN_MODULE\('gatelog'/);
+  assert.match(index, /YARDHUB_OPEN_MODULE\('downtime'/);
+  assert.match(await read("yardhub/runtime/repair-maintenance-launch.js"), /YARDHUB_BOOT_HOLD\?\.\('repair-maintenance'\)/);
+  assert.match(await read("yardhub/runtime/repair-maintenance-app.js"), /YARDHUB_BOOT_REVEAL\?\.\('repair-maintenance'\)/);
+});
+
 test("GitHub connection gate uses the shared YARD HUB visual tokens on every page", async () => {
   const css = await read("yardhub/runtime/yardhub-connect.css");
   for (const token of ["#07131c", "#334b5d", "#f3f6f8", "#9aafbd", "#ffc400", "#1a2d3b"]) assert.match(css, new RegExp(token, "i"));

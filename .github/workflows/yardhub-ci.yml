@@ -56,3 +56,5 @@ jobs:
         run: npm run test:auto-refresh
       - name: USER provisioning, preset Worksite Roles, Stations 1-6 assignment and permanent USER removal (in-memory fake GitHub)
         run: npm run test:user-lifecycle
+      - name: Module loading screen (GATELOG, DOWNTIME, R&M open behind the WS PILOT splash; no company sign-in flash; in-memory fake GitHub)
+        run: npm run test:module-loading

@@ -27,8 +27,11 @@
     if(button?.dataset.busy==='true')return;
     if(button){button.dataset.busy='true';button.disabled=true}
     if(status)status.textContent='CHECKING ACCESS…';
+    // R&M is its own page: the WS PILOT splash goes up here and the R&M page starts with the same
+    // splash in its first paint (yardhub-boot-gate.js), so the hand-over shows one loading screen.
+    window.YARDHUB_BOOT_HOLD?.('repair-maintenance');
     try{await checkAccess();window.location.assign('repair-maintenance.html')}
-    catch(error){applyAccess(false,error.message);window.alert(error.message||'Unable to open R&M.')}
+    catch(error){window.YARDHUB_BOOT_REVEAL?.('repair-maintenance-denied');applyAccess(false,error.message);window.alert(error.message||'Unable to open R&M.')}
     finally{if(button)button.dataset.busy='false'}
   }
   document.addEventListener('DOMContentLoaded',()=>{
