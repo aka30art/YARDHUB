@@ -1,0 +1,32 @@
+name: YARDHUB CI
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install build and test tools (Actions build time only)
+        run: npm install --no-audit --no-fund
+      - name: Build GitHub-native services and the Pages site
+        run: npm run build
+      - name: Syntax checks and unit tests
+        run: npm run check
+      - name: Install Chromium for the browser test
+        run: npx playwright install --with-deps chromium
+      - name: Browser end-to-end test (in-memory fake GitHub API, no real data)
+        run: mkdir -p artifacts && npm run test:browser
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yardhub-browser-e2e
+          path: artifacts/
+          if-no-files-found: ignore
