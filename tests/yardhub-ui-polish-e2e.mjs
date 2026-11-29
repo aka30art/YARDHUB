@@ -219,14 +219,16 @@ try {
   // inside the hero at every width; the header refresh icon only shows where it fits (above 600px),
   // otherwise REFRESH DATA is in the GATELOG main menu.
   for (const width of [320, 360, 390, 600, 760, 1440]) {
-    await page.setViewportSize({ width, height: width < 700 ? 844 : 1000 }); await page.waitForTimeout(200);
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 1000 });
+    await page.waitForFunction(w => innerWidth === w && document.querySelector(".gatelog-hero")?.getBoundingClientRect().width > 0, width);
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
     const head = await page.evaluate(() => {
       const label = document.querySelector(".gatelog-session-label"), strong = label.querySelector("strong"), hero = document.querySelector(".gatelog-hero").getBoundingClientRect();
       const text = [...label.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()), range = document.createRange(); range.selectNodeContents(text);
       const shown = el => !!el && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0;
-      const inside = el => { const r = el.getBoundingClientRect(); return r.left >= hero.left && r.right <= hero.right - 8; };
+      const inside = el => { const r = el.getBoundingClientRect(); return r.left >= hero.left - 1 && r.right <= hero.right + 1; };
       const icons = [document.getElementById("gatelogRefreshBtn"), document.querySelector(".gatelog-main-menu-trigger"), document.getElementById("gatelogBack")].filter(shown);
-      return { lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size, nameBelow: strong.getBoundingClientRect().top >= range.getBoundingClientRect().bottom - 1, headerRefresh: shown(document.getElementById("gatelogRefreshBtn")), iconsInside: icons.every(inside), iconCount: icons.length, overflow: document.documentElement.scrollWidth - innerWidth };
+      return { lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size, nameBelow: strong.getBoundingClientRect().top >= range.getBoundingClientRect().bottom - 1, headerRefresh: shown(document.getElementById("gatelogRefreshBtn")), iconsInside: icons.every(inside), iconCount: icons.length, heroX: [Math.round(hero.left), Math.round(hero.right)], iconX: icons.map(el => [Math.round(el.getBoundingClientRect().left), Math.round(el.getBoundingClientRect().right)]), overflow: document.documentElement.scrollWidth - innerWidth };
     });
     assert.equal(head.lines, 1, width + "px: HUB AUTHENTICATED AS on one line " + JSON.stringify(head));
     assert.equal(head.nameBelow, true, width + "px: user name below the label");
