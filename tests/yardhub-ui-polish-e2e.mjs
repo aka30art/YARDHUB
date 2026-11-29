@@ -53,6 +53,12 @@ const REMOVED = ["dayDate", "plantStart", "plantStop", "breakExcluded", "lockSta
 const WEEK_HEAD = ["Day", "Downtime", "Downtime %", "Running %", "Date implemented", "Plant start", "Plant finish", "Operator"];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  // This file checks the refresh buttons and layout. Automatic refresh is covered by
+  // tests/yardhub-auto-refresh-e2e.mjs; do not let its 0.5 s apply race these assertions.
+  await context.addInitScript(() => {
+    window.YARDHUB_GITHUB_AUTO_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+    window.YARDHUB_AUTO_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+  });
   const page = await context.newPage();
   page.on("pageerror", e => errors.push(e.message));
   page.on("request", r => { const h = new URL(r.url()).host; if (!["127.0.0.1:" + server.address().port, "api.github.com", "github-native.invalid"].includes(h) && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) external.push(r.url()); });
@@ -176,7 +182,7 @@ try {
   await toHub(); await openDowntime();
 
   // 4. Refresh: DOWNTIME hero icon and menu REFRESH DATA reload central data and notify every module.
-  await page.evaluate(() => { window.__refreshEvents = 0; window.addEventListener("yardhub:manual-refresh", () => window.__refreshEvents++); });
+  await page.evaluate(() => { window.__refreshEvents = 0; window.addEventListener("yardhub:manual-refresh", e => { if (!e.detail?.auto) window.__refreshEvents++; }); });
   const icons = await page.evaluate(() => [...document.querySelectorAll("[data-yardhub-refresh]")].map(b => ({ id: b.id, name: b.getAttribute("aria-label") })));
   assert.ok(icons.some(i => i.id === "downtimeRefreshBtn" && i.name === "Refresh YARD HUB data"), "DOWNTIME hero refresh icon " + JSON.stringify(icons));
   const heroIcon = await page.evaluate(() => { const b = document.getElementById("downtimeRefreshBtn").getBoundingClientRect(), m = document.querySelector("details.nav-menu>summary").getBoundingClientRect(); return { w: b.width, h: b.height, sameRow: Math.abs(b.top - m.top) < 2, leftOfMenu: b.right <= m.left }; });
@@ -236,6 +242,35 @@ try {
     assert.equal(head.headerRefresh, width > 600, width + "px: header refresh icon only where it fits");
     assert.ok(head.overflow <= 1, width + "px: no sideways scroll");
   }
+  // CI Ubuntu has no Inter, so the declared stack falls back to DejaVu Sans (~18px wider than Inter).
+  // Phones without Inter do the same. The 320px header must still keep 36px icons inside the hero.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.waitForFunction(() => innerWidth === 320 && document.querySelector(".gatelog-hero")?.getBoundingClientRect().width > 0);
+  await page.addStyleTag({ content: '*{font-family:"DejaVu Sans",sans-serif !important}' });
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  const deja = await page.evaluate(() => {
+    const label = document.querySelector(".gatelog-session-label"), strong = label.querySelector("strong"), hero = document.querySelector(".gatelog-hero").getBoundingClientRect();
+    const text = [...label.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()), range = document.createRange(); range.selectNodeContents(text);
+    const shown = el => !!el && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0;
+    const icons = [document.getElementById("gatelogRefreshBtn"), document.querySelector(".gatelog-main-menu-trigger"), document.getElementById("gatelogBack")].filter(shown);
+    const inside = el => { const r = el.getBoundingClientRect(); return r.left >= hero.left - 1 && r.right <= hero.right + 1; };
+    return {
+      font: getComputedStyle(label).fontFamily,
+      lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size,
+      nameBelow: strong.getBoundingClientRect().top >= range.getBoundingClientRect().bottom - 1,
+      iconsInside: icons.every(inside),
+      iconSize: icons.map(el => Math.round(el.getBoundingClientRect().width)),
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      heroX: [Math.round(hero.left), Math.round(hero.right)],
+      iconX: icons.map(el => [Math.round(el.getBoundingClientRect().left), Math.round(el.getBoundingClientRect().right)]),
+    };
+  });
+  assert.match(deja.font, /DejaVu Sans/, "320px fallback font is DejaVu Sans " + JSON.stringify(deja));
+  assert.equal(deja.lines, 1, "320px DejaVu: HUB AUTHENTICATED AS on one line " + JSON.stringify(deja));
+  assert.equal(deja.nameBelow, true, "320px DejaVu: user name below the label");
+  assert.equal(deja.iconsInside, true, "320px DejaVu: header icons inside the hero " + JSON.stringify(deja));
+  assert.ok(deja.iconSize.every(s => s >= 36), "320px DejaVu: icons stay at least 36px " + JSON.stringify(deja));
+  assert.ok(deja.overflow <= 1, "320px DejaVu: no sideways scroll " + JSON.stringify(deja));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click(".gatelog-main-menu-trigger");
   assert.equal(await page.locator("#gatelogRefreshMenuBtn").isVisible(), true, "REFRESH DATA in the GATELOG menu on phone");

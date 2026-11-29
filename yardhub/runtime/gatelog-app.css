@@ -280,4 +280,11 @@ body.gatelog-modal-open{overflow:hidden}
    three lines at 380px and below); a long user name still wraps inside its own line. */
 .gatelog-screen .gatelog-hero-actions .gatelog-session-label{white-space:nowrap;max-width:none}
 .gatelog-screen .gatelog-hero-actions .gatelog-session-label strong{white-space:normal;overflow-wrap:anywhere}
-@media(max-width:340px){.gatelog-screen .gatelog-hero-actions .gatelog-session-label{font-size:6.5px;letter-spacing:0}.gatelog-screen .gatelog-hero-top{gap:5px}}
+@media(max-width:340px){
+ .gatelog-screen .gatelog-hero-actions .gatelog-session-label{font-size:6.5px;letter-spacing:0}
+ .gatelog-screen .gatelog-hero .gatelog-hero-top{gap:3px}
+ .gatelog-screen .gatelog-hero .gatelog-hero-actions{gap:3px}
+ .gatelog-screen header.gatelog-hero{padding-left:8px;padding-right:8px}
+ .gatelog-screen .gatelog-hero .gatelog-brand-name{font-size:14px;letter-spacing:-.6px}
+ .gatelog-screen .gatelog-hero .gatelog-hero-icon,.gatelog-screen .gatelog-hero .gatelog-main-menu{flex:0 0 auto}
+}

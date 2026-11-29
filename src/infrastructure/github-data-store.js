@@ -152,6 +152,45 @@ export function createGitHubDataStore({
     return result.object.sha;
   };
 
+  // Cheap change detection for automatic refresh: a conditional GET of the branch ref.
+  // An unchanged branch answers 304 with no body; the known SHA is returned without parsing.
+  let headEtag = null, headEtagSha = null;
+  // Commits made by this store instance (sha -> parent), so a device can tell its own writes apart.
+  const ownCommits = new Map();
+  const rememberOwnCommit = (commitSha, parentSha) => {
+    ownCommits.set(commitSha, parentSha);
+    if (ownCommits.size > 200) ownCommits.delete(ownCommits.keys().next().value);
+  };
+  const getHeadSha = async () => {
+    const response = await fetchImpl(root + "/git/ref/heads/" + branchPath(branch), {
+      cache: "no-store",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(headEtag && headEtagSha ? { "If-None-Match": headEtag } : {})
+      }
+    });
+    const header = name => (typeof response.headers?.get === "function" ? response.headers.get(name) : null);
+    if (response.status === 304 && headEtagSha) return { sha: headEtagSha, notModified: true };
+    const raw = await response.text();
+    let data = null;
+    if (raw) { try { data = JSON.parse(raw); } catch { data = null; } }
+    if (!response.ok) {
+      const retryAfter = Number(header("retry-after"));
+      throw new GitHubStoreError(data?.message || ("GitHub API request failed (" + response.status + ")."), response.status, {
+        ...(data && typeof data === "object" ? data : {}),
+        retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+        rateLimitRemaining: header("x-ratelimit-remaining"),
+        rateLimitReset: header("x-ratelimit-reset")
+      });
+    }
+    if (!data?.object?.sha) throw new GitHubStoreError("GitHub data branch has no valid HEAD.");
+    headEtag = header("etag") || null;
+    headEtagSha = data.object.sha;
+    return { sha: data.object.sha, notModified: false };
+  };
+
   const getCommitTree = async (commitSha) => {
     const result = await request("/git/commits/" + encodeURIComponent(commitSha));
     if (!result?.tree?.sha) throw new GitHubStoreError("GitHub returned an invalid commit tree.");
@@ -199,6 +238,7 @@ export function createGitHubDataStore({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sha: commit.sha, force: false })
       });
+      rememberOwnCommit(commit.sha, headSha);
       return { committed: true, commitSha: commit.sha };
     } catch (error) {
       if (error instanceof GitHubStoreError && (error.status === 409 || error.status === 422)) {
@@ -228,6 +268,7 @@ export function createGitHubDataStore({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sha: commit.sha, force: false })
       });
+      rememberOwnCommit(commit.sha, headSha);
       return { committed: true, commitSha: commit.sha };
     } catch (error) {
       if (error instanceof GitHubStoreError && (error.status === 409 || error.status === 422)) {
@@ -444,6 +485,13 @@ export function createGitHubDataStore({
       const headSha = await getHead();
       return readJsonAt(path, headSha);
     },
+
+    /** Conditional branch-head check ({ sha, notModified }); 304 when unchanged. */
+    getHeadSha,
+    /** HEAD SHA of the last database read or write cached on this device (null when none). */
+    cachedHeadSha() { return readLocalCache()?.headSha || null; },
+    /** Parent of a commit this store made itself, or null when the commit came from elsewhere. */
+    ownCommitParent(commitSha) { return ownCommits.has(commitSha) ? ownCommits.get(commitSha) : null; },
 
     async readTable(tableInput) {
       const table = requiredString(tableInput, "Database table", /^[a-z][a-z0-9_]{0,62}$/);

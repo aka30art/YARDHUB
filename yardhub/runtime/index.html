@@ -1217,6 +1217,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 </div>
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.YARD_HUB_SETTINGS_API='https://github-native.invalid/functions/v1/yard-hub-settings-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';window.GATELOG_API='https://github-native.invalid/functions/v1/gatelog-api';</script>
 <script src="central-bank-client.js?v=20261125-operator-duty-compat1"></script>
+<script src="yardhub-auto-refresh.js?v=20261129-1"></script>
 <script src="assets/staff/staff-image-library.js"></script>
 <script>
 (()=>{
@@ -2234,7 +2235,7 @@ async function resumeCentralSession(){
 }
 $('unlockBtn').onclick=unlockTracker;$('teamPin').addEventListener('keydown',e=>{if(e.key==='Enter')unlockTracker()});
 $('refreshAppBtn').onclick=()=>{loadCentralUsers().catch(()=>{})};
-async function logoutCentralSession(){try{stopCentralRealtimeSync();await window.DowntimeCentral.logout()}finally{if(managementPollTimer)clearInterval(managementPollTimer);centralReady=false;cloudReady=false;centralUser=null;window.DOWNTIME_ROOTS_AUTHORITY=null;syncStaffModuleAccess();centralBankPayload=null;activeOperator='';operatorReadOnly=false;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='none';$('authGate').style.display='grid';const centralAdminNav=$('centralAdminNav');if(centralAdminNav)centralAdminNav.style.display='none';$('teamPin').value='';loadCentralUsers().catch(()=>{})}}
+async function logoutCentralSession(){try{stopCentralRealtimeSync();await window.DowntimeCentral.logout()}finally{if(managementPollTimer)clearInterval(managementPollTimer);window.YardHubAutoRefresh?.stop();centralReady=false;cloudReady=false;centralUser=null;window.DOWNTIME_ROOTS_AUTHORITY=null;syncStaffModuleAccess();centralBankPayload=null;activeOperator='';operatorReadOnly=false;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='none';$('authGate').style.display='grid';const centralAdminNav=$('centralAdminNav');if(centralAdminNav)centralAdminNav.style.display='none';$('teamPin').value='';loadCentralUsers().catch(()=>{})}}
 $('logoutBtn')?.addEventListener('click',logoutCentralSession);
 $('yardHubLogoutBtn')?.addEventListener('click',logoutCentralSession);
 $('launchDowntimeBtn')?.addEventListener('click',launchDowntime);
@@ -2350,9 +2351,16 @@ async function saveCentralUserSettings(){
 }
 function applyIncomingCloudPayload(payload,status,updatedAt=null,version=centralVersion,remoteUser=null){if(!payload)return;const previous=state,incoming=centralAppData(payload);const additions=cloudReady&&managementRole()?addedEntries(previous,incoming):[];const plantChanged=cloudReady&&managementRole()&&typeof previous?.plantOn==='boolean'&&typeof incoming?.plantOn==='boolean'&&previous.plantOn!==incoming.plantOn;centralBankPayload=payload;mergeDailyOperatorRecords(payload.dailyOperators||[]);if(remoteUser){centralUser=remoteUser;activeOperator=remoteUser.username}state=incoming;centralVersion=Number(version)||centralVersion;localStorage.setItem(STORE,JSON.stringify(state));const last=$('lastSync');if(last)last.textContent='Last successful refresh · '+new Date().toLocaleString('en-GB');render();enforceOperatorMode();applyTierVisibility();renderCentralUserSettings();renderAreaPresetSettings();renderReasonPresetSettings();renderShiftSchedule();renderDailyTaskSettings();renderOperatorRosterAdmin();cloudStatus(status);notifyOverviewFrame(centralVersion,updatedAt);if(plantChanged)showPlantTransitionAlert(incoming.plantOn,updatedAt);if(additions.length){additions.slice(0,5).forEach(item=>{item.dayName=DAYS[item.dayIndex];showManagementToast(item)});if(additions.length>5)showManagementToast({entry:{area:(additions.length-5)+' more new downtime records',reason:'',hours:0,minutes:0},dayName:'Updates'})}}
 let managementPollTimer=null,managementPollBusy=false;
-function startManagementPolling(){if(managementPollTimer)clearInterval(managementPollTimer);managementPollTimer=null;return false}
-async function manualRefresh(){
- const btn=$('manualRefreshBtn');
+// Automatic refresh: a cheap GitHub branch check every 0.5 s while visible; a full silent reload of the
+// whole hub only when another device committed and nothing local is unsaved or being edited.
+function yardHubSafeToAutoApply(){return window.YARDHUB_GITHUB_OFFLINE!==true&&centralReady&&cloudReady&&!cloudBusy&&centralPendingWrites<=0&&!cloudSyncFailed}
+function yardHubCanAutoRefresh(){return yardHubSafeToAutoApply()&&!yardHubRefreshRun}
+function startManagementPolling(){if(managementPollTimer)clearInterval(managementPollTimer);managementPollTimer=null;const store=window.YARDHUB_GITHUB_STORE;if(!window.YardHubAutoRefresh||!store||window.YARDHUB_GITHUB_OFFLINE===true)return false;return window.YardHubAutoRefresh.start({store,canApply:yardHubCanAutoRefresh,apply:()=>window.refreshYardHubSharedData({silent:true})})}
+async function manualRefresh(options={}){
+ // silent: automatic refresh. Never asks, never discards unsynced work, leaves buttons and status alone.
+ const silent=options?.silent===true;
+ if(silent&&!yardHubSafeToAutoApply())return false;
+ const btn=silent?null:$('manualRefreshBtn');
  if(window.YARDHUB_GITHUB_OFFLINE===true){cloudStatus('OFFLINE · CACHED DATA · REFRESH UNAVAILABLE');return false}
  if(!centralReady){cloudStatus('REFRESH FAILED · CENTRAL SESSION NOT CONNECTED');return false}
  if(cloudBusy||centralPendingWrites>0){cloudStatus('REFRESH PAUSED · CENTRAL SAVE IN PROGRESS');return false}
@@ -2360,13 +2368,15 @@ async function manualRefresh(){
  if(btn){btn.disabled=true;btn.textContent='↻ REFRESHING…'}
  try{
   await cloudWrite;
+  if(silent&&!yardHubSafeToAutoApply())return false;
   const result=await window.DowntimeCentral.state();
   await loadCentralUsers();
-  applyIncomingCloudPayload(result.payload,'CENTRAL · MANUAL REFRESH COMPLETE',result.updatedAt,result.version,result.user);
+  if(silent&&(cloudBusy||centralPendingWrites>0||cloudSyncFailed))return false;
+  applyIncomingCloudPayload(result.payload,silent?'CENTRAL · synced':'CENTRAL · MANUAL REFRESH COMPLETE',result.updatedAt,result.version,result.user);
   cloudSyncFailed=false;
   const last=$('lastSync');if(last)last.textContent='Last successful refresh · '+new Date().toLocaleString('en-GB');
   return true;
- }catch(error){cloudStatus('REFRESH FAILED · '+(error.message||'Check central connection'));console.warn('Central manual refresh failed.',error);return false}
+ }catch(error){if(silent)throw error;cloudStatus('REFRESH FAILED · '+(error.message||'Check central connection'));console.warn('Central manual refresh failed.',error);return false}
  finally{if(btn){btn.disabled=false;btn.textContent='↻ REFRESH DATA'}}
 }
 // Every refresh control (DOWNTIME menu REFRESH DATA, launcher REFRESH DATA and the small module icons)
@@ -2375,19 +2385,25 @@ async function manualRefresh(){
 let yardHubRefreshRun=null;
 function setYardHubRefreshBusy(busy){document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',busy?'true':'false');button.classList.toggle('is-refreshing',busy);button.title=busy?'Refreshing YARD HUB data…':'Refresh YARD HUB data';if(button.dataset.refreshText)button.innerHTML=busy?'↻ &nbsp; REFRESHING…':button.dataset.refreshText})}
 function noteYardHubRefreshResult(ok){const status=$('cloudStatus')?.textContent||'';document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.title=ok?'Refresh YARD HUB data · '+(($('lastSync')?.textContent)||'refreshed'):'Refresh YARD HUB data · '+(status||'refresh unavailable')})}
-window.refreshYardHubSharedData=function(){
- if(yardHubRefreshRun)return yardHubRefreshRun;
- yardHubRefreshRun=(async()=>{
+window.refreshYardHubSharedData=function(options={}){
+ const silent=options?.silent===true;
+ if(yardHubRefreshRun){
+  const joined=yardHubRefreshRun;
+  if(silent)return joined;
   setYardHubRefreshBusy(true);
+  return joined.then(ok=>{noteYardHubRefreshResult(!!ok);return ok}).finally(()=>setYardHubRefreshBusy(false));
+ }
+ yardHubRefreshRun=(async()=>{
+  if(!silent)setYardHubRefreshBusy(true);
   try{
-   const refreshed=await manualRefresh();
-   if(!refreshed){noteYardHubRefreshResult(false);return false}
+   const refreshed=await manualRefresh({silent});
+   if(!refreshed){if(!silent)noteYardHubRefreshResult(false);return false}
    const pending=[];
-   window.dispatchEvent(new CustomEvent('yardhub:manual-refresh',{detail:{refreshedAt:new Date().toISOString(),waitUntil:work=>{pending.push(Promise.resolve(work).catch(()=>{}))}}}));
+   window.dispatchEvent(new CustomEvent('yardhub:manual-refresh',{detail:{refreshedAt:new Date().toISOString(),auto:silent,waitUntil:work=>{pending.push(Promise.resolve(work).catch(()=>{}))}}}));
    await Promise.all(pending);
-   noteYardHubRefreshResult(true);
+   if(!silent)noteYardHubRefreshResult(true);
    return true;
-  }finally{setYardHubRefreshBusy(false);yardHubRefreshRun=null}
+  }finally{if(!silent)setYardHubRefreshBusy(false);yardHubRefreshRun=null}
  })();
  return yardHubRefreshRun;
 };
@@ -2540,7 +2556,7 @@ window.addEventListener('yardhub:github-connected',()=>{
 })();
 </script>
 <script src="repair-maintenance-launch.js"></script>
-<script src="yard-hub-settings.js?v=20261129-1"></script>
+<script src="yard-hub-settings.js?v=20261129-2"></script>
 <script id="section-page-navigation-script">
 (function(){
  const back=document.getElementById('returnMainMenu');
@@ -2560,9 +2576,9 @@ window.addEventListener('yardhub:github-connected',()=>{
 })();
 </script><link rel="stylesheet" href="yard-hub-structure.css?v=phase09-1">
 <script src="yard-hub-structure.js?v=phase09-1"></script>
-<link rel="stylesheet" href="gatelog-app.css?v=20261129-1">
+<link rel="stylesheet" href="gatelog-app.css?v=20261129-3">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
-<script src="gatelog-app.js?v=20261129-2"></script>
+<script src="gatelog-app.js?v=20261129-3"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
