@@ -42,6 +42,7 @@
       "downPct",
       "downtime",
       "downtimeReasonAdminList",
+      "downtimeRefreshBtn",
       "entriesBody",
       "exportBtn",
       "exportDailyBtn",
@@ -51,6 +52,7 @@
       "manualRefreshBtn",
       "menuAccount",
       "menuAccountName",
+      "menuAdminHeading",
       "net",
       "newAreaPreset",
       "newDowntimeReason",
@@ -104,6 +106,7 @@
       "staffAdminMsg",
       "staffBackToYardHub",
       "staffManagementBackBtn",
+      "staffRefreshBtn",
       "staffRosterList",
       "stationManagerList",
       "stationManagerStatus",
@@ -139,13 +142,13 @@
       "stations"
     ],
     "navItems": [
-      "backToYardHub :: ▦ BACK TO YARD HUB",
+      "backToYardHub :: BACK TO WS PILOTHOME",
       "centralAdminNav :: ▣ Central Data Bank Admin",
       "logoutBtn :: ↪ LOG OUT",
       "plant-overview-preview.html :: ▦ Overview",
       "reports :: ▤ WEEKLY Reports",
       "settings :: ⚙ Settings",
-      "weekly :: ▦ DOWNTIME"
+      "weekly :: ▦ TODAY"
     ],
     "menuChrome": {
       "navMenuIsDetails": true,
@@ -160,24 +163,22 @@
       "utilitiesInMenu": [
         "cloudStatus",
         "lastSync",
-        "manualRefreshBtn",
         "onDuty",
         "subtitle"
       ]
     },
-    "controlCount": 159
+    "controlCount": 155
   },
   "listeners": {
     "byId": {
-      "backToYardHub": "click,click",
+      "backToYardHub": "click,click,click",
       "centralAdminNav": "click",
-      "logoutBtn": "click,click",
       "manualRefreshBtn": "click",
-      "returnMainMenu": "click",
-      "plantOperatorToggle": "click",
+      "logoutBtn": "click,click",
+      "returnMainMenu": "click,click",
+      "openDailyOperator": "click",
       "openDailyTasks": "click",
       "crewSwitchboardBtn": "click",
-      "openDailyOperator": "click",
       "addEntry": "click",
       "undoBtn": "click",
       "prevWeek": "click",
@@ -225,7 +226,10 @@
         "sectionPage": false,
         "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -240,7 +244,10 @@
         "sectionPage": false,
         "menuOpen": true,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -252,25 +259,13 @@
           "weekly"
         ],
         "subtitle": "Weekly recording sheet · Monday–Saturday",
-        "sectionPage": true,
-        "menuOpen": true,
-        "hubVisible": false,
-        "shellShown": true
-      }
-    ],
-    [
-      "desktop",
-      "returnMainMenu after weekly",
-      {
-        "activeView": "weekly",
-        "activeNav": [
-          "weekly"
-        ],
-        "subtitle": "Weekly recording sheet · Monday–Saturday",
         "sectionPage": false,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -283,24 +278,30 @@
         ],
         "subtitle": "Weekly reports archive",
         "sectionPage": true,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": true,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
       "desktop",
       "returnMainMenu after reports",
       {
-        "activeView": "reports",
+        "activeView": "weekly",
         "activeNav": [
-          "reports"
+          "weekly"
         ],
-        "subtitle": "Weekly reports archive",
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
         "sectionPage": false,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -313,24 +314,30 @@
         ],
         "subtitle": "Settings hub · Administration and configuration",
         "sectionPage": true,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": true,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
       "desktop",
       "returnMainMenu after settings",
       {
-        "activeView": "settings",
+        "activeView": "weekly",
         "activeNav": [
-          "settings"
+          "weekly"
         ],
-        "subtitle": "Settings hub · Administration and configuration",
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
         "sectionPage": false,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -343,9 +350,12 @@
         ],
         "subtitle": "Settings · Area Presets",
         "sectionPage": true,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -375,7 +385,10 @@
         "sectionPage": false,
         "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -390,7 +403,10 @@
         "sectionPage": false,
         "menuOpen": true,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -402,25 +418,13 @@
           "weekly"
         ],
         "subtitle": "Weekly recording sheet · Monday–Saturday",
-        "sectionPage": true,
-        "menuOpen": true,
-        "hubVisible": false,
-        "shellShown": true
-      }
-    ],
-    [
-      "phone",
-      "returnMainMenu after weekly",
-      {
-        "activeView": "weekly",
-        "activeNav": [
-          "weekly"
-        ],
-        "subtitle": "Weekly recording sheet · Monday–Saturday",
         "sectionPage": false,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -433,24 +437,30 @@
         ],
         "subtitle": "Weekly reports archive",
         "sectionPage": true,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": true,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
       "phone",
       "returnMainMenu after reports",
       {
-        "activeView": "reports",
+        "activeView": "weekly",
         "activeNav": [
-          "reports"
+          "weekly"
         ],
-        "subtitle": "Weekly reports archive",
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
         "sectionPage": false,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -463,24 +473,30 @@
         ],
         "subtitle": "Settings hub · Administration and configuration",
         "sectionPage": true,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": true,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
       "phone",
       "returnMainMenu after settings",
       {
-        "activeView": "settings",
+        "activeView": "weekly",
         "activeNav": [
-          "settings"
+          "weekly"
         ],
-        "subtitle": "Settings hub · Administration and configuration",
+        "subtitle": "Weekly recording sheet · Monday–Saturday",
         "sectionPage": false,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [
@@ -493,9 +509,12 @@
         ],
         "subtitle": "Settings · Area Presets",
         "sectionPage": true,
-        "menuOpen": true,
+        "menuOpen": false,
         "hubVisible": false,
-        "shellShown": true
+        "shellShown": true,
+        "backVisible": false,
+        "menuIconVisible": true,
+        "homeIconVisible": true
       }
     ],
     [

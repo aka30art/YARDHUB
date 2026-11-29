@@ -221,6 +221,8 @@ try {
       return list.includes(name) || /Added /.test(msg);
     }, task, { timeout: 20000 });
   }
+  // Settings sub-pages offer only BACK TO SETTINGS; BACK TO DOWNTIME then returns to the day screen.
+  await page.click("#settingsPanelDailyTasks [data-settings-back]");
   await page.click("#returnMainMenu");
   await page.waitForTimeout(300);
   await openMenu();

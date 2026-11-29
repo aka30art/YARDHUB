@@ -76,3 +76,12 @@ jobs:
           name: yardhub-brand-header-screens
           path: ci-screens/brand-headers/
           if-no-files-found: ignore
+      - name: DOWNTIME menu UIX (back goes to the day screen, menu and home stay, labelled checklist/crew and header icons, ADMIN group; in-memory fake GitHub)
+        run: npm run test:downtime-menu-uix
+      - name: Upload DOWNTIME menu UIX screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yardhub-downtime-menu-uix-screens
+          path: ci-screens/downtime-menu-uix/
+          if-no-files-found: ignore
