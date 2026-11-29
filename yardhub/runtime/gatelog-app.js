@@ -25,7 +25,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
  <header class="gatelog-hero">
  <div class="gatelog-hero-decor" aria-hidden="true"><div class="gatelog-hero-grid"></div><div class="gatelog-hero-stripe"></div></div>
  <div class="gatelog-hero-top">
-  <div class="gatelog-brand"><div class="gatelog-brand-name">DOWNTIME<sup>®</sup></div><div class="gatelog-brand-rule"></div></div>
+  <div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT</div><div class="gatelog-brand-rule"></div></div>
   <div class="gatelog-hero-actions">
    <div class="gatelog-session-label">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—</strong></div>
    <button class="gatelog-hero-icon gatelog-refresh-icon" id="gatelogRefreshBtn" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
