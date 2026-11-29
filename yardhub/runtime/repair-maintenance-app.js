@@ -732,6 +732,16 @@
     renderSettingsAssetManager();
   }
   let startRepairMaintenanceAutoRefresh=()=>{},rmRefreshRunning=false;
+  const settleWithin=(promise,ms)=>Promise.race([Promise.resolve(promise).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,ms))]);
+  async function revealWhenReady(){
+    if(!document.getElementById('selectorView')?.hidden){
+      await settleWithin(window.YARDHUB_RM_STRUCTURE_READY,4000);
+      const icons=[...document.querySelectorAll('#machineGrid img')].filter(img=>!img.complete);
+      await settleWithin(Promise.all(icons.map(img=>img.decode?img.decode().catch(()=>{}):new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true})}))),3000);
+    }
+    await (window.YARDHUB_BOOT_PAINTED?window.YARDHUB_BOOT_PAINTED():Promise.resolve());
+    window.YARDHUB_BOOT_REVEAL?.('repair-maintenance');
+  }
   async function init(){
     const session=window.DowntimeCentral?.session;
     if(!session?.token){$('loadingView').hidden=true;document.querySelector('.frame').hidden=true;$('accessDenied').classList.add('show');$('accessDeniedMessage').textContent='No active WS PILOT session. Open R&M from WS PILOT after signing in.';return}
@@ -808,6 +818,9 @@
     document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>closeOverlay(button.dataset.close)));
     document.querySelectorAll('.overlay').forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)closeOverlay(overlay.id)}));
     // YARDHUB: wait for the private GitHub data connection before the first service call.
-    (window.YARDHUB_WHEN_CONNECTED?window.YARDHUB_WHEN_CONNECTED():Promise.resolve()).then(()=>init());
+    // The WS PILOT splash (yardhub-boot-gate.js) stays up until R&M is ready to show: the session
+    // is verified, the machine tiles carry their published labels and their icons are decoded.
+    // A missing session or access shows R&M's own sign-in message instead, after the splash.
+    (window.YARDHUB_WHEN_CONNECTED?window.YARDHUB_WHEN_CONNECTED():Promise.resolve()).then(()=>init()).then(revealWhenReady,revealWhenReady);
   });
 })();

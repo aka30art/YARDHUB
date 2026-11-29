@@ -2,32 +2,7 @@
 <html lang="en">
 <head>
 <script src="yardhub-storage-scope.js"></script>
-<script id="yardhub-boot-gate">
-/* Full-page reload without screens switching. Before the first paint: when this tab has a
-   saved data connection or company session to restore, show only the neutral
-   "Opening WS PILOT…" screen until the restored destination (WS PILOT, or the PIN screen when
-   no USER session can be resumed) is ready. Otherwise keep the page blank until the GitHub
-   bootstrap decides which sign-in screen is actually needed, so the default connect card never
-   flashes. Every exit calls YARDHUB_BOOT_REVEAL(); a safety timeout reveals the page anyway. */
-(function(){
-  var root=document.documentElement,booting=false;
-  try{
-    var scope=window.YARDHUB_STORAGE_SCOPE;
-    var company=scope&&scope.getBase(sessionStorage,"company-session:v1");
-    var connection=localStorage.getItem("yardhub:github-data-connection:v1");
-    booting=Boolean(company||connection);
-  }catch(error){booting=false}
-  root.classList.add(booting?"yardhub-booting":"yardhub-connect-pending");
-  var timer=setTimeout(function(){reveal("timeout")},22000);
-  function reveal(reason){
-    clearTimeout(timer);
-    if(!root.classList.contains("yardhub-booting")&&!root.classList.contains("yardhub-connect-pending"))return;
-    root.classList.remove("yardhub-booting","yardhub-connect-pending");
-    root.dataset.yardhubBoot=String(reason||"ready");
-  }
-  window.YARDHUB_BOOT_REVEAL=reveal;
-})();
-</script>
+<script src="yardhub-boot-gate.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1721"><title>WS PILOT</title><meta name="application-name" content="WS PILOT"><meta name="apple-mobile-web-app-title" content="WS PILOT"><link rel="icon" href="assets/brand/wspilot-icon.svg" type="image/svg+xml"><link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/brand/favicon-16.png" sizes="16x16" type="image/png"><link rel="icon" href="assets/brand/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" sizes="180x180">
 <style>
@@ -2265,7 +2240,7 @@ function isStaffModuleAutoAccess(){const tier=String(centralUser?.tier||'').trim
 function syncStaffModuleAccess(){const tile=$('launchStaffManagementBtn'),status=$('yardFloorStatus');if(!tile)return;const allowed=isStaffModuleAutoAccess()||permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff');tile.hidden=false;tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=allowed?'LIVE APPLICATION':'RESTRICTED ACCESS'}
 window.syncStaffModuleAccess=syncStaffModuleAccess;
 function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='WS PILOT ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
-function launchDowntime(){if(!centralUser?.username||!canAccessDowntimeModule())return;document.querySelector('.shell')?.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='weekly'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='weekly'));$('subtitle').textContent='Weekly recording sheet · Monday–Saturday';selected=(today.getDay()+6)%7;if(selected>5)selected=0;render();enforceOperatorMode();applyTierVisibility()}
+function launchDowntime(){if(!centralUser?.username||!canAccessDowntimeModule())return;const openDowntime=()=>{document.querySelector('.shell')?.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='weekly'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='weekly'));$('subtitle').textContent='Weekly recording sheet · Monday–Saturday';selected=(today.getDay()+6)%7;if(selected>5)selected=0;render();enforceOperatorMode();applyTierVisibility()};/* Same WS PILOT splash as a full app load while DOWNTIME is laid out (yardhub-boot-gate.js). */if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('downtime',openDowntime).catch(error=>console.warn('DOWNTIME could not open.',error));else openDowntime()}
 function launchStaffManagement(){if(isStaffModuleAutoAccess()&&typeof window.openYardHubStaffManagement==='function'){window.openYardHubStaffManagement();return}if(permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff')||isStaffModuleAutoAccess())launchStaffWorkspace()}
 $('launchStaffManagementBtn')?.addEventListener('click',launchStaffManagement);window.launchStaffManagement=launchStaffManagement;
 function launchStaffWorkspace(){if(!isStaffModuleAutoAccess()&&!permission('canManageStaff')&&!permission('canEnterStaff')&&!permission('canEditStaff')&&!permission('canManageAssignments')&&!permission('canViewStaff'))return;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view==='settings'));document.querySelectorAll('.view').forEach(view=>view.classList.toggle('active',view.id==='settings'));const settings=document.querySelector('#settings');if(!settings)return;settings.style.display='block';const userButton=$('openStaffUserAccounts');if(userButton)userButton.hidden=!permission('canViewStaffUsers');renderOperatorRosterAdmin();openSettingsPanel('staff')}
@@ -2648,7 +2623,7 @@ window.addEventListener('yardhub:github-connected',()=>{
 });
 })();
 </script>
-<script src="repair-maintenance-launch.js"></script>
+<script src="repair-maintenance-launch.js?v=20261129-1"></script>
 <script src="yard-hub-settings.js?v=20261129-2"></script>
 <script id="section-page-navigation-script">
 (function(){
@@ -2671,7 +2646,7 @@ window.addEventListener('yardhub:github-connected',()=>{
 <script src="yard-hub-structure.js?v=phase09-1"></script>
 <link rel="stylesheet" href="gatelog-app.css?v=20261129-3">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
-<script src="gatelog-app.js?v=20261129-3"></script>
+<script src="gatelog-app.js?v=20261129-4"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">

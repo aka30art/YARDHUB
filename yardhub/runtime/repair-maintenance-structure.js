@@ -24,6 +24,10 @@
     }
   }
   const loadWhenConnected=()=>(window.YARDHUB_WHEN_CONNECTED?window.YARDHUB_WHEN_CONNECTED():Promise.resolve()).then(loadPublishedCategories);
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadWhenConnected,{once:true});
-  else loadWhenConnected();
+  // R&M keeps the WS PILOT splash up until the published category labels are applied.
+  window.YARDHUB_RM_STRUCTURE_READY=new Promise(resolve=>{
+    const start=()=>loadWhenConnected().then(resolve,resolve);
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+    else start();
+  });
 })();
