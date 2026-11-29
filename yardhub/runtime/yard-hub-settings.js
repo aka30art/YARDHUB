@@ -9,6 +9,10 @@
   const modes=['NONE','READ','INPUT','EDIT'];
   const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic'];
   const yardPermissionLevels=['OFF','READ ONLY','INPUT','MANAGE'];
+  // Visible names only: the stored department code stays the value everywhere.
+  const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic'};
+  const yardDepartmentName=code=>yardDepartmentNames[code]||code;
+  const yardLevelWords={'OFF':'no access','READ ONLY':'view only','INPUT':'view and add','MANAGE':'full access'};
   const staffDepartmentRules={SCPL:{roles:['Main Operator','Picking Line Crew']},'R&M':{role:'Mechanic'},Management:{role:'Manager'},SCFL:{role:'Floor Crew'},Traffic:{role:'Gateman'}};
   const allRoles=()=>[...roles.filter(role=>!(workingPayload?.retiredTiers||[]).includes(role)),...(Array.isArray(workingPayload?.customTiers)?workingPayload.customTiers:[])];
   let state=null,workingPayload=null,editingUsername=null,saving=false,myHubTier=null,myCanManageSettings=false,accessRefresh=null;
@@ -382,14 +386,14 @@
     $('yardHubUserHubTier').value=user?.hubTier||'USER';
     if(isPending)$('yardHubUserYardRole').value=user?.requestedYardRoleId||'';
     $('yardHubUserModalHint').textContent=isPending
-      ?'USER + STAFF are saved but inactive. Complete the canonical WORKSITE ROLE assignment, then enable the account.'
+      ?'This user and staff profile are saved but not active yet. Choose their job role, then turn the account on.'
       :isCanonical
-        ?'Canonical WORKSITE ROLE is the account authority. Legacy WS PILOT tiers are not applied to this identity.'
+        ?'The job role decides what this user can open. Old WS PILOT tiers do not apply to this user.'
         :user
-          ?'Legacy account settings remain compatibility-only. USER and STAFF history are preserved.'
+          ?'This is an older account. Its old settings are kept as they are, and its user and staff history stay saved.'
           :hasRoles
-            ?'A new USER receives a linked STAFF profile and one canonical WORKSITE ROLE. No legacy tier is assigned.'
-            :'No active canonical WORKSITE ROLE is configured. Account creation remains disabled.';
+            ?'A new user gets a staff profile and one job role. No old tier is given.'
+            :'No job roles are active yet, so new users cannot be added. Create or turn on a Worksite Role first.';
     $('yardHubUserSave').textContent=user?'SAVE USER':'ADD USER';
     $('yardHubUserSave').disabled=!user&&!hasRoles;
     $('yardHubUserStatus').hidden=!user||state?.canManageUserAccounts!==true;
@@ -605,7 +609,7 @@
     }
     const select=$('yardHubRootUser'),previous=select.value;
     select.replaceChildren();
-    const placeholder=element('option','','SELECT CANONICAL USER');placeholder.value='';select.appendChild(placeholder);
+    const placeholder=element('option','','SELECT USER');placeholder.value='';select.appendChild(placeholder);
     (result.eligibleUsers||[]).forEach(user=>{
       const option=element('option','',user.displayName+' · '+user.username);option.value=user.userId+'|'+user.staffId;select.appendChild(option);
     });
@@ -711,7 +715,9 @@
       head.appendChild(element('span','yard-hub-role-status',role.status));
       card.appendChild(head);
       const permissions=Array.isArray(role.permissions)?role.permissions:[];
-      const summary=permissions.map(row=>row.department+': '+yardRoleLevel(row)).join(' · ');
+      const canOpen=[],noAccess=[];
+      permissions.forEach(row=>{const level=yardRoleLevel(row),name=yardDepartmentName(row.department);if(level==='OFF')noAccess.push(name);else canOpen.push(name+' – '+(yardLevelWords[level]||level))});
+      const summary=permissions.length?(canOpen.length?'Can open: '+canOpen.join(' · ')+'.':'Cannot open anything yet.')+(noAccess.length?' No access: '+noAccess.join(', ')+'.':''):'';
       card.appendChild(element('p','',summary||'No permissions configured'));
       const actions=element('div','yard-hub-role-actions');
       const edit=element('button','yard-hub-secondary','EDIT ROLE');edit.type='button';edit.disabled=!isProtectedRoot()||saving;
@@ -725,7 +731,7 @@
     yardDepartments.forEach(department=>{
       const current=workingYardRolePermissions.find(row=>row.department===department)||{department,can_view:false,can_enter:false,can_edit:false,can_manage:false};
       const row=element('div','yard-hub-role-permission-row');
-      row.appendChild(element('strong','',department));
+      row.appendChild(element('strong','',yardDepartmentName(department)));
       const label=element('label','yard-hub-role-level');
       const select=document.createElement('select');
       select.setAttribute('aria-label',department+' WORKSITE ROLE access level');

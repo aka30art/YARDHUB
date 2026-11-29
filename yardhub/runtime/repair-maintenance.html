@@ -166,12 +166,29 @@
 <link rel="stylesheet" href="shared-ui-system.css?v=20261124-2">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
 <link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="wspilot-brand.css"><link rel="stylesheet" href="yardhub-platform.css">
+<style id="uix-plain-language">
+/* Plain-language UIX (visual only; no ids, handlers or permissions changed). */
+.hero-actions .icon-button{position:relative}
+.hero-actions .rm-icon-word{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);color:#9aafbd;font-size:9px;font-weight:900;letter-spacing:.6px;line-height:1;white-space:nowrap;pointer-events:none}
+.hero-actions{padding-bottom:16px}
+/* WORKING AREA / SETUP AREA are labels, not buttons. */
+.rm-mode-tag{border:0!important;border-radius:0!important;padding:0!important;background:none!important;opacity:.8;font-size:9px}
+/* One clear title per screen: the section title. The mode strip is quieter. */
+#selectorView>.rm-mode-banner,#settingsView>.rm-mode-banner,#customCategoryView>.rm-mode-banner{min-height:0;padding:8px 12px;box-shadow:none;border-width:1px}
+#selectorView>.rm-mode-banner strong,#settingsView>.rm-mode-banner strong,#customCategoryView>.rm-mode-banner strong{font-size:11px;font-weight:850;letter-spacing:.9px}
+#selectorView>.rm-mode-banner .rm-mode-icon,#settingsView>.rm-mode-banner .rm-mode-icon,#customCategoryView>.rm-mode-banner .rm-mode-icon{transform:scale(.8)}
+/* Fingertip size for small controls (nothing is shrunk). */
+.machine-back{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.sort{min-height:44px}
+.close{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+@media(max-width:620px){.hero-actions .rm-icon-word{font-size:8px;letter-spacing:.4px}.rm-mode-tag{font-size:8px}}
+</style>
 </head>
 <body><div id="yardhubBootSplash" role="status" aria-busy="true" aria-live="polite"><div class="yardhub-boot-splash-inner"><header class="yardhub-github-connect-brand" aria-hidden="true"><div class="yardhub-github-connect-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div><p>WORKSITE PILOT</p></header><div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div><p class="yardhub-boot-splash-text">Opening WS PILOT…</p></div></div>
 <div class="app rm-module-root" id="appRoot"><div class="frame">
 <header class="hero">
   <div class="hero-top"><div><div class="downtime-mark">WS PILOT</div><div class="mark-rule"></div></div>
-  <div class="hero-actions"><div class="session-label">HUB AUTHENTICATED AS<strong id="sessionUser">—</strong></div><button class="icon-button refresh-icon" id="rmRefreshBtn" type="button" aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data">↻</button><button class="icon-button report-icon" id="openReports" type="button" aria-label="Open PDF EXPORTS" title="PDF EXPORTS">▤</button><a class="icon-button" id="backToHub" href="index.html" aria-label="Return to WS PILOT" title="Return to WS PILOT">⌂</a></div></div>
+  <div class="hero-actions"><div class="session-label">HUB AUTHENTICATED AS<strong id="sessionUser">—</strong></div><button class="icon-button refresh-icon" id="rmRefreshBtn" type="button" aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data">↻<span class="rm-icon-word" aria-hidden="true">REFRESH</span></button><button class="icon-button report-icon" id="openReports" type="button" aria-label="Open PDF EXPORTS" title="PDF EXPORTS">▤<span class="rm-icon-word" aria-hidden="true">REPORTS</span></button><a class="icon-button" id="backToHub" href="index.html" aria-label="Return to WS PILOT" title="Return to WS PILOT">⌂<span class="rm-icon-word" aria-hidden="true">HOME</span></a></div></div>
   <div class="hero-word"><span class="slash">/</span><span class="r">R</span><span>&amp;</span><span class="m">M</span></div>
   <p class="hero-tag">REPAIRS &amp; MAINTENANCE</p>
 </header>
@@ -217,7 +234,7 @@
   <div class="statusbar" id="customCategoryStatus" role="status">This category is registered in Data Center but does not yet have a dedicated machine data type or operational workflow. Existing R&amp;M records and reports remain unchanged.</div>
 </section>
 <section id="dashboardView" class="view" hidden>
-  <div class="machinebar"><div class="machineicon" aria-hidden="true"><img id="machineIcon" src="assets/rm-icons/kiverco.svg" alt="" decoding="async"></div><div class="machine-header-copy"><span class="machinelabel" id="machineCategoryLabel">MACHINE TYPE</span><strong id="machineTitle">—</strong><div class="machine-asset-controls" id="machineAssetControls" hidden><label for="machineAssetSelect">REGISTERED MACHINE · FAULT REGISTER</label><select id="machineAssetSelect"><option value="">SELECT REGISTERED MACHINE</option></select><small class="form-help">This selects an existing machine record. Its model is shown in the Machinery &amp; Model Register.</small></div></div><div class="machine-nav-actions"><button class="machine-back" id="backToMachinery" type="button">← MACHINERY</button><button class="machine-back machine-config-action" id="openRmsSettingsShortcut" type="button" aria-label="Open current machinery configuration" title="Configure selected machinery" hidden>CONFIGURATION</button></div></div>
+  <div class="machinebar"><div class="machineicon" aria-hidden="true"><img id="machineIcon" src="assets/rm-icons/kiverco.svg" alt="" decoding="async"></div><div class="machine-header-copy"><span class="machinelabel" id="machineCategoryLabel">MACHINE TYPE</span><strong id="machineTitle">—</strong><div class="machine-asset-controls" id="machineAssetControls" hidden><label for="machineAssetSelect">REGISTERED MACHINE · FAULT REGISTER</label><select id="machineAssetSelect"><option value="">SELECT REGISTERED MACHINE</option></select><small class="form-help">This selects an existing machine record. Its model is shown under CONFIGURATION.</small></div></div><div class="machine-nav-actions"><button class="machine-back" id="backToMachinery" type="button">← MACHINERY</button><button class="machine-back machine-config-action" id="openRmsSettingsShortcut" type="button" aria-label="Open current machinery configuration" title="Configure selected machinery" hidden>CONFIGURATION</button></div></div>
   <div class="stats"><div class="stat"><span class="staticon">🔧</span><div><div class="statlabel">TOTAL FAULTS</div><div class="statnum" id="totalCount">0</div></div></div><div class="stat"><span class="staticon">⚠</span><div><div class="statlabel">HIGH</div><div class="statnum" id="highCount">0</div></div></div><div class="stat"><span class="staticon">⚠</span><div><div class="statlabel">MEDIUM</div><div class="statnum" id="mediumCount">0</div></div></div><div class="stat"><span class="staticon">ⓘ</span><div><div class="statlabel">LOW</div><div class="statnum" id="lowCount">0</div></div></div></div>
   <section class="faultpanel"><div class="panelhead"><div class="paneltitle"><span class="panel-slash"></span>FAULTS / DEFECTS</div><label class="sort">SORT: <select id="sortSelect"><option value="priority">PRIORITY</option><option value="newest">NEWEST</option><option value="oldest">OLDEST</option></select></label></div>
     <div class="fault-table-head"><div>#</div><div>EQUIPMENT</div><div>FAULT / DEFECT</div><div>DESCRIPTION</div><div>PRIORITY</div></div><div id="faultRows" class="fault-rows"><div class="empty">Loading fault records…</div></div>
@@ -291,7 +308,7 @@
     </nav>
     <section class="rms-tab-panel" id="rmsPanelMachinery" role="tabpanel" aria-labelledby="rmsTabMachinery" data-rms-panel="machinery">
     <section class="rms-config-section" id="settingsMachinerySection">
-      <div class="rms-section-heading"><strong>MACHINERY &amp; MODEL REGISTER</strong><span>ONE CONSOLIDATED LIST</span></div>
+      <div class="rms-section-heading"><strong>REGISTERED MACHINES</strong><span>ONE LIST FOR THIS CATEGORY</span></div>
       <p class="form-help">The catalogue is the registered-machine list. Add a machine here to make it selectable on the dashboard. Select EDIT to update or archive it; archived machines and their fault history remain available.</p>
       <div class="preset-manager-list rms-unified-machinery-list" id="machineModelItems"></div>
       <div class="rms-machinery-actions">
@@ -374,9 +391,13 @@
     <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
     <div class="yardhub-github-connect-kicker">GITHUB DATA CONNECTION</div>
     <h1 id="yardhub-github-connect-title">Connect WS PILOT to GitHub</h1>
+    <p class="yardhub-github-connect-lead">Ask your administrator for these details. You only do this once on each device.</p>
+    <details class="yardhub-github-connect-it">
+    <summary>Details for IT</summary>
     <p>Connect the <strong>private</strong> GitHub repository that stores this WS PILOT installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
     <p class="yardhub-github-connect-note">Use a fine-grained GitHub token restricted to that one private repository with Contents read/write and Metadata read. No repository-creation permission is needed.</p>
     <p class="yardhub-github-connect-note">The token is stored in this browser profile so it reconnects after reload. Anyone with access to this browser profile can use it; configure the same token separately on each device.</p>
+    </details>
     <form id="yardhub-github-connect-form">
       <label>GitHub owner<input name="owner" value="aka30art" autocomplete="username" required></label>
       <label>Private data repository<input name="repo" placeholder="e.g. APP-DATA" autocomplete="off" required></label>

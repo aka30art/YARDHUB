@@ -15,7 +15,7 @@
   function applyAccess(allowed,message=''){
     const button=$('launchRepairMaintenanceBtn'),status=$('yardRepairStatus');
     if(button){button.disabled=!allowed;button.classList.toggle('yard-tile-locked',!allowed);button.classList.toggle('yard-tile-active',allowed)}
-    if(status)status.textContent=allowed?'LIVE MODULE':(message?'ACCESS RESTRICTED':'CHECKING ACCESS');
+    if(status)status.textContent=allowed?'LIVE APPLICATION':(message?'ACCESS RESTRICTED':'CHECKING ACCESS');
   }
   async function refreshAccess(){
     applyAccess(false,'');
