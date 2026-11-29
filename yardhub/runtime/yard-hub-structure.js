@@ -10,6 +10,18 @@
     'staff-management':'launchStaffManagementBtn',
     gatelog:'launchGatelogBtn'
   };
+  // Canonical first-paint order for the built-in hub tiles. Published menu
+  // metadata may still hide, title or add tiles, but it must not reshuffle
+  // these five and cause a visible reorder after load.
+  const hubLauncherOrder=['gatelog','downtime','check-sheets','repair-maintenance','staff-management'];
+  function hubLauncherRank(button){
+    const app=String(button?.dataset?.app||'');
+    const kind=String(button?.dataset?.structureKind||'');
+    if(app==='settings'||kind==='hub-settings')return hubLauncherOrder.length+100;
+    const key=app==='repair-maintenance'||kind==='repairs-maintenance'?'repair-maintenance':app;
+    const index=hubLauncherOrder.indexOf(key);
+    return index>=0?index:hubLauncherOrder.length;
+  }
   let menu=null,loading=null,workspace=null,workspaceHome=null;
 
   function session(){return window.DowntimeCentral?.session||null}
@@ -145,10 +157,16 @@
     // but keep them out of the visible launcher when not registered in the published menu.
     current.forEach((button,app)=>{
       if(ordered.includes(button))return;
-      if(app==='staff-management'){button.hidden=false;return;}
+      if(app==='staff-management'){button.hidden=false;ordered.push(button);return;}
       button.hidden=true;
+      ordered.push(button);
     });
-    ordered.forEach(button=>grid.append(button));
+    const ranked=ordered.map((button,index)=>({button,index}));
+    ranked.sort((a,b)=>{
+      const delta=hubLauncherRank(a.button)-hubLauncherRank(b.button);
+      return delta||a.index-b.index;
+    });
+    ranked.forEach(item=>grid.append(item.button));
     window.syncStaffModuleAccess?.();
     window.syncDowntimeModuleAccess?.();
   }
