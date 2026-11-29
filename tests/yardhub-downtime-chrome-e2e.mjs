@@ -226,7 +226,15 @@ try {
     assert.deepEqual(inv.settingsCards, baseline.inventory.settingsCards, "settings cards changed");
     assert.deepEqual(inv.navItems.map(s => s.split(" :: ")[0]), baseline.inventory.navItems.map(s => s.split(" :: ")[0]), "menu items changed");
     assert.deepEqual(inv.menuChrome, baseline.inventory.menuChrome, "menu contents moved out of the DOWNTIME main menu");
-    for (const [id, types] of Object.entries(baseline.listeners.byId)) assert.equal(listeners.byId[id], types, "listeners on #" + id);
+    // PLANT ON/OFF is disabled and hidden on request: its markup stays (ids above) but it has no click
+    // handler and stays hidden/disabled even for DEV, who holds canControlPlantPower.
+    const disabledOnRequest = new Set(["plantOperatorToggle"]);
+    for (const [id, types] of Object.entries(baseline.listeners.byId)) {
+      if (disabledOnRequest.has(id)) { assert.equal(listeners.byId[id], undefined, "#" + id + " must have no click handler"); continue; }
+      assert.equal(listeners.byId[id], types, "listeners on #" + id);
+    }
+    assert.equal(await page.locator("#plantOperatorToggle").isVisible(), false, "PLANT ON/OFF hidden");
+    assert.equal(await page.locator("#plantOperatorToggle").isDisabled(), true, "PLANT ON/OFF disabled");
     assert.deepEqual(listeners.navOnclick, baseline.listeners.navOnclick, ".nav onclick handlers");
     assert.deepEqual(behaviour, baseline.behaviour, "DOWNTIME navigation behaviour changed");
     // The DOWNTIME header follows the GATELOG / R&M hero: icon main menu and home button in the hero.

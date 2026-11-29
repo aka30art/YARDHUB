@@ -97,7 +97,7 @@ export async function startCompanyMode({ config, nativeFetch, status, showOverla
 
   showOverlay();
   const form = renderLoginCard();
-  if (!form) return;
+  if (!form) { try { window.YARDHUB_BOOT_REVEAL?.("company"); } catch { /* no boot gate */ } return; }
   const userField = form.querySelector('[name="companyUsername"]');
   const last = scope?.getBase(localStorage, LAST_COMPANY_USER);
   if (last && userField) userField.value = last;
@@ -125,4 +125,6 @@ export async function startCompanyMode({ config, nativeFetch, status, showOverla
     }
   });
   setStatus("Waiting for company sign-in.");
+  // Company sign-in is the screen this browser actually needs: show it now (nothing before it).
+  try { window.YARDHUB_BOOT_REVEAL?.("company"); } catch { /* page without the boot gate */ }
 }

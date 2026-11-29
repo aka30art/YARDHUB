@@ -2,6 +2,32 @@
 <html lang="en">
 <head>
 <script src="yardhub-storage-scope.js"></script>
+<script id="yardhub-boot-gate">
+/* Full-page reload without screens switching. Before the first paint: when this tab has a
+   saved data connection or company session to restore, show only the neutral
+   "Opening YARD HUB…" screen until the restored destination (YARD HUB, or the PIN screen when
+   no USER session can be resumed) is ready. Otherwise keep the page blank until the GitHub
+   bootstrap decides which sign-in screen is actually needed, so the default connect card never
+   flashes. Every exit calls YARDHUB_BOOT_REVEAL(); a safety timeout reveals the page anyway. */
+(function(){
+  var root=document.documentElement,booting=false;
+  try{
+    var scope=window.YARDHUB_STORAGE_SCOPE;
+    var company=scope&&scope.getBase(sessionStorage,"company-session:v1");
+    var connection=localStorage.getItem("yardhub:github-data-connection:v1");
+    booting=Boolean(company||connection);
+  }catch(error){booting=false}
+  root.classList.add(booting?"yardhub-booting":"yardhub-connect-pending");
+  var timer=setTimeout(function(){reveal("timeout")},22000);
+  function reveal(reason){
+    clearTimeout(timer);
+    if(!root.classList.contains("yardhub-booting")&&!root.classList.contains("yardhub-connect-pending"))return;
+    root.classList.remove("yardhub-booting","yardhub-connect-pending");
+    root.dataset.yardhubBoot=String(reason||"ready");
+  }
+  window.YARDHUB_BOOT_REVEAL=reveal;
+})();
+</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1721"><title>Plant Downtime Tracker</title>
 <style>
@@ -695,7 +721,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 @media(prefers-reduced-motion:reduce){body.section-page-open *{scroll-behavior:auto!important;transition:none!important}}
 </style><link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="yardhub-platform.css">
 </head>
-<body><div id="authGate"><div class="authbox authbox-central"><div class="auth-brand" aria-label="YARD HUB — Yard Operations Core"><div class="auth-brand-wordmark"><span>YARD</span><strong>HUB<sup>®</sup></strong></div><p>YARD OPERATIONS CORE</p></div><div class="auth-divider" aria-hidden="true"><span></span><i></i><span></span></div><h2>DOWNTIME · CENTRAL LOGIN</h2><p class="muted">Select your USER and enter your PIN.</p><label for="centralUsername">USERNAME</label><select id="centralUsername" class="input" aria-label="Select central USER"><option value="">SELECT USER</option></select><label for="teamPin" class="auth-field-label">4–8 DIGIT PIN</label><input id="teamPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4–8 digit PIN" aria-label="Central account PIN"><div class="pinpad" data-pinpad="teamPin"><div class="pinpad-grid"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">CLEAR</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button></div></div><button id="unlockBtn" class="primary">SIGN IN</button><button type="button" id="refreshAppBtn" class="quiet" style="width:100%;margin-top:8px">RESET LOGIN FORM</button><details id="firstDevBootstrapPanel" hidden style="margin-top:12px;padding:12px;border:1px solid #856d19;border-radius:10px;background:#241f10"><summary id="firstOwnerSummary" style="cursor:pointer;font-weight:900;color:#ffd21b">INITIALISE FIRST ROOT ACCOUNT · DEV</summary><p class="muted" id="firstOwnerIntro">First installation only. Create the immutable DEV owner account using the one-time setup code, then sign in with the PIN you choose.</p><label for="firstOwnerUsername" id="firstOwnerUsernameLabel" hidden>FIRST OWNER USERNAME</label><input id="firstOwnerUsername" hidden maxlength="32" autocomplete="off" placeholder="e.g. your name"><label for="devBootstrapPin">SET DEV PIN · 4–8 DIGITS</label><input id="devBootstrapPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><label for="devBootstrapPinConfirm">CONFIRM DEV PIN</label><input id="devBootstrapPinConfirm" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><button type="button" id="initialiseDevBtn" class="primary">INITIALISE DEV OWNER</button></details><div id="authMsg" role="status" aria-live="polite"></div></div></div>
+<body><div id="yardhubBootSplash" role="status" aria-busy="true" aria-live="polite"><div class="yardhub-boot-splash-inner"><header class="yardhub-github-connect-brand" aria-hidden="true"><div class="yardhub-github-connect-wordmark"><span>YARD</span><strong>HUB</strong><sup>®</sup></div><p>YARD OPERATIONS CORE</p></header><div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div><p class="yardhub-boot-splash-text">Opening YARD HUB…</p></div></div><div id="authGate"><div class="authbox authbox-central"><div class="auth-brand" aria-label="YARD HUB — Yard Operations Core"><div class="auth-brand-wordmark"><span>YARD</span><strong>HUB<sup>®</sup></strong></div><p>YARD OPERATIONS CORE</p></div><div class="auth-divider" aria-hidden="true"><span></span><i></i><span></span></div><h2>DOWNTIME · CENTRAL LOGIN</h2><p class="muted">Select your USER and enter your PIN.</p><label for="centralUsername">USERNAME</label><select id="centralUsername" class="input" aria-label="Select central USER"><option value="">SELECT USER</option></select><label for="teamPin" class="auth-field-label">4–8 DIGIT PIN</label><input id="teamPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4–8 digit PIN" aria-label="Central account PIN"><div class="pinpad" data-pinpad="teamPin"><div class="pinpad-grid"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">CLEAR</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button></div></div><button id="unlockBtn" class="primary">SIGN IN</button><button type="button" id="refreshAppBtn" class="quiet" style="width:100%;margin-top:8px">RESET LOGIN FORM</button><details id="firstDevBootstrapPanel" hidden style="margin-top:12px;padding:12px;border:1px solid #856d19;border-radius:10px;background:#241f10"><summary id="firstOwnerSummary" style="cursor:pointer;font-weight:900;color:#ffd21b">INITIALISE FIRST ROOT ACCOUNT · DEV</summary><p class="muted" id="firstOwnerIntro">First installation only. Create the immutable DEV owner account using the one-time setup code, then sign in with the PIN you choose.</p><label for="firstOwnerUsername" id="firstOwnerUsernameLabel" hidden>FIRST OWNER USERNAME</label><input id="firstOwnerUsername" hidden maxlength="32" autocomplete="off" placeholder="e.g. your name"><label for="devBootstrapPin">SET DEV PIN · 4–8 DIGITS</label><input id="devBootstrapPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><label for="devBootstrapPinConfirm">CONFIRM DEV PIN</label><input id="devBootstrapPinConfirm" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><button type="button" id="initialiseDevBtn" class="primary">INITIALISE DEV OWNER</button></details><div id="authMsg" role="status" aria-live="polite"></div></div></div>
 <div id="operatorGate" style="display:none"></div>
 <div id="spectatorView" style="display:none"></div>
 
@@ -954,8 +980,8 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div class="kpi blue"><span>RUNNING %</span><strong id="topWeekRunPct">0.0%</strong></div>
 </div>
 </section>
-<div id="plantStatusControls" class="plant-status-row" style="display:none">
-<button id="plantOperatorToggle" type="button" class="menu-action">PLANT ON · GREEN</button>
+<div id="plantStatusControls" class="plant-status-row" style="display:none" hidden aria-hidden="true">
+<button id="plantOperatorToggle" type="button" class="menu-action" disabled hidden style="display:none" tabindex="-1">PLANT ON · GREEN</button>
 </div>
 <div class="layout">
 <div>
@@ -1467,8 +1493,16 @@ function prettyDate(v){if(!v)return '—';let [y,m,d]=v.split('-');return d+'/'+
 function weekLabel(){let a=weekStart,b=plus(a,5);let f=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});$('weekLabel').textContent=f(a)+' – '+f(b)}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderActiveAccountIndicator(){const box=$('menuAccount'),name=$('menuAccountName');if(!box||!name)return;const username=String(activeOperator||centralUser?.username||'').trim();box.hidden=!username;if(username)name.textContent=username;}
+// PLANT ON/OFF is disabled and hidden on request: no permission can show it and it never changes plant
+// status. The control, its handler, setPlantStatus, state.plantOn, the PLANT POWER access right and the
+// plant transition alert all stay in place; set PLANT_POWER_CONTROL_ENABLED=true to bring it back.
+const PLANT_POWER_CONTROL_ENABLED=false;
 function renderPlantOperatorControl(){
  const b=$('plantOperatorToggle'),wrap=$('plantStatusControls');if(!b)return;
+ if(!PLANT_POWER_CONTROL_ENABLED){
+  if(wrap){wrap.style.display='none';wrap.hidden=true;wrap.setAttribute('aria-hidden','true')}
+  b.style.display='none';b.hidden=true;b.disabled=true;b.tabIndex=-1;b.onclick=null;return;
+ }
  const allowed=!!centralUser&&centralReady&&permission('canControlPlantPower');
  if(wrap)wrap.style.display=allowed?'flex':'none';
  b.style.display=allowed?'inline-flex':'none';
@@ -1479,7 +1513,7 @@ function renderPlantOperatorControl(){
  b.style.background=on?'#14532d':'#7f1d1d';b.style.borderColor=on?'#22c55e':'#ef4444';b.style.color='#fff';
  b.setAttribute('aria-pressed',String(on));
  b.onclick=async()=>{
-  if(!centralReady||!permission('canControlPlantPower')||plantPowerBusy)return;
+  if(!PLANT_POWER_CONTROL_ENABLED||!centralReady||!permission('canControlPlantPower')||plantPowerBusy)return;
   plantPowerBusy=true;
   const nextOn=state.plantOn===false;
   b.disabled=true;b.textContent='UPDATING PLANT STATUS…';
@@ -2218,6 +2252,7 @@ window.launchStaffWorkspace=launchStaffWorkspace;
 function returnToYardHub(){const shell=document.querySelector('.shell');if(shell)shell.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);window.closeYardHubStaffManagement?.();if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block';['.yard-hero','.yard-grid','.yard-modules-heading','.yard-hub-footer'].forEach(selector=>{const node=hub.querySelector(selector);if(node)node.hidden=false});const screen=$('yardHubSettingsScreen');if(screen)screen.hidden=true}syncStaffModuleAccess();syncDowntimeModuleAccess();window.dispatchEvent(new Event('yard-hub:shown'))}
 window.returnToYardHub=returnToYardHub;
 async function unlockTracker(){const pin=$('teamPin').value,username=$('centralUsername').value;if(Date.now()<centralPinLockUntil){$('authMsg').textContent='Too many attempts. Try again in 30 seconds.';return}if(!username||!centralUsers.some(user=>user.username.toLocaleLowerCase('en-GB')===username.toLocaleLowerCase('en-GB'))||!pin){$('authMsg').textContent='Select a USER and enter your PIN.';return}if(pin.length<4||pin.length>8||!/^[0-9]{4,8}$/.test(pin)){$('authMsg').textContent='PIN must contain 4–8 digits.';return}$('unlockBtn').disabled=true;$('authMsg').textContent='Verifying central account…';try{centralUser=await window.DowntimeCentral.login(username,pin);activeOperator=centralUser.username;await cloudInit();if(!centralReady)throw new Error('Central state could not be loaded.');centralPinAttempts=0;$('teamPin').value='';showCentralApp();cloudStatus('CENTRAL · connected');legacyCloudClient().catch(()=>null)}catch(error){centralPinAttempts++;$('teamPin').value='';$('authMsg').textContent=error.message||'Central sign-in failed.';if(centralPinAttempts>=5){centralPinLockUntil=Date.now()+30000;centralPinAttempts=0;$('authMsg').textContent='Too many sign-in attempts. Locked for 30 seconds.'}}finally{$('unlockBtn').disabled=centralUsers.length===0}}
+let resumeLoadingUsers=false;
 async function resumeCentralSession(){
  if(!window.DowntimeCentral.session?.token)return false;
  const offline=window.YARDHUB_GITHUB_OFFLINE===true||globalThis.__YARDHUB_GITHUB_OFFLINE__===true;
@@ -2230,7 +2265,7 @@ async function resumeCentralSession(){
  }catch(error){
   console.warn('Stored central session could not be resumed.',error);
   if(offline||error?.code==='YARDHUB_OFFLINE_NOT_SAVED'||error?.status===503)return false;
-  await window.DowntimeCentral.logout().catch(()=>{});centralUser=null;activeOperator='';loadCentralUsers().catch(()=>{});return false;
+  await window.DowntimeCentral.logout().catch(()=>{});centralUser=null;activeOperator='';resumeLoadingUsers=true;loadCentralUsers().catch(()=>{});return false;
  }
 }
 $('unlockBtn').onclick=unlockTracker;$('teamPin').addEventListener('keydown',e=>{if(e.key==='Enter')unlockTracker()});
@@ -2394,6 +2429,8 @@ window.refreshYardHubSharedData=function(options={}){
   return joined.then(ok=>{noteYardHubRefreshResult(!!ok);return ok}).finally(()=>setYardHubRefreshBusy(false));
  }
  yardHubRefreshRun=(async()=>{
+  // A refresh button always asks GitHub for the branch HEAD again (automatic refresh has just checked it).
+  if(!silent)window.YARDHUB_GITHUB_STORE?.expireHead?.();
   if(!silent)setYardHubRefreshBusy(true);
   try{
    const refreshed=await manualRefresh({silent});
@@ -2539,8 +2576,16 @@ render();
 // is installed; otherwise a valid session can be logged out against the placeholder
 // github-native.invalid endpoint during startup.
 window.addEventListener('yardhub:github-connected',async()=>{
- try{await loadCentralUsers();if(window.DowntimeCentral?.session?.token)await resumeCentralSession()}
+ // A saved USER session is resumed first (straight to YARD HUB); the USER list for the PIN
+ // screen is loaded only when there is no session or it cannot be resumed.
+ try{
+  resumeLoadingUsers=false;
+  const resumed=window.DowntimeCentral?.session?.token?await resumeCentralSession():false;
+  // A failed resume already reloads the USER list itself (after logging the stale session out).
+  if(!resumed&&!resumeLoadingUsers)await loadCentralUsers();
+ }
  catch(error){console.warn('YARDHUB login list could not refresh after GitHub connection.',error)}
+ finally{resumeLoadingUsers=false;window.YARDHUB_BOOT_REVEAL?.(centralReady?'hub':'pin')}
 });
 window.addEventListener('yardhub:github-offline',async()=>{
  const banner=$('yardHubOfflineBanner');if(banner)banner.hidden=false;
@@ -2549,6 +2594,7 @@ window.addEventListener('yardhub:github-offline',async()=>{
   await loadCentralUsers();
   if(window.DowntimeCentral?.session?.token)await resumeCentralSession();
  }catch(error){console.warn('Cached YARDHUB login list could not be restored in offline mode.',error)}
+ finally{window.YARDHUB_BOOT_REVEAL?.('offline')}
 });
 window.addEventListener('yardhub:github-connected',()=>{
  if(window.YARDHUB_GITHUB_OFFLINE!==true){const banner=$('yardHubOfflineBanner');if(banner)banner.hidden=true}

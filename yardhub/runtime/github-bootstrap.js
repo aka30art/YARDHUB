@@ -20,6 +20,27 @@ function status(message,isError=false){
   const auth=document.getElementById("authMsg");
   if(auth&&!document.getElementById("yardhub-github-connect-overlay")?.hidden)auth.textContent=message;
 }
+const reveal=reason=>{try{window.YARDHUB_BOOT_REVEAL?.(reason)}catch{}};
+// A successful Contents-write probe is remembered for this browser tab only (sessionStorage,
+// keyed by repository and a SHA-256 fingerprint of the token, never the token itself), so a
+// reload in the same tab does not POST a probe blob again. A new tab, token or repository
+// always runs the full check.
+const WRITE_PROBE_KEY="yardhub:github-write-verified:v1";
+async function writeProbeFingerprint(connection){
+  try{
+    const bytes=new TextEncoder().encode(connection.owner.toLowerCase()+"/"+connection.repo.toLowerCase()+"\n"+connection.token);
+    const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+    return Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
+  }catch{return null}
+}
+async function writeProbeRemembered(connection){
+  const print=await writeProbeFingerprint(connection);
+  try{return Boolean(print)&&sessionStorage.getItem(WRITE_PROBE_KEY)===print}catch{return false}
+}
+async function rememberWriteProbe(connection){
+  const print=await writeProbeFingerprint(connection);
+  try{if(print)sessionStorage.setItem(WRITE_PROBE_KEY,print)}catch{}
+}
 function readSaved(){
   try{
     const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
@@ -97,15 +118,28 @@ async function connect(connection,{company=null}={}){
   let store=null,offline=false;
   try{
     status("Checking private GitHub repository access…");
-    const metadata=await verifyPrivateRepository(connection,repoFetch);
+    // The repository check and the Contents-write probe are independent requests: run them
+    // together. Errors keep their order (repository access first, then write permission).
+    const probe=(async()=>{
+      if(await writeProbeRemembered(connection))return true;
+      await verifyRepositoryWriteAccess(connection,repoFetch);
+      await rememberWriteProbe(connection);
+      return true;
+    })();
+    const [repoCheck,writeCheck]=await Promise.allSettled([verifyPrivateRepository(connection,repoFetch),probe]);
+    if(repoCheck.status==="rejected")throw repoCheck.reason;
+    const metadata=repoCheck.value;
     connection.branch=connection.branch||metadata.default_branch||"main";
     status("Verifying GitHub Contents write permission…");
-    await verifyRepositoryWriteAccess(connection,repoFetch);
+    if(writeCheck.status==="rejected")throw writeCheck.reason;
     connection.writeAccessVerified=true;
     status("Preparing the empty YARDHUB data structure…");
     store=createGitHubDataStore({
       owner:connection.owner,repo:connection.repo,branch:connection.branch,
-      token:connection.token,systemId:"YARDHUB-PRIMARY",fetchImpl:repoFetch
+      token:connection.token,systemId:"YARDHUB-PRIMARY",fetchImpl:repoFetch,
+      // Reuse the branch HEAD the 0.5 s automatic check (or this device's own commit) just saw,
+      // so one screen's burst of reads shares one database snapshot instead of re-reading GitHub.
+      headReuseMs:1000
     });
   }catch(error){
     const networkUnavailable=!Number.isInteger(error?.status)||error.status===0||error.status>=500;
@@ -187,6 +221,7 @@ if(saved){
   }
   connect(saved).catch(error=>{
     window.YARDHUB_GITHUB_CONNECTED=false;
+    reveal("connect-error");
     status((error?.message||"Saved GitHub connection could not be restored.")+" Re-enter the repository token to reconnect.",true);
     const token=form?.querySelector('[name="token"]');if(token)token.focus();
   });
@@ -196,15 +231,17 @@ if(saved){
   import("./platform-company.js").then(module=>module.startCompanyMode({
     config:platformConfig,nativeFetch,status,showOverlay,hideOverlay,
     connectCompany:session=>connect({owner:session.owner,repo:session.repo,branch:session.branch,token:session.token},{company:{id:session.companyId,name:session.name}})
-  })).catch(error=>status(error?.message||"Company sign-in could not start.",true));
+  })).catch(error=>{status(error?.message||"Company sign-in could not start.",true);reveal("company-error")});
 }else{
   showOverlay();
   status("Connect your private YARDHUB data repository using its fine-grained token.");
+  reveal("connect");
 }
 window.YARDHUB_GITHUB_READY=()=>Boolean(window.YARDHUB_GITHUB_CONNECTED);
 window.YARDHUB_GITHUB_REFRESH=async()=>{
   if(!activeStore)throw new Error("GitHub data repository is not connected.");
   if(window.YARDHUB_GITHUB_OFFLINE)throw new Error("Refresh is unavailable offline. Reconnect to GitHub first.");
+  activeStore.expireHead?.();
   const result=await activeStore.readDatabase();
   window.dispatchEvent(new CustomEvent("yardhub:shared-data-refreshed",{detail:{headSha:result.headSha,refreshedAt:new Date().toISOString()}}));
   return result;

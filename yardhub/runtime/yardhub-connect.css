@@ -35,3 +35,13 @@ body.yardhub-github-locked>:not(#yardhub-github-connect-overlay){visibility:hidd
 .yardhub-github-connect-status[data-state=error]{color:#ff725e!important}
 @media(max-width:520px){.yardhub-github-connect-card{border-radius:12px}#yardhub-github-connect-form{grid-template-columns:1fr}#yardhub-github-connect-form label{grid-column:1/-1}.yardhub-github-connect-divider{margin:16px 0 15px}}
 @media(prefers-reduced-motion:reduce){#yardhub-github-connect-overlay *{scroll-behavior:auto!important;transition:none!important}}
+/* Full-page reload: one neutral "Opening YARD HUB…" screen (wordmark + divider of the connect
+   card, same tokens) while a saved session is restored; nothing else is painted until the
+   destination is ready. Without anything to restore the page stays blank until the GitHub
+   bootstrap shows the one sign-in screen that is needed. See #yardhub-boot-gate in index.html. */
+#yardhubBootSplash{display:none}
+html.yardhub-booting body,html.yardhub-connect-pending body{overflow:hidden}
+html.yardhub-booting body>:not(#yardhubBootSplash),html.yardhub-connect-pending body>:not(#yardhubBootSplash){visibility:hidden!important}
+html.yardhub-booting body>#yardhubBootSplash{position:fixed;inset:0;z-index:1000000;display:grid;place-items:center;padding:24px;visibility:visible!important;background:radial-gradient(ellipse at 50% -18%,#1b3547 0,#07131c 58%);color:#f3f6f8;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+#yardhubBootSplash .yardhub-boot-splash-inner{width:min(420px,100%)}
+#yardhubBootSplash .yardhub-boot-splash-text{margin:0;color:#9aafbd;font-size:12px;font-weight:850;letter-spacing:1.5px;text-align:center;text-transform:uppercase}

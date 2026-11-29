@@ -30,7 +30,7 @@ main{max-width:1500px;margin:auto;padding:24px}.top{display:flex;justify-content
 </style></head><body><main>
 <header class="top"><div class="logo"><i>◢</i> DOWNTIME <span class="sub">PLANT OVERVIEW</span></div><div class="right"><span>SHIFT · DAILY VIEW</span><span class="pill" id="liveDataBadge">● CONNECTING DATA</span><a id="exitOverview" class="topcontrol" href="index.html" aria-label="Exit Overview and return to homepage">↩ EXIT OVERVIEW</a></div></header>
 <div class="metrics">
-<div class="panel status"><div class="label">PLANT STATUS</div><div class="plantstate"><span class="lamp" id="plantLamp"></span><span id="plantLabel">PLANT ON</span></div><button id="plantToggle" type="button" hidden aria-pressed="true">TURN PLANT OFF</button><div id="plantControlNote" class="label" style="margin-top:8px">STATUS VIEW · READ ONLY</div></div>
+<div class="panel status"><div class="label">PLANT STATUS</div><div class="plantstate"><span class="lamp" id="plantLamp"></span><span id="plantLabel">PLANT ON</span></div><button id="plantToggle" type="button" hidden disabled aria-hidden="true" style="display:none" aria-pressed="true">TURN PLANT OFF</button><div id="plantControlNote" class="label" style="margin-top:8px">STATUS VIEW · READ ONLY</div></div>
 <div class="panel" data-daily-operator="true"><div class="label">OPERATOR ON DUTY</div><div class="metric" id="dailyOperatorName">—</div><div class="label" id="dailyOperatorDate" style="margin-top:4px">TODAY</div></div>
 <div class="panel"><div class="label">OPERATORS</div><div class="metric" id="operatorCount">—</div></div>
 <div class="panel"><div class="label">TOTAL DOWNTIME</div><div class="metric" id="totalDowntime">—</div></div>
@@ -50,6 +50,10 @@ main{max-width:1500px;margin:auto;padding:24px}.top{display:flex;justify-content
  const statusPanel = document.querySelector('.status');
  const toggle = document.getElementById('plantToggle');
  const note = document.getElementById('plantControlNote');
+ // TURN PLANT ON/OFF is disabled and hidden on request: the button stays hidden and disabled for every
+ // user and its click never changes plant status. The handlers, savePlantStatus and set-plant-status
+ // stay in place; set PLANT_POWER_CONTROL_ENABLED=true to bring the control back.
+ const PLANT_POWER_CONTROL_ENABLED = false;
  const label = document.getElementById('plantLabel');
  const lamp = document.getElementById('plantLamp');
  let plantOn = true;
@@ -240,6 +244,7 @@ function ensurePhotoLightbox(){let box=document.getElementById('staffPhotoLightb
    toggle.setAttribute('aria-pressed', String(plantOn));
    toggle.disabled = authorized && !plantConnected;
    note.textContent = authorized ? (plantConnected ? 'CONTROL ACCESS · '+operator+' · LIVE SYNC' : 'CONTROL ACCESS · '+operator+' · CONNECTING') : 'STATUS VIEW · PREVIEW';
+   if(!PLANT_POWER_CONTROL_ENABLED){toggle.hidden=true;toggle.disabled=true;toggle.style.display='none';toggle.setAttribute('aria-hidden','true');note.textContent='STATUS VIEW · READ ONLY'}
  }
  function parentGitHubFetch(url,options){
    try{
@@ -271,7 +276,7 @@ function ensurePhotoLightbox(){let box=document.getElementById('staffPhotoLightb
    };
    const rights={...(defaults[tier]||defaults.USER),...(payload?.tiers?.[tier]||{})};
    authorized=!!rights.canControlPlantPower;viewerTier=tier;canViewPlantOverview=!!rights.canViewPlantOverview;canViewStaff=!!rights.canViewStaff;canViewAssignments=!!rights.canViewAssignments;canViewDashboards=!!rights.canViewDashboards;
-   toggle.hidden=!authorized;const overviewRoot=document.querySelector('main');if(overviewRoot)overviewRoot.hidden=!canViewPlantOverview;
+   toggle.hidden=!authorized||!PLANT_POWER_CONTROL_ENABLED;const overviewRoot=document.querySelector('main');if(overviewRoot)overviewRoot.hidden=!canViewPlantOverview;
    const staffSection=document.querySelector('.opgrid')?.closest('.section');
    const stationSection=document.querySelector('.stationblueprint')?.closest('.section');
    if(staffSection)staffSection.style.display=canViewStaff?'':'none';
@@ -326,7 +331,7 @@ function ensurePhotoLightbox(){let box=document.getElementById('staffPhotoLightb
    }
  }
  async function savePlantStatus(){
-   if(!authorized||!centralToken||!plantPayload||plantSyncBusy)return;
+   if(!PLANT_POWER_CONTROL_ENABLED||!authorized||!centralToken||!plantPayload||plantSyncBusy)return;
    plantSyncBusy=true;toggle.disabled=true;
    try{
      const result=await centralCall('set-plant-status',{plantOn,version:centralVersion});
@@ -335,14 +340,14 @@ function ensurePhotoLightbox(){let box=document.getElementById('staffPhotoLightb
      plantConnected=false;console.warn('Central plant status update failed',error);
      alert(error.message==='Version conflict; refresh before changing plant status'?'Plant status changed elsewhere. Reloading the latest central state.':'Plant status could not sync. Please retry when the connection is restored.');
      try{renderCentralPayload(await centralCall('get-state'),false)}catch{}
-   }finally{plantSyncBusy=false;toggle.disabled=false;render()}
+   }finally{plantSyncBusy=false;toggle.disabled=!PLANT_POWER_CONTROL_ENABLED;render()}
  }
  if(testMode){
    authorized=operator==='QA';
-   if(authorized){toggle.hidden=false;note.textContent='CONTROL ACCESS · TEST MODE'}
-   toggle.addEventListener('click',()=>{plantOn=!plantOn;render();showOverviewPlantAlert(plantOn,new Date().toISOString())});
+   if(authorized&&PLANT_POWER_CONTROL_ENABLED){toggle.hidden=false;note.textContent='CONTROL ACCESS · TEST MODE'}
+   toggle.addEventListener('click',()=>{if(!PLANT_POWER_CONTROL_ENABLED)return;plantOn=!plantOn;render();showOverviewPlantAlert(plantOn,new Date().toISOString())});
  }else{
-   toggle.addEventListener('click',async()=>{if(!authorized||plantSyncBusy)return;plantOn=!plantOn;render();await savePlantStatus()});
+   toggle.addEventListener('click',async()=>{if(!PLANT_POWER_CONTROL_ENABLED||!authorized||plantSyncBusy)return;plantOn=!plantOn;render();await savePlantStatus()});
  }
  if(window.parent!==window){
    document.body.classList.add('embedded-overview');
