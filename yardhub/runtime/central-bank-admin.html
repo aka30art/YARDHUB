@@ -274,7 +274,7 @@ small,.muted{color:var(--muted)}
   <main class="main">
     <button id="cdbBackToMenu" class="quiet" type="button">← &nbsp; BACK TO CENTRAL DATA BANK MENU</button>
    <div class="topbar">
-    <div><div class="path">WS PILOT <span>/</span> CENTRAL DATA BANK <span>/</span> CONFIGURATION</div><div class="account" style="margin-top:6px"><span class="avatar" id="avatar">A</span><span id="identity">Authenticated administrator</span><span class="pill">RESTRICTED</span></div></div>
+    <div><div class="path">DOWNTIME <span>/</span> CENTRAL DATA BANK <span>/</span> CONFIGURATION</div><div class="account" style="margin-top:6px"><span class="avatar" id="avatar">A</span><span id="identity">Authenticated administrator</span><span class="pill">RESTRICTED</span></div></div>
     <div class="topactions"><button id="refreshBtn" class="quiet">REFRESH</button><button id="validateDraftBtn" class="quiet">VALIDATE DRAFT</button><button id="saveDraftBtn">SAVE DRAFT</button><button id="publishBtn" class="primary" disabled>PUBLISH VERSION</button><button id="logoutBtn" class="quiet">LOG OUT</button></div>
    </div>
 
@@ -324,7 +324,7 @@ small,.muted{color:var(--muted)}
    </section>
 
    <section class="view" id="view-overview">
-    <div class="pagehead"><div><div class="eyebrow">SYSTEM CONTROL ROOM</div><h1>Configuration overview</h1><p>Manage the data foundation of WS PILOT. Changes are versioned independently of daily operational records.</p></div><span class="tag"><i class="dot"></i>ADMINISTRATOR SESSION ACTIVE</span></div>
+    <div class="pagehead"><div><div class="eyebrow">SYSTEM CONTROL ROOM</div><h1>Configuration overview</h1><p>Manage the data foundation of DOWNTIME. Changes are versioned independently of daily operational records.</p></div><span class="tag"><i class="dot"></i>ADMINISTRATOR SESSION ACTIVE</span></div>
     <div class="kpis">
      <div class="kpi"><small>Published version</small><strong id="publishedKpi">v1</strong><em id="publishedBy">Initial baseline</em></div>
      <div class="kpi"><small>Current draft</small><strong id="draftKpi">v1</strong><em id="draftStatus">Synchronized with published</em></div>
@@ -376,7 +376,7 @@ small,.muted{color:var(--muted)}
     <div class="callout"><strong>ONE AUTHORITY PER ACCESS DOMAIN</strong><p>This page is an administrative map, not a second permission editor. DOWNTIME and WS PILOT maintain separate tier models. Changes must be made through their existing server-authorized management workflows.</p></div>
     <div class="editor-grid">
      <div class="editor"><div class="eyebrow">DOMAIN 01 · DOWNTIME</div><h2>Accounts & operational permissions</h2><p>The existing Central Bank owns user identities, PIN authentication, operational tier assignments and the live permission matrix.</p><div class="hint">System of record: downtime_central_bank · Enforcement: central-bank Edge Function · Management surface: DOWNTIME ACCESS AND RIGHTS.</div><p><a href="./index.html">Open DOWNTIME application →</a></p></div>
-     <div class="editor"><div class="eyebrow">DOMAIN 02 · WS PILOT</div><h2>WS PILOT users & tier permissions</h2><p>WS PILOT maintains its own tier assignment and permission profiles. These do not replace or overwrite a user's DOWNTIME operational tier.</p><div class="hint">System of record: yard_hub_tier_config · Enforcement: yard-hub-settings-api · Management surface: WS PILOT SETTINGS.</div><p><a href="./index.html">Open WS PILOT →</a></p></div>
+     <div class="editor"><div class="eyebrow">DOMAIN 02 · WS PILOT</div><h2>WS PILOT users & tier permissions</h2><p>WS PILOT maintains its own tier assignment and permission profiles. These do not replace or overwrite a user's DOWNTIME operational tier.</p><div class="hint">System of record: yard_hub_tier_config · Enforcement: yard-hub-settings-api · Management surface: WS PILOT SETTINGS.</div><p><a href="./index.html">Open DOWNTIME / WS PILOT →</a></p></div>
      <div class="editor"><div class="eyebrow">DOMAIN 03 · CENTRAL DATA BANK</div><h2>Configuration administrator access</h2><p>The CDB control plane has a separate server-side access gate. Only the immutable DEV USER identity may enter this workspace.</p><div class="hint">System of record: central configuration state · Enforcement: central-config-admin · DEV remains the immutable root OWNER.</div><span class="pill live">IMMUTABLE DEV ONLY</span></div>
      <div class="editor"><div class="eyebrow">PROTECTED BOUNDARIES</div><h2>Security invariants</h2><ul><li>Protected ROOTS authority is separate from ordinary WORKSITE ROLE operational permissions.</li><li>DEV is the only OWNER identity.</li><li>DEV1 may assign ADMIN only. ADMIN cannot assign ROOTS or interfere with DEV/DEV1.</li><li>Browser visibility never grants permission.</li><li>This CDB page does not edit users, PINs or permission profiles.</li></ul></div>
     </div>
@@ -495,7 +495,7 @@ small,.muted{color:var(--muted)}
    </section>
 
    <div id="status" class="status" role="status" aria-live="polite"></div>
-   <div class="pagefoot"><span>WS PILOT · CENTRAL DATA BANK CONFIGURATION CONTROL</span><span id="footVersion">Draft v1 · Published v1</span></div>
+   <div class="pagefoot"><span>DOWNTIME · CENTRAL DATA BANK CONFIGURATION CONTROL</span><span id="footVersion">Draft v1 · Published v1</span></div>
   </main>
  </div>
 </section>

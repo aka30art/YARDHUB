@@ -30,10 +30,11 @@ assert.ok(index.includes("HUB AUTHENTICATED AS") || gatelog.includes("HUB AUTHEN
 for (const html of [gatelog, rm]) assert.ok(html.includes("HUB AUTHENTICATED AS"));
 
 // 3. Product name on the login screen, PDF metadata and admin pages.
-assert.ok(index.includes("<h2>WS PILOT · CENTRAL LOGIN</h2>"));
+assert.ok(index.includes("<h2>WS PILOT · SIGN IN</h2>"), "app sign-in heading is the product, not DOWNTIME");
+assert.ok(!index.includes("DOWNTIME · CENTRAL LOGIN"));
+assert.match(index, /<p>WORKSITE PILOT<\/p><\/div><div class="auth-divider"/, "sign-in card keeps the WORKSITE PILOT line");
 assert.equal((index.match(/author:'WS PILOT'/g) || []).length, 2, "DOWNTIME PDFs are authored by WS PILOT");
 assert.match(bank, /<title>WS PILOT · Master Configuration<\/title>/);
-assert.match(bank, /<span>WS PILOT · CENTRAL DATA BANK CONFIGURATION CONTROL<\/span>/);
 assert.match(overview, /<title>WS PILOT · DOWNTIME Plant Overview<\/title>/);
 assert.match(index, /<title>WS PILOT<\/title>/);
 

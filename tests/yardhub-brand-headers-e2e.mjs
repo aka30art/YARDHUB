@@ -87,7 +87,7 @@ try {
     // Login screen heading: product name, not the old DOWNTIME brand.
     const loginHeading = ((await page.locator("#authGate .authbox h2").first().textContent()) || "").trim();
     report.push({ label, loginHeading });
-    check(loginHeading === "WS PILOT · CENTRAL LOGIN", label + ": login heading is the product name (got " + loginHeading + ")");
+    check(loginHeading === "WS PILOT · SIGN IN", label + ": login heading is the product name (got " + loginHeading + ")");
     await shoot(page, "login-" + label, "#authGate .authbox");
     if (await page.locator("#firstDevBootstrapPanel").isVisible().catch(() => false)) {
       await page.click("#firstDevBootstrapPanel summary");
