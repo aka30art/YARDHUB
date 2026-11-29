@@ -6,7 +6,7 @@ const settings=fs.readFileSync(new URL("../yardhub/runtime/yard-hub-settings.js"
 const api=fs.readFileSync(new URL("../yardhub/services/yard-hub-settings-api/index.ts",import.meta.url),"utf8");
 
 assert.match(structure,/async function refreshStaffTileAccess\([\s\S]*?action:'my-access'[\s\S]*?canViewStaffUsers===true\|\|result\.canManageStaffUsers===true/,
-  "The Staff tile must be enabled from the authenticated canonical YARD ROLE VIEW/MANAGE response");
+  "The Staff tile must be enabled from the authenticated canonical WORKSITE ROLE VIEW/MANAGE response");
 assert.match(structure,/window\.addEventListener\('yard-hub:shown',\(\)=>\{[\s\S]*?Promise\.all\(\[loadPublishedMenu\(\),refreshStaffTileAccess\(\)\]\)/,
   "The Staff access check must run independently when the authenticated YARDHUB launcher is shown");
 assert.match(structure,/document\.addEventListener\('visibilitychange',\(\)=>\{[\s\S]*?Promise\.all\(\[loadPublishedMenu\(\),refreshStaffTileAccess\(\)\]\)/,

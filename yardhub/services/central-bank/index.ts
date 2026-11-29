@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { activatePendingUserStaffProvisioning, buildIdentityMigrationPreview, buildPendingUserStaffProvisioning, renameLinkedStaffDisplayName } from "../_shared/user-staff-identity.mjs";
+import { activatePendingUserStaffProvisioning, buildIdentityMigrationPreview, buildPendingUserStaffProvisioning, buildUserStaffRemoval, isAssignableScplStation, renameLinkedStaffDisplayName } from "../_shared/user-staff-identity.mjs";
 import { canYardRolePerform, resolveYardRolePermissions, resolveYardRoleModulePermissions } from "../_shared/yard-role-resolver.mjs";
 import { resolveRootsAuthority } from "../_shared/roots-authority.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
@@ -26,6 +26,9 @@ const hmacDigest=async(secret:string,s:string)=>{
 async function hashPin(pin:string,salt:string){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);return cryptoHex(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:150000,hash:"SHA-256"},key,256)))}
 async function verifyPin(pin:string,user:any){return user?.pinSalt&&user?.pinHash&&await hashPin(pin,user.pinSalt)===user.pinHash}
 function safeUser(u:any){return {username:u.username,tier:u.tier,enabled:u.enabled!==false,displayName:u.displayName||u.username,userId:u.userId||null,staffId:u.staffId||null,rootsAuthority:u.rootsAuthority||null,yardRolePermissions:u.yardRolePermissions||null}}
+// Pending (PROVISIONING) STAFF lives only in staff.profiles until its USER is activated;
+// it must not be mirrored into the DOWNTIME compatibility copy of the STAFF profiles.
+function withoutPendingStaff(profiles:any){const copy:Record<string,any>={};for(const [name,profile] of Object.entries(profiles||{}) as [string,any][]){if(String(profile?.status||"").toUpperCase()==="PROVISIONING"&&profile?.linkedUserId)continue;copy[name]=profile}return copy}
 const lockedRolePrivileges:Record<string,Record<string,boolean>>={
  OWNER:{canEditTracker:true,canAccessYardHub:true,canAccessRepairMaintenance:true,canEditRepairMaintenance:true,canDeleteRepairMaintenance:true,canExportRepairMaintenanceReports:true,canManageAccessRights:true,canManageUsers:true,canManageStaff:true,canManageAssignments:true,canManageSettings:true,canViewUsers:true,canViewAreaPresets:true,canManageAreaPresets:true,canViewReasonPresets:true,canManageReasonPresets:true,canViewShiftSchedule:true,canManageShiftSchedule:true,canViewDailyTasks:true,canManageDailyTasks:true,canAddDowntimeReasons:true,canDeleteRecords:true,canExportReports:true,canViewPlantOverview:true,canViewStaff:true,canViewAssignments:true,canViewDashboards:true,canViewReports:true},
  DEVACC:{canEditTracker:true,canAccessYardHub:true,canAccessRepairMaintenance:true,canEditRepairMaintenance:true,canDeleteRepairMaintenance:true,canExportRepairMaintenanceReports:true,canManageAccessRights:true,canManageUsers:true,canManageStaff:true,canManageAssignments:true,canManageSettings:true,canViewUsers:true,canViewAreaPresets:true,canManageAreaPresets:true,canViewReasonPresets:true,canManageReasonPresets:true,canViewShiftSchedule:true,canManageShiftSchedule:true,canViewDailyTasks:true,canManageDailyTasks:true,canAddDowntimeReasons:true,canDeleteRecords:true,canExportReports:true,canViewPlantOverview:true,canViewStaff:true,canViewAssignments:true,canViewDashboards:true,canViewReports:true},
@@ -180,17 +183,17 @@ Deno.serve(async(req)=>{
    if(currentUser.enabled!==true||currentUser.status!=="ACTIVE"||!currentUser.userId||!currentUser.staffId)return json({error:"Canonical USER/STAFF identity is not active or complete."},403);
    const {data:yardAssignment,error:yardAssignmentError}=await db.from("yard_role_assignments")
      .select("user_id,staff_id,yard_role_id,status").eq("user_id",currentUser.userId).eq("status","ACTIVE").maybeSingle();
-   if(yardAssignmentError)return json({error:"Canonical YARD ROLE assignment is unavailable."},503);
+   if(yardAssignmentError)return json({error:"Canonical WORKSITE ROLE assignment is unavailable."},503);
    if(!yardAssignment||String(yardAssignment.staff_id).toLowerCase()!==String(currentUser.staffId).toLowerCase()||
       (currentUser.yardRoleId&&String(yardAssignment.yard_role_id).toLowerCase()!==String(currentUser.yardRoleId).toLowerCase()))
-     return json({error:"An active reciprocal YARD ROLE assignment is required for this department."},403);
+     return json({error:"An active reciprocal WORKSITE ROLE assignment is required for this department."},403);
    const [{data:yardRole,error:yardRoleError},{data:departmentRows,error:departmentRowsError}]=await Promise.all([
      db.from("yard_roles").select("id,name,description,status").eq("id",yardAssignment.yard_role_id).eq("status","ACTIVE").maybeSingle(),
      db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage").eq("yard_role_id",yardAssignment.yard_role_id),
    ]);
-   if(yardRoleError||departmentRowsError||!yardRole)return json({error:"Canonical YARD ROLE permission profile is unavailable."},503);
+   if(yardRoleError||departmentRowsError||!yardRole)return json({error:"Canonical WORKSITE ROLE permission profile is unavailable."},503);
    try{resolvedYardRole=resolveYardRolePermissions(yardRole,departmentRows||[])}
-   catch(error){return json({error:error instanceof Error?error.message:"Canonical YARD ROLE permission profile is invalid."},503)}
+   catch(error){return json({error:error instanceof Error?error.message:"Canonical WORKSITE ROLE permission profile is invalid."},503)}
    moduleRights=resolveYardRoleModulePermissions(resolvedYardRole);
    const downtime=moduleRights.DOWNTIME;
    const staffManagement=moduleRights["Staff & Management"];
@@ -266,7 +269,7 @@ Deno.serve(async(req)=>{
  }
  if(action==="user-staff-activate"){
    if(!priv.canManageUsers)return json({error:"Management MANAGE permission or immutable DEV authority is required to activate USER identities."},403);
-   if(Deno.env.get("DOWNTIME_CANONICAL_AUTH_READY")!=="true")return json({error:"Canonical USER sessions and YARD ROLE authorization are not yet active. The USER remains disabled."},503);
+   if(Deno.env.get("DOWNTIME_CANONICAL_AUTH_READY")!=="true")return json({error:"Canonical USER sessions and WORKSITE ROLE authorization are not yet active. The USER remains disabled."},503);
    const userId=String(body.userId||"");
    if(!/^[0-9a-f-]{36}$/i.test(userId))return json({error:"Immutable USER ID required."},400);
    const target=bank.users.find((item:any)=>String(item.userId||"").toLowerCase()===userId.toLowerCase());
@@ -274,11 +277,11 @@ Deno.serve(async(req)=>{
    const {data:assignment,error:assignmentError}=await db.from("yard_role_assignments")
      .select("user_id,staff_id,yard_role_id,status,version,verified_at")
      .eq("user_id",target.userId).eq("status","ACTIVE").maybeSingle();
-   if(assignmentError||!assignment)return json({error:"A persisted active canonical YARD ROLE assignment is required; USER remains inactive."},409);
+   if(assignmentError||!assignment)return json({error:"A persisted active canonical WORKSITE ROLE assignment is required; USER remains inactive."},409);
    const {data:role,error:roleError}=await db.from("yard_roles").select("id,name,description,status").eq("id",assignment.yard_role_id).eq("status","ACTIVE").maybeSingle();
    const {data:permissions,error:permissionsError}=await db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage").eq("yard_role_id",assignment.yard_role_id);
-   if(roleError||permissionsError||!role)return json({error:"Assigned canonical YARD ROLE is no longer active."},409);
-   try{resolveYardRolePermissions(role,permissions||[])}catch(error){return json({error:error instanceof Error?error.message:"Assigned YARD ROLE permission matrix is no longer valid."},409)}
+   if(roleError||permissionsError||!role)return json({error:"Assigned canonical WORKSITE ROLE is no longer active."},409);
+   try{resolveYardRolePermissions(role,permissions||[])}catch(error){return json({error:error instanceof Error?error.message:"Assigned WORKSITE ROLE permission matrix is no longer valid."},409)}
    const roleAssignment={userId:assignment.user_id,staffId:assignment.staff_id,yardRoleId:assignment.yard_role_id,status:assignment.status,version:Number(assignment.version),verifiedAt:assignment.verified_at};
    let activation;
    try{activation=activatePendingUserStaffProvisioning(bank,roleAssignment,{userId:currentUser.userId,username:currentUser.username,displayName:currentUser.displayName||currentUser.username})}catch(error){return json({error:error instanceof Error?error.message:"USER provisioning activation failed."},400)}
@@ -294,6 +297,40 @@ Deno.serve(async(req)=>{
    });
    if(commitError||!commit)return json({error:commitError?.message?.includes("VERSION_CONFLICT")?"Central USER directory changed. Refresh before activation.":"USER activation commit failed."},409);
    return json({ok:true,replayed:false,version:Number(commit.version),userId:activation.user.userId,username:activation.user.username,enabled:true,yardRoleId:roleAssignment.yardRoleId});
+ }
+ if(action==="user-staff-remove"){
+   // Permanent removal of one USER is a destructive identity lifecycle action: like the
+   // existing user-delete and identity-reset it is limited to the immutable DEV.
+   if(!isDevRoot)return json({error:"Only the immutable DEV may permanently remove a USER."},403);
+   const userId=String(body.userId||"");
+   if(!/^[0-9a-f-]{36}$/i.test(userId))return json({error:"Immutable USER ID required."},400);
+   if(!row||!Number.isInteger(Number(row.version)))return json({error:"Central USER directory version is unavailable."},503);
+   if(!Number.isInteger(Number(body.version))||Number(body.version)!==Number(row.version))return json({error:"Central USER directory changed. Refresh and retry the removal."},409);
+   const [{data:targetRoots,error:targetRootsError},{data:devBootstrap,error:devBootstrapError}]=await Promise.all([
+     db.from("downtime_roots_assignments").select("roots_class,status").eq("user_id",userId).maybeSingle(),
+     db.from("downtime_roots_bootstrap").select("user_id").eq("singleton",true).maybeSingle()
+   ]);
+   if(targetRootsError||devBootstrapError)return json({error:"Protected ROOTS registry is unavailable."},503);
+   let removal;
+   try{
+     removal=buildUserStaffRemoval(bank,{
+       userId,username:String(body.username||""),confirmation:String(body.confirmation||""),
+       devUserId:devBootstrap?.user_id||null,rootsActive:targetRoots?.status==="ACTIVE",
+       actor:{userId:currentUser.userId,username:currentUser.username,displayName:currentUser.displayName||currentUser.username}
+     },new Date().toISOString());
+   }catch(error){return json({error:error instanceof Error?error.message:"USER removal request is invalid."},400)}
+   const {data:commit,error:commitError}=await db.rpc("downtime_user_staff_remove",{
+     p_expected_version:Number(body.version),
+     p_payload:removal.payload,
+     p_user_id:removal.user.userId,
+     p_username:removal.user.username,
+     p_actor_user_id:currentUser.userId,
+     p_actor_username:currentUser.username,
+     p_actor_display_name:currentUser.displayName||currentUser.username,
+     p_details:removal.auditEvent
+   });
+   if(commitError||!commit)return json({error:commitError?.message?.includes("VERSION_CONFLICT")?"Central USER directory changed. Refresh and retry the removal.":commitError?.message||"USER removal commit failed."},409);
+   return json({ok:true,version:Number(commit.version),username:removal.user.username,userId:removal.user.userId,staffName:removal.staffName,staffOutcome:removal.staffOutcome,revokedSessions:Number(commit.revokedSessions||0),revokedRoleAssignments:Number(commit.revokedRoleAssignments||0)});
  }
  if(action==="identity-reset"){
    if(!isDevRoot)return json({error:"Only the currently authenticated immutable DEV may perform the one-time identity reset."},403);
@@ -591,7 +628,7 @@ Deno.serve(async(req)=>{
        }
        nextAppData.weeks=mergedWeeks;
      }
-     // The Management YARD ROLE is not an editor for global application settings.
+     // The Management WORKSITE ROLE is not an editor for global application settings.
      nextAppData.areas=bank.appData?.areas||[];
      nextAppData.reasons=bank.appData?.reasons||[];
      nextAppData.shiftSchedule=bank.appData?.shiftSchedule||{};
@@ -643,7 +680,7 @@ Deno.serve(async(req)=>{
        }
        const incomingRoster=Array.isArray(nextAppData.staffRoster)?nextAppData.staffRoster:[];
        for(const [name,profile] of Object.entries(currentProfiles) as [string,any][]){
-         if((profile as any)?.linkedUserId&&!incomingRoster.includes(name))return json({error:"Linked STAFF roster entries cannot be removed through tracker saves."},409);
+         if((profile as any)?.linkedUserId&&String((profile as any)?.status||"").toUpperCase()!=="PROVISIONING"&&!incomingRoster.includes(name))return json({error:"Linked STAFF roster entries cannot be removed through tracker saves."},409);
        }
        for(const [name,profile] of Object.entries(incomingProfiles) as [string,any][]){
          const existing=(currentProfiles as any)[name];
@@ -663,7 +700,7 @@ Deno.serve(async(req)=>{
        if("stationLocked" in existing)merged.stationLocked=existing.stationLocked===true;else delete merged.stationLocked;
        savedProfiles[name]=merged;
      }
-     nextAppData.operatorProfiles=savedProfiles;
+     nextAppData.operatorProfiles=withoutPendingStaff(savedProfiles);
      if(priv.canManageStaff){
        bank.staff.profiles=savedProfiles;
        bank.staff.roster=Array.isArray(nextAppData.staffRoster)?nextAppData.staffRoster:(bank.staff.roster||[]);
@@ -757,13 +794,13 @@ Deno.serve(async(req)=>{
        if(department){
          const departmentRoles:Record<string,string[]>={"SCPL":["Main Operator","Picking Line Crew"],"R&M":["Mechanic"],"Management":["Manager"],"SCFL":["Floor Crew"],"Traffic":["Gateman"]};
          if(!Object.prototype.hasOwnProperty.call(departmentRoles,department))return json({error:"Invalid staff department"},400);
-         if(!departmentRoles[department].includes(String(profile.onSiteRole||"")))return json({error:"YARD ROLE does not match the selected department"},400);
+         if(!departmentRoles[department].includes(String(profile.onSiteRole||"")))return json({error:"WORKSITE ROLE does not match the selected department"},400);
          if(department==="SCPL"&&canManageAssignments){
            const requestedStation=String(profile.station??profile.assignedStation??"").trim();
            if(requestedStation){
              const stationConfig=Array.isArray(bank.appData?.stationConfig)?bank.appData.stationConfig:[];
              const selected=stationConfig.find((station:any)=>String(station.id||"")===requestedStation||String(station.name||"").toLowerCase()===requestedStation.toLowerCase()||(String(station.name||"")+" · "+String(station.category||"GENERAL")).toLowerCase()===requestedStation.toLowerCase());
-             if(!selected||!/^station-[1-6]$/.test(String(selected.id||"")))return json({error:"SCPL staff may only be assigned to Stations 1-6"},400);
+             if(!selected||!isAssignableScplStation(selected))return json({error:"SCPL staff may only be assigned to Stations 1-6"},400);
            }
          }else if(department!=="SCPL"&&canManageAssignments){
            profile.station="";
@@ -831,7 +868,7 @@ Deno.serve(async(req)=>{
      const rosterMap=new Map<string,string>();
      [...retainedRoster,...incomingRoster].forEach((name:string)=>{const key=name.toLocaleLowerCase();if(!rosterMap.has(key))rosterMap.set(key,name)});
      if(rosterMap.size>250)return json({error:"The combined staff roster cannot exceed 250 entries. No entries were saved."},409);
-     nextAppData.operatorProfiles=newProfiles;
+     nextAppData.operatorProfiles=withoutPendingStaff(newProfiles);
      nextAppData.staffRoster=[...rosterMap.values()];
      nextAppData.staffRoles=nextStaffRoles;
      bank.staff.profiles=newProfiles;bank.staff.roster=nextAppData.staffRoster.slice();
@@ -860,7 +897,7 @@ Deno.serve(async(req)=>{
        if(hasLockValue)existing.stationLocked=willBeLocked;else if(wasLocked)existing.stationLocked=true;
        (newProfiles as any)[name]=existing;
      }
-     nextAppData.operatorProfiles=newProfiles;
+     nextAppData.operatorProfiles=withoutPendingStaff(newProfiles);
      nextAppData.staffRoster=bank.staff.roster||bank.appData?.staffRoster||[];
      bank.staff.profiles=newProfiles;
    }
@@ -888,9 +925,9 @@ Deno.serve(async(req)=>{
    if(!displayName||displayName.length>80)return json({error:"Display name must contain 1–80 characters."},400);
    const idx=bank.users.findIndex((u:any)=>u.username.toLowerCase()===username.toLowerCase());
    const existing=idx>=0?bank.users[idx]:null;
-   if(!existing)return json({error:"New accounts must use the canonical USER + STAFF + YARD ROLE provisioning workflow."},409);
+   if(!existing)return json({error:"New accounts must use the canonical USER + STAFF + WORKSITE ROLE provisioning workflow."},409);
    const canonicalIdentity=!!existing.userId&&!!existing.staffId;
-   if(canonicalIdentity&&body.tier!=null)return json({error:"Canonical YARD ROLE identities cannot receive legacy tier claims."},400);
+   if(canonicalIdentity&&body.tier!=null)return json({error:"Canonical WORKSITE ROLE identities cannot receive legacy tier claims."},400);
    const newTier=canonicalIdentity?undefined:String(body.tier||existing.tier||"USER");
    // The immutable root OWNER is "DEV" in single-company installs; in a platform company it is the
    // first OWNER the company created. Only the root can ever hold the OWNER tier, so OWNER implies root.
@@ -1037,7 +1074,7 @@ Deno.serve(async(req)=>{
    return json({version:(row?.version||0)+1,updatedAt:new Date().toISOString()});
  }
  if(action==="tiers-save"){
-   return json({error:"Legacy account-tier permissions are retired. Configure department access through canonical YARD ROLE."},410);
+   return json({error:"Legacy account-tier permissions are retired. Configure department access through canonical WORKSITE ROLE."},410);
  }
  if(action==="logout"){await db.from("downtime_central_sessions").delete().eq("token_hash",tokenHash);return json({ok:true});}
  return json({error:"Unknown action"},400);

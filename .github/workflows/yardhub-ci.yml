@@ -54,3 +54,5 @@ jobs:
         run: npm run test:ui-polish
       - name: Automatic refresh across devices (GitHub-only branch check, in-memory fake GitHub)
         run: npm run test:auto-refresh
+      - name: USER provisioning, preset Worksite Roles, Stations 1-6 assignment and permanent USER removal (in-memory fake GitHub)
+        run: npm run test:user-lifecycle

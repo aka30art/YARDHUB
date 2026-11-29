@@ -123,6 +123,7 @@
     async setPlantStatus(plantOn,version){return call("set-plant-status",{plantOn,version})},
     async saveUser(data,version){return call("user-save",{...data,version})},
     async deleteUser(username,version){return call("user-delete",{username,version})},
+    async removeUserStaff(userId,username,confirmation,version){return call("user-staff-remove",{userId,username,confirmation,version})},
     async saveStaff(name,profile,version){return call("staff-save",{name,profile,version})},
     async saveTiers(tiers,version){return call("tiers-save",{tiers,version})},
     async signedStaffPhotoUpload(name){return call("staff-photo-url",{name})},

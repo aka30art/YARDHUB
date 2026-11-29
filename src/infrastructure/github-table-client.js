@@ -113,7 +113,7 @@ function applyBootstrapIdentityTrigger(tables, tableName, values, now) {
   const seeds = [
     {
       role_key: "DEV1", display_name: "DEV1", visibility: "DEV_ONLY",
-      description: "Protected ROOTED role. May manage YARD ROLE definitions and assign ADMIN ROOTS; cannot browse the ROOTS directory, assign DEV1, reclassify or revoke ROOTS.",
+      description: "Protected ROOTED role. May manage WORKSITE ROLE definitions and assign ADMIN ROOTS; cannot browse the ROOTS directory, assign DEV1, reclassify or revoke ROOTS.",
       capabilities: {
         canBrowseRoots: false, canAssignDev1: false, canAssignAdmin: true,
         canManageYardRoles: true, hasAutomaticDepartmentManage: true,
@@ -122,7 +122,7 @@ function applyBootstrapIdentityTrigger(tables, tableName, values, now) {
     },
     {
       role_key: "ADMIN", display_name: "ADMIN", visibility: "DEV_ONLY",
-      description: "Protected ROOTED role. May manage YARD ROLE definitions; cannot browse the ROOTS directory or assign, reclassify or revoke ROOTS.",
+      description: "Protected ROOTED role. May manage WORKSITE ROLE definitions; cannot browse the ROOTS directory or assign, reclassify or revoke ROOTS.",
       capabilities: {
         canBrowseRoots: false, canAssignDev1: false, canAssignAdmin: false,
         canManageYardRoles: true, hasAutomaticDepartmentManage: true,

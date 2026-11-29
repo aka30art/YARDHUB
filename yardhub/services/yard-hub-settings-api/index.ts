@@ -15,6 +15,25 @@ const headers = {
   "Vary": "Origin",
   "Content-Type": "application/json",
 };
+// The six fixed STAFF operational roles are preset as canonical Worksite Roles so they can be
+// assigned without being created first. Each preset gets INPUT on its own department and OFF
+// elsewhere; protected ROOTS can change the matrix afterwards in ACCESS AND RIGHTS.
+const worksiteRoleDepartments = ["SCPL", "R&M", "Management", "SCFL", "Traffic"] as const;
+const worksiteRolePresets = ([
+  ["Manager", "Management"],
+  ["Mechanic", "R&M"],
+  ["Picking Line Crew", "SCPL"],
+  ["Floor Crew", "SCFL"],
+  ["Gateman", "Traffic"],
+  ["Main Operator", "SCPL"],
+] as const).map(([name, home]) => ({
+  name,
+  description: "Preset Worksite Role · " + home,
+  permissions: worksiteRoleDepartments.map(department => {
+    const on = department === home;
+    return { department, can_view: on, can_enter: on, can_edit: false, can_manage: false };
+  }),
+}));
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 const digest = async (value: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
@@ -124,16 +143,16 @@ Deno.serve(async (req: Request) => {
   if (user.userId && user.staffId && !rootCapabilities.hasAutomaticDepartmentManage) {
     const { data: actorAssignment, error: actorAssignmentError } = await db.from("yard_role_assignments")
       .select("user_id,staff_id,yard_role_id,status").eq("user_id", user.userId).eq("status", "ACTIVE").maybeSingle();
-    if (actorAssignmentError) return json({ error: "Canonical YARD ROLE assignment is unavailable." }, 503);
+    if (actorAssignmentError) return json({ error: "Canonical WORKSITE ROLE assignment is unavailable." }, 503);
     if (actorAssignment && String(actorAssignment.staff_id).toLowerCase() === String(user.staffId).toLowerCase()) {
       const [{ data: actorRole, error: actorRoleError }, { data: actorPermissions, error: actorPermissionsError }] = await Promise.all([
         db.from("yard_roles").select("id,name,description,status").eq("id", actorAssignment.yard_role_id).eq("status", "ACTIVE").maybeSingle(),
         db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage").eq("yard_role_id", actorAssignment.yard_role_id),
       ]);
-      if (actorRoleError || actorPermissionsError) return json({ error: "Canonical YARD ROLE permissions are unavailable." }, 503);
+      if (actorRoleError || actorPermissionsError) return json({ error: "Canonical WORKSITE ROLE permissions are unavailable." }, 503);
       if (actorRole) {
         try { actorModuleRights = resolveYardRoleModulePermissions(resolveYardRolePermissions(actorRole, actorPermissions || [])); }
-        catch (error) { return json({ error: error instanceof Error ? error.message : "Canonical YARD ROLE permissions are invalid." }, 503); }
+        catch (error) { return json({ error: error instanceof Error ? error.message : "Canonical WORKSITE ROLE permissions are invalid." }, 503); }
       }
     }
   }
@@ -278,7 +297,7 @@ Deno.serve(async (req: Request) => {
       db.from("yard_role_assignments").select("user_id,staff_id,yard_role_id,status,version,verified_at"),
       db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage"),
     ]);
-    if (yardRolesError || roleAssignmentsError || rolePermissionsError) return json({ error: "Canonical YARD ROLE registry is unavailable." }, 503);
+    if (yardRolesError || roleAssignmentsError || rolePermissionsError) return json({ error: "Canonical WORKSITE ROLE registry is unavailable." }, 503);
     const { data: rootsAssignmentsForDirectory, error: rootsDirectoryError } = await db.from("downtime_roots_assignments")
       .select("user_id,staff_id,roots_class,status,version");
     if (rootsDirectoryError) return json({ error: "Protected ROOTS registry is unavailable." }, 503);
@@ -310,6 +329,7 @@ Deno.serve(async (req: Request) => {
         };
       }).sort((a: any, b: any) => a.username.localeCompare(b.username)),
       yardRoles: assignableYardRoles,
+      presetRolesMissing: rootCapabilities.canManageYardRoles && worksiteRolePresets.some(preset => !(yardRoles || []).some((role: any) => String(role.name || "").trim().toLowerCase() === preset.name.toLowerCase())),
       roleCatalogue: rootCapabilities.canManageYardRoles ? (yardRoles || []).map((role: any) => ({ ...role, permissions: (rolePermissions || []).filter((row: any) => String(row.yard_role_id).toLowerCase() === String(role.id).toLowerCase()).map((row: any) => ({ department: row.department, can_view: row.can_view === true, can_enter: row.can_enter === true, can_edit: row.can_edit === true, can_manage: row.can_manage === true })) })) : [],
       rootsAuthority,
       canManageYardRoles: rootCapabilities.canManageYardRoles,
@@ -333,22 +353,35 @@ Deno.serve(async (req: Request) => {
   if (!isProtectedRoot) return json({ error: "This WS PILOT administration action is restricted to protected ROOTS identities." }, 403);
 
   if (["save-user-tier", "remove-user-tier", "save-tier-settings"].includes(String(action))) {
-    return json({ error: "Legacy WS PILOT tiers are retired. Configure canonical department permissions through YARD ROLE." }, 410);
+    return json({ error: "Legacy WS PILOT tiers are retired. Configure canonical department permissions through WORKSITE ROLE." }, 410);
+  }
+
+  if (action === "yard-role-presets") {
+    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may create canonical Worksite Role definitions." }, 403);
+    if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
+    const { data: ensured, error: ensureError } = await db.rpc("yard_role_ensure_presets", {
+      p_presets: worksiteRolePresets,
+      p_actor_user_id: user.userId,
+      p_actor_username: String(user.username),
+      p_actor_display_name: String(user.displayName || user.username),
+    });
+    if (ensureError || !ensured) return json({ error: ensureError?.message || "Preset Worksite Roles could not be saved." }, 409);
+    return json({ ok: true, created: ensured.created || [] });
   }
 
   if (action === "yard-role-save") {
-    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may create or change canonical YARD ROLE definitions." }, 403);
+    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may create or change canonical WORKSITE ROLE definitions." }, 403);
     if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
     const roleId = String(body.roleId || crypto.randomUUID());
-    if (!/^[0-9a-f-]{36}$/i.test(roleId)) return json({ error: "Canonical YARD ROLE ID is invalid." }, 400);
+    if (!/^[0-9a-f-]{36}$/i.test(roleId)) return json({ error: "Canonical WORKSITE ROLE ID is invalid." }, 400);
     const expectedVersion = Number(body.version ?? 0);
-    if (!Number.isInteger(expectedVersion) || expectedVersion < 0) return json({ error: "A valid YARD ROLE version is required." }, 400);
+    if (!Number.isInteger(expectedVersion) || expectedVersion < 0) return json({ error: "A valid WORKSITE ROLE version is required." }, 400);
     const name = String(body.name || "").trim();
     const description = String(body.description || "").trim();
     const status = String(body.status || "DRAFT").toUpperCase();
     const permissions = Array.isArray(body.permissions) ? body.permissions : null;
     if (!name || name.length > 80 || description.length > 500 || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !permissions) {
-      return json({ error: "YARD ROLE name, description, status and five-department permission matrix are required." }, 400);
+      return json({ error: "WORKSITE ROLE name, description, status and five-department permission matrix are required." }, 400);
     }
     const { data: saved, error: saveError } = await db.rpc("yard_role_save_definition", {
       p_role_id: roleId,
@@ -361,16 +394,16 @@ Deno.serve(async (req: Request) => {
       p_actor_username: String(user.username),
       p_actor_display_name: String(user.displayName || user.username),
     });
-    if (saveError || !saved) return json({ error: saveError?.message?.includes("YARD_ROLE_VERSION_CONFLICT") ? "YARD ROLE changed elsewhere. Refresh and try again." : saveError?.message || "YARD ROLE definition could not be saved." }, 409);
+    if (saveError || !saved) return json({ error: saveError?.message?.includes("YARD_ROLE_VERSION_CONFLICT") ? "WORKSITE ROLE changed elsewhere. Refresh and try again." : saveError?.message || "WORKSITE ROLE definition could not be saved." }, 409);
     return json({ ok: true, role: saved });
   }
 
   if (action === "assign-user-role") {
-    if (!rootCapabilities.canManageYardRoles && !canManageStaffDirectory) return json({ error: "Management MANAGE or protected ROOTS authority is required to assign a YARD ROLE." }, 403);
+    if (!rootCapabilities.canManageYardRoles && !canManageStaffDirectory) return json({ error: "Management MANAGE or protected ROOTS authority is required to assign a WORKSITE ROLE." }, 403);
     const targetUserId = String(body.userId || "");
     const yardRoleId = String(body.yardRoleId || "");
     if (!/^[0-9a-f-]{36}$/i.test(targetUserId)) return json({ error: "Immutable USER ID required." }, 400);
-    if (!/^[0-9a-f-]{36}$/i.test(yardRoleId)) return json({ error: "A canonical YARD ROLE ID is required." }, 400);
+    if (!/^[0-9a-f-]{36}$/i.test(yardRoleId)) return json({ error: "A canonical WORKSITE ROLE ID is required." }, 400);
     if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
     const target = (Array.isArray(bank.users) ? bank.users : []).find((account: any) =>
       String(account.userId || "").toLowerCase() === targetUserId.toLowerCase()
@@ -385,14 +418,14 @@ Deno.serve(async (req: Request) => {
     const isImmutableDevTarget = String(devBootstrap?.user_id || "").toLowerCase() === targetUserId.toLowerCase();
     const managerAssignsOrdinaryUser = !isProtectedRoot && canManageStaffDirectory && !targetRoots && !isImmutableDevTarget;
     if (managerAssignsOrdinaryUser && String(targetUserId).toLowerCase() === String(user.userId).toLowerCase()) {
-      return json({ error: "Management MANAGE cannot assign a YARD ROLE to its own USER identity." }, 403);
+      return json({ error: "Management MANAGE cannot assign a WORKSITE ROLE to its own USER identity." }, 403);
     }
     if (!managerAssignsOrdinaryUser && !canAssignYardRoleToTarget(rootsAuthority, targetRootsAuthority, isImmutableDevTarget)) {
-      return json({ error: targetRootsAuthority ? "Only DEV may assign or change a YARD ROLE for another protected ROOTS identity." : "The immutable DEV identity cannot receive an ordinary YARD ROLE." }, 403);
+      return json({ error: targetRootsAuthority ? "Only DEV may assign or change a WORKSITE ROLE for another protected ROOTS identity." : "The immutable DEV identity cannot receive an ordinary WORKSITE ROLE." }, 403);
     }
     const isPending = target.provisioning?.stage === "YARD_ROLE_PENDING";
-    if (isPending && target.provisioning.requestedYardRoleId !== yardRoleId) return json({ error: "Selected YARD ROLE does not match the provisioned request." }, 409);
-    if (!isPending && (target.enabled !== true || target.status !== "ACTIVE" || !target.staffId)) return json({ error: "Only an active linked USER can receive a direct YARD ROLE reassignment." }, 409);
+    if (isPending && target.provisioning.requestedYardRoleId !== yardRoleId) return json({ error: "Selected WORKSITE ROLE does not match the provisioned request." }, 409);
+    if (!isPending && (target.enabled !== true || target.status !== "ACTIVE" || !target.staffId)) return json({ error: "Only an active linked USER can receive a direct WORKSITE ROLE reassignment." }, 409);
     const profiles = Object.values(bank.staff?.profiles || {}) as any[];
     const linkedProfile = profiles.find((profile: any) =>
       profile && String(profile.staffId || "").toLowerCase() === String(target.staffId || "").toLowerCase() &&
@@ -404,17 +437,17 @@ Deno.serve(async (req: Request) => {
     }
     const { data: role, error: roleError } = await db.from("yard_roles").select("id,name,description,status").eq("id", yardRoleId).eq("status", "ACTIVE").maybeSingle();
     const { data: permissions, error: permissionsError } = await db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage").eq("yard_role_id", yardRoleId);
-    if (roleError || permissionsError || !role) return json({ error: "Selected canonical YARD ROLE is unavailable." }, 409);
+    if (roleError || permissionsError || !role) return json({ error: "Selected canonical WORKSITE ROLE is unavailable." }, 409);
     let resolvedTargetRole: any;
     try { resolvedTargetRole = resolveYardRolePermissions(role, permissions || []); }
-    catch (error) { return json({ error: error instanceof Error ? error.message : "YARD ROLE permission matrix is invalid." }, 409); }
+    catch (error) { return json({ error: error instanceof Error ? error.message : "WORKSITE ROLE permission matrix is invalid." }, 409); }
     if (managerAssignsOrdinaryUser) {
       const requestedModuleRights = resolveYardRoleModulePermissions(resolvedTargetRole);
       for (const [department, requestedRights] of Object.entries(requestedModuleRights) as Array<[string, any]>) {
         const actorRights = actorModuleRights[department] || {};
         for (const capability of ["view", "enter", "edit", "manage"]) {
           if (requestedRights[capability] === true && actorRights[capability] !== true) {
-            return json({ error: "Management MANAGE may only assign YARD ROLES whose department permissions do not exceed the assigning user's own authority." }, 403);
+            return json({ error: "Management MANAGE may only assign WORKSITE ROLES whose department permissions do not exceed the assigning user's own authority." }, 403);
           }
         }
       }
@@ -443,7 +476,7 @@ Deno.serve(async (req: Request) => {
       });
       assignment = assigned.data; assignmentError = assigned.error;
     }
-    if (assignmentError || !assignment) return json({ error: assignmentError?.message?.includes("YARD_ROLE_ASSIGNMENT_VERSION_CONFLICT") ? "YARD ROLE assignment changed elsewhere. Refresh and try again." : assignmentError?.message || "Canonical YARD ROLE assignment failed." }, 409);
+    if (assignmentError || !assignment) return json({ error: assignmentError?.message?.includes("YARD_ROLE_ASSIGNMENT_VERSION_CONFLICT") ? "WORKSITE ROLE assignment changed elsewhere. Refresh and try again." : assignmentError?.message || "Canonical WORKSITE ROLE assignment failed." }, 409);
     return json({ ok: true, assignment });
   }
 
@@ -461,7 +494,7 @@ Deno.serve(async (req: Request) => {
       String(account.username || "").toLowerCase() === targetUsername.toLowerCase()
     );
     if (!target) return json({ error: "Central user account not found." }, 404);
-    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical YARD ROLE identities cannot be assigned legacy WS PILOT tiers." }, 409);
+    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical WORKSITE ROLE identities cannot be assigned legacy WS PILOT tiers." }, 409);
     const targetLegacyTier = String(target.tier || "USER").toUpperCase();
     if (targetLegacyTier === "OWNER" && nextTier !== "OWNER") {
       return json({ error: "The DEV root account must remain assigned to the OWNER WS PILOT tier." }, 403);
@@ -507,7 +540,7 @@ Deno.serve(async (req: Request) => {
       String(account.username || "").toLowerCase() === targetUsername.toLowerCase()
     );
     if (!target) return json({ error: "Central user account not found." }, 404);
-    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical YARD ROLE identities cannot have legacy WS PILOT tier assignments removed." }, 409);
+    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical WORKSITE ROLE identities cannot have legacy WS PILOT tier assignments removed." }, 409);
     const root = isRootAdmin(user, hubTier, legacyTier);
     if (!root && !editableByAdmin.includes(assignedHubTier(configRow.payload, target.username) as any)) {
       return json({ error: "ADMIN cannot remove protected WS PILOT tier assignments." }, 403);
