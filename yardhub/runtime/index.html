@@ -5,7 +5,7 @@
 <script id="yardhub-boot-gate">
 /* Full-page reload without screens switching. Before the first paint: when this tab has a
    saved data connection or company session to restore, show only the neutral
-   "Opening YARD HUB…" screen until the restored destination (YARD HUB, or the PIN screen when
+   "Opening WS PILOT…" screen until the restored destination (WS PILOT, or the PIN screen when
    no USER session can be resumed) is ready. Otherwise keep the page blank until the GitHub
    bootstrap decides which sign-in screen is actually needed, so the default connect card never
    flashes. Every exit calls YARDHUB_BOOT_REVEAL(); a safety timeout reveals the page anyway. */
@@ -29,7 +29,7 @@
 })();
 </script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1721"><title>Plant Downtime Tracker</title>
+<meta name="theme-color" content="#0b1721"><title>WS PILOT</title><meta name="application-name" content="WS PILOT"><meta name="apple-mobile-web-app-title" content="WS PILOT"><link rel="icon" href="assets/brand/wspilot-icon.svg" type="image/svg+xml"><link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/brand/favicon-16.png" sizes="16x16" type="image/png"><link rel="icon" href="assets/brand/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" sizes="180x180">
 <style>
 :root{--bg:#07131c;--panel:#101f2b;--panel2:#1a2d3b;--line:#334b5d;--text:#f3f6f8;--muted:#9aafbd;--yellow:#ffc400;--blue:#1687f8;--red:#ff725e;--shadow:0 12px 32px #0005}
 *{box-sizing:border-box}
@@ -542,7 +542,7 @@ body.overview-overlay-open{overflow:hidden}
 .staff-roster-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px}.staff-roster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px}.staff-roster-card{display:flex;align-items:center;gap:12px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;padding:12px;min-width:0}.staff-roster-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#091721;border:1px solid #526779;flex:0 0 52px}.staff-roster-info{flex:1;min-width:0}.staff-roster-name{font-weight:900;overflow-wrap:anywhere}.staff-roster-station{font-size:12px;color:var(--muted);margin-top:3px}.staff-roster-status{font-size:10px;font-weight:900;margin-top:5px;letter-spacing:.4px}.staff-roster-status.off{color:#ff9b8e}.staff-settings-icon{width:40px;height:40px;padding:0;flex:0 0 40px;font-size:19px}.staff-modal-backdrop{position:fixed;inset:0;z-index:10000;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}.staff-modal-backdrop[hidden]{display:none}.staff-modal{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #3b566a;border-radius:16px;box-shadow:0 24px 80px #0009}.staff-modal-head,.staff-modal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #334b5c}.staff-modal-head h2{margin:4px 0 0;font-size:20px}.staff-modal-body{padding:15px;display:grid;gap:13px}.staff-modal-photo{display:flex;align-items:center;gap:12px}.staff-modal-photo img{width:80px;height:80px;object-fit:cover;border-radius:50%;background:#091721;border:1px solid #526779}.staff-photo-tools{display:flex;gap:6px;flex-wrap:wrap}.staff-photo-tools button,.staff-file-label{font-size:11px;padding:8px}.staff-file-label{display:inline-flex;position:relative;overflow:hidden;border:1px solid #334b5c;background:#203747;border-radius:8px;font-weight:800;cursor:pointer}.staff-file-label input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.staff-modal-body .field{margin:0}.staff-modal-body input:not([type=file]),.staff-modal-body select{width:100%;background:#091721;border:1px solid #334b5c;border-radius:8px;color:var(--text);padding:10px}.staff-modal-body select#smStation{box-sizing:border-box;min-width:0;max-width:100%;padding-right:42px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23b6c6d1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px;cursor:pointer}.staff-modal-body select#smStation:disabled{opacity:.65;cursor:not-allowed}.staff-modal-toggle{display:flex;gap:10px;align-items:flex-start;background:#0a1924;border:1px solid #30485a;border-radius:10px;padding:12px;cursor:pointer}.staff-modal-toggle input{width:18px;height:18px;margin:2px 0;flex:0 0 18px}.staff-modal-toggle strong,.staff-modal-toggle small{display:block}.staff-modal-toggle small{font-size:11px;color:var(--muted);margin-top:2px}.staff-modal-foot{border-top:1px solid #334b5c;border-bottom:0;flex-wrap:wrap}.staff-modal-foot #smRemove{margin-right:auto}@media(max-width:520px){.staff-modal-backdrop{padding:8px}.staff-modal{max-height:calc(100dvh - 16px)}.staff-modal-body{padding:12px}.staff-modal-head,.staff-modal-foot{padding:12px}.staff-photo-tools{gap:5px}.staff-photo-tools button,.staff-file-label{font-size:10px;padding:7px}.staff-modal-foot #smRemove{flex:1 1 100%;margin-right:0}.staff-modal-foot #smCancel,.staff-modal-foot #smSave{flex:1 1 calc(50% - 5px)}}
 </style>
 <style id="staff-workspace-layout-corrections">
-/* STAFF workspace uses the same full-width YARD HUB administration canvas. */
+/* STAFF workspace uses the same full-width WS PILOT administration canvas. */
 .shell.staff-workspace-active{grid-template-columns:minmax(0,1fr)!important}
 .shell.staff-workspace-active>.side{display:contents!important}
 .shell.staff-workspace-active>.side>.brand,.shell.staff-workspace-active>.side>.nav-menu,.shell.staff-workspace-active>.side>.sidefoot{display:none!important}
@@ -621,7 +621,7 @@ body.overview-overlay-open{overflow:hidden}
 </style>
 <style>
 
-/* YARD HUB · authenticated application launcher */
+/* WS PILOT · authenticated application launcher */
 .yard-hub{min-height:100vh;padding:clamp(14px,3.4vw,42px);background:radial-gradient(ellipse at 12% -15%,#19334a 0,#0a1b2b 44%,#06131f 100%);color:#f4f7fa}
 .yard-hub[hidden]{display:none!important}
 .yard-hub-inner{width:min(1480px,100%);margin:0 auto}
@@ -719,18 +719,18 @@ body.section-page-open .shell{grid-template-columns:minmax(0,1fr)!important}
 body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;gap:9px}
 @media(max-width:600px){body.section-page-open main{padding-top:12px}body.section-page-open #returnMainMenu{width:100%;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){body.section-page-open *{scroll-behavior:auto!important;transition:none!important}}
-</style><link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="yardhub-platform.css">
+</style><link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="yardhub-platform.css"><link rel="stylesheet" href="wspilot-brand.css">
 </head>
-<body><div id="yardhubBootSplash" role="status" aria-busy="true" aria-live="polite"><div class="yardhub-boot-splash-inner"><header class="yardhub-github-connect-brand" aria-hidden="true"><div class="yardhub-github-connect-wordmark"><span>YARD</span><strong>HUB</strong><sup>®</sup></div><p>YARD OPERATIONS CORE</p></header><div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div><p class="yardhub-boot-splash-text">Opening YARD HUB…</p></div></div><div id="authGate"><div class="authbox authbox-central"><div class="auth-brand" aria-label="YARD HUB — Yard Operations Core"><div class="auth-brand-wordmark"><span>YARD</span><strong>HUB<sup>®</sup></strong></div><p>YARD OPERATIONS CORE</p></div><div class="auth-divider" aria-hidden="true"><span></span><i></i><span></span></div><h2>DOWNTIME · CENTRAL LOGIN</h2><p class="muted">Select your USER and enter your PIN.</p><label for="centralUsername">USERNAME</label><select id="centralUsername" class="input" aria-label="Select central USER"><option value="">SELECT USER</option></select><label for="teamPin" class="auth-field-label">4–8 DIGIT PIN</label><input id="teamPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4–8 digit PIN" aria-label="Central account PIN"><div class="pinpad" data-pinpad="teamPin"><div class="pinpad-grid"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">CLEAR</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button></div></div><button id="unlockBtn" class="primary">SIGN IN</button><button type="button" id="refreshAppBtn" class="quiet" style="width:100%;margin-top:8px">RESET LOGIN FORM</button><details id="firstDevBootstrapPanel" hidden style="margin-top:12px;padding:12px;border:1px solid #856d19;border-radius:10px;background:#241f10"><summary id="firstOwnerSummary" style="cursor:pointer;font-weight:900;color:#ffd21b">INITIALISE FIRST ROOT ACCOUNT · DEV</summary><p class="muted" id="firstOwnerIntro">First installation only. Create the immutable DEV owner account using the one-time setup code, then sign in with the PIN you choose.</p><label for="firstOwnerUsername" id="firstOwnerUsernameLabel" hidden>FIRST OWNER USERNAME</label><input id="firstOwnerUsername" hidden maxlength="32" autocomplete="off" placeholder="e.g. your name"><label for="devBootstrapPin">SET DEV PIN · 4–8 DIGITS</label><input id="devBootstrapPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><label for="devBootstrapPinConfirm">CONFIRM DEV PIN</label><input id="devBootstrapPinConfirm" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><button type="button" id="initialiseDevBtn" class="primary">INITIALISE DEV OWNER</button></details><div id="authMsg" role="status" aria-live="polite"></div></div></div>
+<body><div id="yardhubBootSplash" role="status" aria-busy="true" aria-live="polite"><div class="yardhub-boot-splash-inner"><header class="yardhub-github-connect-brand" aria-hidden="true"><div class="yardhub-github-connect-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div><p>WORKSITE PILOT</p></header><div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div><p class="yardhub-boot-splash-text">Opening WS PILOT…</p></div></div><div id="authGate"><div class="authbox authbox-central"><div class="auth-brand" aria-label="WS PILOT — Worksite Pilot"><div class="auth-brand-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div><p>WORKSITE PILOT</p></div><div class="auth-divider" aria-hidden="true"><span></span><i></i><span></span></div><h2>DOWNTIME · CENTRAL LOGIN</h2><p class="muted">Select your USER and enter your PIN.</p><label for="centralUsername">USERNAME</label><select id="centralUsername" class="input" aria-label="Select central USER"><option value="">SELECT USER</option></select><label for="teamPin" class="auth-field-label">4–8 DIGIT PIN</label><input id="teamPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4–8 digit PIN" aria-label="Central account PIN"><div class="pinpad" data-pinpad="teamPin"><div class="pinpad-grid"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">CLEAR</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button></div></div><button id="unlockBtn" class="primary">SIGN IN</button><button type="button" id="refreshAppBtn" class="quiet" style="width:100%;margin-top:8px">RESET LOGIN FORM</button><details id="firstDevBootstrapPanel" hidden style="margin-top:12px;padding:12px;border:1px solid #856d19;border-radius:10px;background:#241f10"><summary id="firstOwnerSummary" style="cursor:pointer;font-weight:900;color:#ffd21b">INITIALISE FIRST ROOT ACCOUNT · DEV</summary><p class="muted" id="firstOwnerIntro">First installation only. Create the immutable DEV owner account using the one-time setup code, then sign in with the PIN you choose.</p><label for="firstOwnerUsername" id="firstOwnerUsernameLabel" hidden>FIRST OWNER USERNAME</label><input id="firstOwnerUsername" hidden maxlength="32" autocomplete="off" placeholder="e.g. your name"><label for="devBootstrapPin">SET DEV PIN · 4–8 DIGITS</label><input id="devBootstrapPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><label for="devBootstrapPinConfirm">CONFIRM DEV PIN</label><input id="devBootstrapPinConfirm" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><button type="button" id="initialiseDevBtn" class="primary">INITIALISE DEV OWNER</button></details><div id="authMsg" role="status" aria-live="polite"></div></div></div>
 <div id="operatorGate" style="display:none"></div>
 <div id="spectatorView" style="display:none"></div>
 
-<section id="yardHub" class="yard-hub" hidden aria-label="YARD HUB application launcher">
+<section id="yardHub" class="yard-hub" hidden aria-label="WS PILOT application launcher">
   <div class="yard-hub-inner">
     <header class="yard-hero">
       <div class="yard-hero-content">
-        <div class="yard-wordmark"><span>YARD</span><strong>HUB<sup>®</sup></strong></div>
-        <p class="yard-tagline">YARD OPERATIONS CORE</p>
+        <div class="yard-wordmark"><img class="wspilot-logo wspilot-logo-full" src="assets/brand/wspilot-logo.svg" width="900" height="294" alt="WS PILOT"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div>
+        <p class="yard-tagline">WORKSITE PILOT</p>
         <div class="yard-hero-rule" aria-hidden="true"></div>
       </div>
       <div class="yard-session">
@@ -767,18 +767,18 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         <span class="yard-tile-divider" aria-hidden="true"></span>
         <span class="yard-tile-copy"><strong>R&amp;M</strong><small>REPAIRS &amp; MAINTENANCE</small><span class="yard-tile-status" id="yardRepairStatus">CHECKING ACCESS</span></span>
       </button>
-      <button class="yard-tile yard-tile-active" id="yardHubSettingsBtn" data-app="settings" type="button" aria-label="Open YARD HUB Settings" hidden>
+      <button class="yard-tile yard-tile-active" id="yardHubSettingsBtn" data-app="settings" type="button" aria-label="Open WS PILOT Settings" hidden>
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M42 10h16l3 10a32 32 0 0 1 7 4l10-4 8 14-7 7a32 32 0 0 1 0 9l7 7-8 14-10-4a32 32 0 0 1-7 4l-3 10H42l-3-10a32 32 0 0 1-7-4l-10 4-8-14 7-7a32 32 0 0 1 0-9l-7-7 8-14 10 4a32 32 0 0 1 7-4Z"/><circle class="accent" cx="50" cy="45" r="13"/></svg></span>
         <span class="yard-tile-divider" aria-hidden="true"></span>
-        <span class="yard-tile-copy"><strong>HUB SETTINGS</strong><small>YARD HUB CONFIGURATION &amp; ACCESS CONTROL</small><span class="yard-tile-status">ADMINISTRATION</span></span>
+        <span class="yard-tile-copy"><strong>HUB SETTINGS</strong><small>WS PILOT CONFIGURATION &amp; ACCESS CONTROL</small><span class="yard-tile-status">ADMINISTRATION</span></span>
       </button>
     </section>
-    <footer class="yard-hub-footer"><span>YARD HUB · YARD OPERATIONS CORE</span><span>ONE PLATFORM · MODULAR APPLICATIONS</span></footer>
-    <section id="yardHubSettingsScreen" class="yard-hub-settings-screen" hidden aria-label="YARD HUB Settings" role="main" tabindex="-1">
+    <footer class="yard-hub-footer"><span>WS PILOT · WORKSITE PILOT</span><span>ONE PLATFORM · MODULAR APPLICATIONS</span></footer>
+    <section id="yardHubSettingsScreen" class="yard-hub-settings-screen" hidden aria-label="WS PILOT Settings" role="main" tabindex="-1">
       <header class="yard-hub-settings-heading">
-        <button id="yardHubSettingsBack" type="button" class="yard-hub-back">‹ BACK TO YARD HUB</button>
-        <button id="yardHubSettingsRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
-        <div class="yard-hub-settings-eyebrow">YARD OPERATIONS CORE · ADMINISTRATION</div>
+        <button id="yardHubSettingsBack" type="button" class="yard-hub-back">‹ BACK TO WS PILOT</button>
+        <button id="yardHubSettingsRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+        <div class="yard-hub-settings-eyebrow">WORKSITE PILOT · ADMINISTRATION</div>
         <h1 id="yardHubSettingsTitle">STAFF MANAGEMENT</h1>
         <p>Manage USERS, STAFF profiles and YARD ROLE access rights.</p>
       </header>
@@ -811,7 +811,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         <button id="yardHubSettingsTiers" type="button" class="yard-hub-settings-card" hidden>
           <span class="yard-hub-settings-card-icon">▤</span>
           <strong>LEGACY TIERS</strong>
-          <small>Compatibility-only legacy YARD HUB permission profiles</small>
+          <small>Compatibility-only legacy WS PILOT permission profiles</small>
           <span class="yard-hub-settings-card-arrow">›</span>
         </button>
       </div>
@@ -902,7 +902,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
       <div id="yardHubUserModal" class="yard-hub-user-modal" hidden role="dialog" aria-modal="true" aria-labelledby="yardHubUserModalTitle">
         <form id="yardHubUserForm" class="yard-hub-user-form">
           <div class="yard-hub-user-modal-head">
-            <div><span>YARD HUB ACCOUNT MANAGEMENT</span><h2 id="yardHubUserModalTitle">ADD USER</h2></div>
+            <div><span>WS PILOT ACCOUNT MANAGEMENT</span><h2 id="yardHubUserModalTitle">ADD USER</h2></div>
             <button id="yardHubUserCancel" type="button" class="yard-hub-modal-close" aria-label="Close user editor">×</button>
           </div>
           <label>USERNAME<input id="yardHubUserUsername" required minlength="2" maxlength="32" autocomplete="off"></label>
@@ -912,7 +912,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
             <strong id="yardHubUserDowntimeTier">USER · SAFE DEFAULT</strong>
             <small>This value is not editable here. DOWNTIME Access &amp; Rights stays independent.</small>
           </div>
-          <label id="yardHubLegacyTierField" hidden>LEGACY YARD HUB TIER<select id="yardHubUserHubTier" disabled></select></label>
+          <label id="yardHubLegacyTierField" hidden>LEGACY WS PILOT TIER<select id="yardHubUserHubTier" disabled></select></label>
           <label id="yardHubUserYardRoleField">CANONICAL YARD ROLE<select id="yardHubUserYardRole" required></select></label>
           <label>PIN<input id="yardHubUserPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
           <div id="yardHubStaffFields" class="yard-hub-staff-fields">
@@ -940,8 +940,8 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <aside class="side downtime-hero" aria-label="DOWNTIME header and main menu">
 <div class="downtime-hero-art" aria-hidden="true"><span class="downtime-hero-grid"></span><span class="downtime-hero-stripe"></span></div>
 <div class="brand"><span class="downtime-brand-name">DOWNTIME<sup>®</sup></span><span class="downtime-brand-rule" aria-hidden="true"></span><span class="downtime-visually-hidden">PLANT DOWNTIME TRACKER</span></div>
-<button id="backToYardHub" class="nav yard-return-button" type="button" aria-label="Return to YARD HUB" title="Return to YARD HUB"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="downtime-hero-label">BACK TO YARD HUB</span></button>
-<button id="downtimeRefreshBtn" class="yardhub-refresh-icon downtime-refresh-icon" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+<button id="backToYardHub" class="nav yard-return-button" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="downtime-hero-label">BACK TO WS PILOT</span></button>
+<button id="downtimeRefreshBtn" class="yardhub-refresh-icon downtime-refresh-icon" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
 <details class="nav-menu">
 <summary aria-label="Open DOWNTIME main menu" title="DOWNTIME Main Menu"><svg class="downtime-hero-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="downtime-hero-label">MAIN MENU · OPEN TO NAVIGATE</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
 <div class="downtime-menu-panel">
@@ -1170,9 +1170,9 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 
   <div id="settingsPanelStaff" class="settings-panel" hidden>
   <header class="yard-hub-settings-heading">
-    <button id="staffBackToYardHub" type="button" class="yard-hub-back">▦ BACK TO YARD HUB</button>
-    <button id="staffRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
-    <div class="yard-hub-settings-eyebrow">YARD OPERATIONS CORE · ADMINISTRATION</div>
+    <button id="staffBackToYardHub" type="button" class="yard-hub-back">▦ BACK TO WS PILOT</button>
+    <button id="staffRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+    <div class="yard-hub-settings-eyebrow">WORKSITE PILOT · ADMINISTRATION</div>
     <h1>STAFF</h1>
     <p>Manage USERS, STAFF profiles and YARD ROLE access rights.</p>
   </header>
@@ -1332,7 +1332,7 @@ function isRootDevAccount(){return rootsAuthority()==='DEV'}
 function syncDevaccTierOption(select=$('centralAccountTier')){const option=select?.querySelector('option[value="DEVACC"]');if(option)option.disabled=!isRootDevAccount()}
 const ACCESS_RIGHT_GROUPS=[
  {title:'HUB ACCESS',rights:[
-  {key:'canAccessYardHub',label:'HUB ACCESS',detail:'Allow this tier to sign in to and open YARD HUB. When disabled, all HUB modules are blocked.'}
+  {key:'canAccessYardHub',label:'HUB ACCESS',detail:'Allow this tier to sign in to and open WS PILOT. When disabled, all HUB modules are blocked.'}
  ]},
  {title:'MODULE ACCESS',rights:[
   {key:'canAccessRepairMaintenance',label:'R&M · Access module',detail:'Allow this tier to open the Repair & Maintenance module.'},
@@ -2243,7 +2243,7 @@ async function legacyCloudClient(){const client=await loadSupabaseClient();if(!c
 function isStaffModuleAutoAccess(){const tier=String(centralUser?.tier||'').trim().toUpperCase(),canonical=Boolean(centralUser?.userId||centralUser?.staffId);return ['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(!canonical&&(['DEVACC','ADMIN'].includes(tier)))}
 function syncStaffModuleAccess(){const tile=$('launchStaffManagementBtn'),status=$('yardFloorStatus');if(!tile)return;const allowed=isStaffModuleAutoAccess()||permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff');tile.hidden=false;tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=allowed?'LIVE APPLICATION':'RESTRICTED ACCESS'}
 window.syncStaffModuleAccess=syncStaffModuleAccess;
-function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='YARD HUB ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
+function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='WS PILOT ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
 function launchDowntime(){if(!centralUser?.username||!canAccessDowntimeModule())return;document.querySelector('.shell')?.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='weekly'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='weekly'));$('subtitle').textContent='Weekly recording sheet · Monday–Saturday';selected=(today.getDay()+6)%7;if(selected>5)selected=0;render();enforceOperatorMode();applyTierVisibility()}
 function launchStaffManagement(){if(isStaffModuleAutoAccess()&&typeof window.openYardHubStaffManagement==='function'){window.openYardHubStaffManagement();return}if(permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff')||isStaffModuleAutoAccess())launchStaffWorkspace()}
 $('launchStaffManagementBtn')?.addEventListener('click',launchStaffManagement);window.launchStaffManagement=launchStaffManagement;
@@ -2415,11 +2415,11 @@ async function manualRefresh(options={}){
  finally{if(btn){btn.disabled=false;btn.textContent='↻ REFRESH DATA'}}
 }
 // Every refresh control (DOWNTIME menu REFRESH DATA, launcher REFRESH DATA and the small module icons)
-// reloads the whole YARD HUB: the central DOWNTIME/users data from GitHub, then every open module
+// reloads the whole WS PILOT: the central DOWNTIME/users data from GitHub, then every open module
 // (GATELOG, Staff management, Hub Settings) through the yardhub:manual-refresh event.
 let yardHubRefreshRun=null;
-function setYardHubRefreshBusy(busy){document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',busy?'true':'false');button.classList.toggle('is-refreshing',busy);button.title=busy?'Refreshing YARD HUB data…':'Refresh YARD HUB data';if(button.dataset.refreshText)button.innerHTML=busy?'↻ &nbsp; REFRESHING…':button.dataset.refreshText})}
-function noteYardHubRefreshResult(ok){const status=$('cloudStatus')?.textContent||'';document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.title=ok?'Refresh YARD HUB data · '+(($('lastSync')?.textContent)||'refreshed'):'Refresh YARD HUB data · '+(status||'refresh unavailable')})}
+function setYardHubRefreshBusy(busy){document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',busy?'true':'false');button.classList.toggle('is-refreshing',busy);button.title=busy?'Refreshing WS PILOT data…':'Refresh WS PILOT data';if(button.dataset.refreshText)button.innerHTML=busy?'↻ &nbsp; REFRESHING…':button.dataset.refreshText})}
+function noteYardHubRefreshResult(ok){const status=$('cloudStatus')?.textContent||'';document.querySelectorAll('[data-yardhub-refresh]').forEach(button=>{button.title=ok?'Refresh WS PILOT data · '+(($('lastSync')?.textContent)||'refreshed'):'Refresh WS PILOT data · '+(status||'refresh unavailable')})}
 window.refreshYardHubSharedData=function(options={}){
  const silent=options?.silent===true;
  if(yardHubRefreshRun){
@@ -2576,7 +2576,7 @@ render();
 // is installed; otherwise a valid session can be logged out against the placeholder
 // github-native.invalid endpoint during startup.
 window.addEventListener('yardhub:github-connected',async()=>{
- // A saved USER session is resumed first (straight to YARD HUB); the USER list for the PIN
+ // A saved USER session is resumed first (straight to WS PILOT); the USER list for the PIN
  // screen is loaded only when there is no session or it cannot be resumed.
  try{
   resumeLoadingUsers=false;
@@ -2629,16 +2629,16 @@ window.addEventListener('yardhub:github-connected',()=>{
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
   <div class="yardhub-github-connect-card">
-    <header class="yardhub-github-connect-brand" aria-label="YARD HUB — Yard Operations Core"><div class="yardhub-github-connect-wordmark"><span>YARD</span><strong>HUB</strong><sup>®</sup></div><p>YARD OPERATIONS CORE</p></header>
+    <header class="yardhub-github-connect-brand" aria-label="WS PILOT — Worksite Pilot"><div class="yardhub-github-connect-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div><p>WORKSITE PILOT</p></header>
     <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
     <div class="yardhub-github-connect-kicker">GITHUB DATA CONNECTION</div>
-    <h1 id="yardhub-github-connect-title">Connect YARDHUB to GitHub</h1>
-    <p>Connect the <strong>private</strong> GitHub repository that stores this YARDHUB installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
+    <h1 id="yardhub-github-connect-title">Connect WS PILOT to GitHub</h1>
+    <p>Connect the <strong>private</strong> GitHub repository that stores this WS PILOT installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
     <p class="yardhub-github-connect-note">Use a fine-grained GitHub token restricted to that one private repository with Contents read/write and Metadata read. No repository-creation permission is needed.</p>
     <p class="yardhub-github-connect-note">The token is stored in this browser profile so it reconnects after reload. Anyone with access to this browser profile can use it; configure the same token separately on each device.</p>
     <form id="yardhub-github-connect-form">
       <label>GitHub owner<input name="owner" value="aka30art" autocomplete="username" required></label>
-      <label>Private data repository<input name="repo" placeholder="e.g. YARDHUB-APP-DATA" autocomplete="off" required></label>
+      <label>Private data repository<input name="repo" placeholder="e.g. APP-DATA" autocomplete="off" required></label>
       <label>Data branch<input name="branch" placeholder="Leave blank to use the repository default" autocomplete="off"></label>
       <label>Fine-grained GitHub token<input name="token" type="password" autocomplete="off" required></label>
       <button type="submit">CONNECT DATA REPOSITORY</button>
@@ -2793,7 +2793,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
  .day-lock-actions .lock-action button{width:min(100%,360px)}
 }
 
-/* YARD HUB CENTRAL LOGIN — visual presentation only */
+/* WS PILOT CENTRAL LOGIN — visual presentation only */
 #authGate{
   z-index:40;
   padding:clamp(12px,3vw,30px)!important;
@@ -3119,7 +3119,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 <style id="downtime-chrome-gatelog">
 /* DOWNTIME header + main menu · GATELOG / R&M hero system.
    Presentation only: the same .side, #backToYardHub, details.nav-menu, .nav items, menu utilities and
-   #returnMainMenu as before, re-laid out as the YARD HUB module hero with an icon menu and home button.
+   #returnMainMenu as before, re-laid out as the WS PILOT module hero with an icon menu and home button.
    Scoped to the DOWNTIME shell; the Staff workspace (.shell.staff-workspace-active) keeps its own layout. */
 .downtime-visually-hidden,.shell .downtime-hero-label{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
 .shell.staff-workspace-active>.side>.downtime-hero-art,.shell.staff-workspace-active>.side>.downtime-hero-title{display:none!important}

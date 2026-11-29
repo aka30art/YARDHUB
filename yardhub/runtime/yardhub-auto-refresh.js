@@ -1,4 +1,4 @@
-// YARD HUB automatic refresh (GitHub only, not realtime).
+// WS PILOT automatic refresh (GitHub only, not realtime).
 // While the page is visible it asks GitHub every 0.5 s whether the data branch moved, using a
 // conditional request (304 when unchanged, no body, no data read, no re-render). Only when the
 // branch moved, and only when it is safe (no unsynced or in-flight local save, nobody typing in a
@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const DEFAULT_INTERVAL_MS = 500;
-  const FAILURE_NOTE = 'Refresh YARD HUB data · automatic check paused, retrying';
+  const FAILURE_NOTE = 'Refresh WS PILOT data · automatic check paused, retrying';
   const EDIT_OVERLAYS = ['.modalback.show', '#gatelogModal:not([hidden])', 'body.gatelog-modal-open', '.overlay.open', '#yardHubUserModal:not([hidden])', '#yardHubRoleModal:not([hidden])'];
   const TEXT_INPUT = /^(text|search|email|number|tel|url|password|date|time|datetime-local|month|week)$/i;
   let run = null;
@@ -37,7 +37,7 @@
   function noteFailure(on) {
     refreshButtons().forEach(button => {
       if (on) { if (button.disabled) return; button.dataset.autoRefreshNote = '1'; button.title = FAILURE_NOTE; }
-      else if (button.dataset.autoRefreshNote) { delete button.dataset.autoRefreshNote; button.title = 'Refresh YARD HUB data'; }
+      else if (button.dataset.autoRefreshNote) { delete button.dataset.autoRefreshNote; button.title = 'Refresh WS PILOT data'; }
     });
   }
   function backoffMs(error, failures) {

@@ -130,7 +130,7 @@ try {
     sessionStorage.setItem("downtime.central.session.v1", JSON.stringify({ token: "legacy", user: { username: "LEGACY" } }));
   });
   await page.goto(base + "/index.html", { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Connect YARDHUB to GitHub" }).waitFor();
+  await page.getByRole("heading", { name: "Connect WS PILOT to GitHub" }).waitFor();
   assert.equal(await page.locator("#yardhub-github-connect-overlay").isVisible(), true, "A saved DowntimeUI connection must not auto-connect YARDHUB.");
   assert.equal(await page.locator('[name="repo"]').inputValue(), "", "No data repository is pre-filled.");
   const card = await page.locator(".yardhub-github-connect-card").evaluate(el => { const s = getComputedStyle(el); return { borderTop: s.borderTopColor, radius: s.borderTopLeftRadius }; });
@@ -233,7 +233,7 @@ try {
     await page.waitForTimeout(2500);
     await page.screenshot({ path: "artifacts/yardhub-" + shot + ".png" });
     const body = await page.locator("body").innerText();
-    assert.doesNotMatch(body, /Unsupported YARD HUB permission schema/i, shot + " loads the permission schema");
+    assert.doesNotMatch(body, /Unsupported (WS PILOT|YARD HUB) permission schema/i, shot + " loads the permission schema");
     if (shot === "gatelog") assert.equal((await page.locator("#gatelogSessionUser").innerText()).trim(), "DEV", "GATELOG shows the signed-in user");
     await toHub();
   }
@@ -250,7 +250,7 @@ try {
   // 7. Mobile connect screen does not overflow.
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await mobile.goto(base + "/repair-maintenance.html", { waitUntil: "networkidle" });
-  await mobile.getByRole("heading", { name: "Connect YARDHUB to GitHub" }).waitFor();
+  await mobile.getByRole("heading", { name: "Connect WS PILOT to GitHub" }).waitFor();
   const layout = await mobile.evaluate(() => ({ vw: innerWidth, sw: document.documentElement.scrollWidth }));
   assert.ok(layout.sw <= layout.vw + 1, "mobile overflow " + JSON.stringify(layout));
   await mobile.screenshot({ path: "artifacts/yardhub-connect-mobile.png", fullPage: true });

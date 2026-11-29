@@ -5,27 +5,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>YARDHUB · Platform DEV ROOT</title>
-<link rel="stylesheet" href="yardhub-connect.css">
+<title>WS PILOT · Platform DEV ROOT</title>
+<link rel="icon" href="assets/brand/wspilot-icon.svg" type="image/svg+xml"><link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="assets/brand/favicon-16.png" sizes="16x16" type="image/png"><link rel="icon" href="assets/brand/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="wspilot-brand.css">
 <link rel="stylesheet" href="yardhub-platform.css">
 </head>
 <body class="yardhub-github-locked">
 <div id="yardhub-github-connect-overlay" role="main" aria-labelledby="platformTitle">
   <div class="yardhub-github-connect-card yardhub-platform-card">
-    <header class="yardhub-github-connect-brand" aria-label="YARD HUB — Yard Operations Core"><div class="yardhub-github-connect-wordmark"><span>YARD</span><strong>HUB</strong><sup>®</sup></div><p>YARD OPERATIONS CORE</p></header>
+    <header class="yardhub-github-connect-brand" aria-label="WS PILOT — Worksite Pilot"><div class="yardhub-github-connect-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div><p>WORKSITE PILOT</p></header>
     <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
     <div class="yardhub-github-connect-kicker" id="platformKicker">PLATFORM · DEV ROOT</div>
     <h1 id="platformTitle">Loading…</h1>
 
     <!-- Platform mode off -->
     <section id="viewDisabled" hidden>
-      <p>Multi-company mode is <strong>not enabled</strong> on this site. YARDHUB is running as a single-company app.</p>
-      <p class="yardhub-platform-devlink"><a href="index.html">&larr; BACK TO YARDHUB</a></p>
+      <p>Multi-company mode is <strong>not enabled</strong> on this site. WS PILOT is running as a single-company app.</p>
+      <p class="yardhub-platform-devlink"><a href="index.html">&larr; BACK TO WS PILOT</a></p>
     </section>
 
     <!-- One-time DEV ROOT setup -->
     <section id="viewSetup" hidden>
-      <p>Set up the single <strong>DEV ROOT</strong> account. DEV ROOT creates and manages companies. It has no PIN board and cannot open any company&rsquo;s YARDHUB data.</p>
+      <p>Set up the single <strong>DEV ROOT</strong> account. DEV ROOT creates and manages companies. It has no PIN board and cannot open any company&rsquo;s WS PILOT data.</p>
       <p class="yardhub-github-connect-note">Setup needs a fine-grained GitHub token that can <strong>write the platform registry repository</strong> <code id="setupRegistryName"></code>. A visitor to this public site does not have one, so nobody else can claim DEV ROOT. After setup the token is stored only encrypted with your DEV password.</p>
       <form id="setupForm" class="yardhub-platform-form" autocomplete="off">
         <label>DEV username<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
@@ -72,7 +73,7 @@
             <li>On GitHub: <strong>Settings → Developer settings → Fine-grained tokens → Generate new token</strong>.</li>
             <li>Repository access: <strong>Only select repositories</strong> → this company&rsquo;s repository only.</li>
             <li>Permissions: <strong>Contents: Read and write</strong> (Metadata: Read is added automatically). Nothing else.</li>
-            <li>Paste it below. YARDHUB checks it opens only this repository, then stores it encrypted with the company password. It is never shown again.</li>
+            <li>Paste it below. WS PILOT checks it opens only this repository, then stores it encrypted with the company password. It is never shown again.</li>
           </ol>
           <label class="wide">Company repository token<input name="companyToken" type="password" autocomplete="off"></label>
           <button class="yardhub-platform-button wide" type="submit" id="registerBtn">2 · VERIFY TOKEN AND SAVE COMPANY</button>

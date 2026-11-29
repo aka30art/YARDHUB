@@ -182,7 +182,7 @@ try {
   await co.locator("#yardHub").waitFor({ state: "visible", timeout: 60000 });
   await co.locator("#launchStaffManagementBtn").click();
   await co.waitForTimeout(2500);
-  assert.doesNotMatch(await co.locator("body").innerText(), /Unsupported YARD HUB permission schema/i);
+  assert.doesNotMatch(await co.locator("body").innerText(), /Unsupported (WS PILOT|YARD HUB) permission schema/i);
   await co.screenshot({ path: SHOTS + "/company-staff-management-desktop.png" });
   await co.click("#yardHubSettingsUsers");
   await co.waitForTimeout(2500);

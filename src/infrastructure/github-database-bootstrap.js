@@ -49,7 +49,7 @@ async function hashBootstrapCode(value) {
 }
 
 // Structural access-control schema (no users or assignments). Mirrors the original
-// yard_hub_tier_config migration so YARD HUB Settings / Staff Management can load
+// yard_hub_tier_config migration so WS PILOT Settings / Staff Management can load
 // on a brand-new, empty installation.
 function defaultTierConfigPayload(userTiers = {}) {
   const profile = repairMaintenance => ({ floor: "NONE", checkSheets: "NONE", repairMaintenance, repairMaintenanceMachinery: repairMaintenance });

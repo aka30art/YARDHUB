@@ -4,7 +4,7 @@
 //    tests/fixtures/downtime-controls-baseline.json (captured from main before the restyle);
 //  - counts the event listeners bound to every id'd control (Chrome DevTools protocol);
 //  - clicks through the same flows as before (open DOWNTIME, menu, every view, back to menu,
-//    settings save, overview, back to YARD HUB) and checks the observable result;
+//    settings save, overview, back to WS PILOT) and checks the observable result;
 //  - writes desktop and phone screenshots of DOWNTIME, GATELOG, the launcher, Staff and R&M.
 // No real GitHub account, token or repository is used and no request may leave for another host.
 // Env: DIST (default dist), SHOTS (default ci-screens/downtime-ui), WRITE_BASELINE=1 to (re)write the fixture.
@@ -171,14 +171,14 @@ try {
     behaviour.push([label, "overview", { overviewOpen }]);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
-    // Back to YARD HUB.
+    // Back to WS PILOT.
     await openMenu();
     await page.click("#backToYardHub");
     await page.waitForTimeout(300);
     const s = await page.evaluate(state);
     behaviour.push([label, "backToYardHub", { hubVisible: s.hubVisible, shellShown: s.shellShown }]);
-    assert.equal(s.hubVisible, true, "BACK TO YARD HUB shows the launcher");
-    assert.equal(s.shellShown, false, "BACK TO YARD HUB hides DOWNTIME");
+    assert.equal(s.hubVisible, true, "BACK TO WS PILOT shows the launcher");
+    assert.equal(s.shellShown, false, "BACK TO WS PILOT hides DOWNTIME");
     // Phone layout must not overflow sideways.
     if (label === "phone") {
       await openDowntime();

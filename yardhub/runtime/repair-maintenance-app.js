@@ -17,7 +17,7 @@
   const sessionToken=()=>window.DowntimeCentral?.session?.token||'';
   const headers=()=>({'Content-Type':'application/json','apikey':API_KEY,'x-downtime-session':sessionToken()});
   async function api(action,body={},timeoutMs=15000){
-    if(!sessionToken())throw new Error('Your YARD HUB session has expired. Return to YARD HUB and sign in again.');
+    if(!sessionToken())throw new Error('Your WS PILOT session has expired. Return to WS PILOT and sign in again.');
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),timeoutMs);let response;try{response=await fetch(API,{method:'POST',headers:headers(),body:JSON.stringify({action,...body}),signal:controller.signal})}catch(error){if(error.name==='AbortError')throw new Error('R&M request timed out after '+Math.ceil(timeoutMs/1000)+' seconds. Check your connection and retry.');throw new Error('Session verification could not reach the R&M service. Check your connection and retry.')}finally{clearTimeout(timeout)}
     let data={};try{data=await response.json()}catch{}
     if(!response.ok)throw new Error(data.error||`R&M request failed (${response.status}).`);
@@ -734,10 +734,10 @@
   let startRepairMaintenanceAutoRefresh=()=>{},rmRefreshRunning=false;
   async function init(){
     const session=window.DowntimeCentral?.session;
-    if(!session?.token){$('loadingView').hidden=true;document.querySelector('.frame').hidden=true;$('accessDenied').classList.add('show');$('accessDeniedMessage').textContent='No active YARD HUB session. Open R&M from YARD HUB after signing in.';return}
+    if(!session?.token){$('loadingView').hidden=true;document.querySelector('.frame').hidden=true;$('accessDenied').classList.add('show');$('accessDeniedMessage').textContent='No active WS PILOT session. Open R&M from WS PILOT after signing in.';return}
     try{
       const result=await api('access');access=result.permissions||{};
-      if(!access.canAccessYardHub||!access.canAccessRepairMaintenance)throw new Error('This account does not have access to YARD HUB · R&M. Contact an administrator.');
+      if(!access.canAccessYardHub||!access.canAccessRepairMaintenance)throw new Error('This account does not have access to WS PILOT · R&M. Contact an administrator.');
       $('sessionUser').textContent=String(result.user?.displayName||result.user?.username||'AUTHENTICATED USER').toUpperCase();
       applyPermissions();$('loadingView').hidden=true;renderSelector();
       startRepairMaintenanceAutoRefresh();
@@ -771,15 +771,15 @@
     }
     window.addEventListener('yardhub:manual-refresh',event=>{const work=refreshRepairMaintenanceFromGitHub();event.detail?.waitUntil?.(work)});
     // R&M runs on its own page, so its refresh icon reloads this page's R&M records from GitHub;
-    // the other modules reload from GitHub when YARD HUB is opened again.
+    // the other modules reload from GitHub when WS PILOT is opened again.
     $('rmRefreshBtn')?.addEventListener('click',async event=>{
       const button=event.currentTarget;if(button.disabled)return;
-      button.disabled=true;button.setAttribute('aria-busy','true');button.title='Refreshing YARD HUB data…';rmRefreshRunning=true;
+      button.disabled=true;button.setAttribute('aria-busy','true');button.title='Refreshing WS PILOT data…';rmRefreshRunning=true;
       try{
         const pending=[];
         window.dispatchEvent(new CustomEvent('yardhub:manual-refresh',{detail:{refreshedAt:new Date().toISOString(),waitUntil:work=>{pending.push(Promise.resolve(work).catch(()=>{}))}}}));
         await Promise.all(pending);
-      }finally{rmRefreshRunning=false;button.disabled=false;button.setAttribute('aria-busy','false');button.title='Refresh YARD HUB data'}
+      }finally{rmRefreshRunning=false;button.disabled=false;button.setAttribute('aria-busy','false');button.title='Refresh WS PILOT data'}
     });
     document.querySelectorAll('#settingsMachineGrid .machine-card[data-settings-machine]').forEach(button=>button.addEventListener('click',()=>openMachineSettings(button.dataset.settingsMachine)));
     $('machineAssetSelect')?.addEventListener('change',event=>selectMachineAsset(event.target.value));

@@ -26,7 +26,7 @@ export async function installGitHubEdgeRuntime({
   let databaseStatus;
   if (offline) {
     const cached = await store.readDatabase();
-    if (!cached?.manifest || !cached?.tables) throw new Error("No cached YARDHUB database is available for offline viewing.");
+    if (!cached?.manifest || !cached?.tables) throw new Error("No cached WS PILOT database is available for offline viewing.");
     databaseStatus = { bootstrapCode: null, bootstrapCodeExpiresAt: null, offline: true };
   } else {
     databaseStatus = await ensureGitHubDatabaseReady({ store });
@@ -83,7 +83,7 @@ export async function installGitHubEdgeRuntime({
   for (const name of functionNames) {
     globalThis.__YARDHUB_CURRENT_FUNCTION__ = name;
     await importFunction(name);
-    if (typeof handlers[name] !== "function") throw new Error("YARDHUB service failed to register: " + name);
+    if (typeof handlers[name] !== "function") throw new Error("WS PILOT service failed to register: " + name);
   }
   delete globalThis.__YARDHUB_CURRENT_FUNCTION__;
 

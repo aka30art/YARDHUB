@@ -648,7 +648,7 @@ export function createGitHubDataStore({
         if (authority.status !== "ACTIVE" ||
             authority.primarySystemId !== systemId ||
             authority.epoch !== expectedAuthorityEpoch) {
-          throw new GitHubStoreError("YARDHUB data authority changed or GitHub is not the active writer. Write rejected.", 409, {
+          throw new GitHubStoreError("WS PILOT data authority changed or GitHub is not the active writer. Write rejected.", 409, {
             expectedAuthorityEpoch,
             currentAuthorityEpoch: authority.epoch,
             primarySystemId: authority.primarySystemId,

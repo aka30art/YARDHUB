@@ -13,11 +13,11 @@ function renderLoginCard() {
   const card = overlayCard();
   if (!card) return null;
   card.innerHTML = `
-    <header class="yardhub-github-connect-brand" aria-label="YARD HUB — Yard Operations Core"><div class="yardhub-github-connect-wordmark"><span>YARD</span><strong>HUB</strong><sup>®</sup></div><p>YARD OPERATIONS CORE</p></header>
+    <header class="yardhub-github-connect-brand" aria-label="WS PILOT — Worksite Pilot"><div class="yardhub-github-connect-wordmark"><img class="wspilot-logo wspilot-logo-compact" src="assets/brand/wspilot-logo-compact.svg" width="650" height="108" alt="WS PILOT"></div><p>WORKSITE PILOT</p></header>
     <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
     <div class="yardhub-github-connect-kicker">COMPANY LOGIN</div>
     <h1 id="yardhub-company-login-title">Sign in to your company</h1>
-    <p>Enter your <strong>company</strong> username and password. YARDHUB then opens only your company&rsquo;s own data, followed by the usual USER + PIN screen.</p>
+    <p>Enter your <strong>company</strong> username and password. WS PILOT then opens only your company&rsquo;s own data, followed by the usual USER + PIN screen.</p>
     <form id="yardhub-github-connect-form" class="yardhub-company-login-form" autocomplete="on">
       <label>Company username<input name="companyUsername" autocomplete="username" required></label>
       <label>Company password<input name="companyPassword" type="password" autocomplete="current-password" required></label>

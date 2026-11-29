@@ -6,7 +6,7 @@ function ensureWorkspace(){let host=$('gatelogWorkspace');if(host)return host;co
 const endpoint=()=>window.GATELOG_API||'';
 const session=()=>window.DowntimeCentral?.session||null;
 const apiKey=()=>String(window.DOWNTIME_CENTRAL_API_KEY||'').trim();
-async function call(action,payload={}){const s=session();if(!s?.token)throw new Error('Your YARD HUB session has expired. Sign in again.');const response=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json','apikey':apiKey(),'x-downtime-session':s.token},body:JSON.stringify({action,...payload})});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||'GATELOG request failed.');return data;}
+async function call(action,payload={}){const s=session();if(!s?.token)throw new Error('Your WS PILOT session has expired. Sign in again.');const response=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json','apikey':apiKey(),'x-downtime-session':s.token},body:JSON.stringify({action,...payload})});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||'GATELOG request failed.');return data;}
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function stamp(value){return value?new Date(value).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'—'}
 function duration(value){if(value==null)return '—';const n=Math.max(0,Number(value)||0);const h=Math.floor(n/60),m=Math.round(n%60);return h? h+'h '+m+'m':m+'m'}
@@ -26,7 +26,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
   <div class="gatelog-brand"><div class="gatelog-brand-name">DOWNTIME<sup>®</sup></div><div class="gatelog-brand-rule"></div></div>
   <div class="gatelog-hero-actions">
    <div class="gatelog-session-label">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—</strong></div>
-   <button class="gatelog-hero-icon gatelog-refresh-icon" id="gatelogRefreshBtn" type="button" data-yardhub-refresh aria-label="Refresh YARD HUB data" title="Refresh YARD HUB data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+   <button class="gatelog-hero-icon gatelog-refresh-icon" id="gatelogRefreshBtn" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
    <details class="gatelog-main-menu" id="gatelogMainMenu">
     <summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open GATELOG main menu" title="GATELOG Main Menu">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -38,7 +38,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
      <button id="gatelogRefreshMenuBtn" class="gatelog-menu-refresh" type="button" data-yardhub-refresh data-refresh-text="↻ &nbsp; REFRESH DATA">↻ &nbsp; REFRESH DATA</button>
     </nav>
    </details>
-   <button class="gatelog-hero-icon" id="gatelogBack" type="button" aria-label="Return to YARD HUB" title="Return to YARD HUB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></button>
+   <button class="gatelog-hero-icon" id="gatelogBack" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></button>
   </div>
  </div>
  <div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">GATE</span><span class="gatelog-title-light">LOG</span></h1><p>CUSTOMER AND SITE ENTRY MANAGEMENT</p></div>
@@ -50,7 +50,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
  <section class="gatelog-register"><div class="gatelog-register-heading"><h2>VISIT REGISTER</h2><span class="gatelog-muted">TODAY'S VISITS · LIVE STATUS</span></div><div class="gatelog-table-wrap" id="gatelogRegister">${registerMarkup()}</div></section>
  <details class="gatelog-collapsible gatelog-statistics-panel"><summary><span class="gatelog-panel-slash"></span><span>VISIT STATISTICS</span><span class="gatelog-panel-chevron" aria-hidden="true"></span></summary><div class="gatelog-collapsible-body" id="gatelogPeriodStatistics">${periodStatsMarkup()}</div></details>
 </div>
-<div class="gatelog-modal" id="gatelogModal" hidden role="dialog" aria-modal="true" aria-labelledby="gatelogModalTitle"><div class="gatelog-modal-backdrop" data-modal-close></div><section class="gatelog-modal-window"><header class="gatelog-modal-head"><div><div class="gatelog-eyebrow">YARD OPERATIONS CORE</div><h2 id="gatelogModalTitle">NEW VISIT</h2></div><button class="gatelog-modal-close" data-modal-close aria-label="Close">×</button></header><div id="gatelogModalBody"></div></section></div>`;
+<div class="gatelog-modal" id="gatelogModal" hidden role="dialog" aria-modal="true" aria-labelledby="gatelogModalTitle"><div class="gatelog-modal-backdrop" data-modal-close></div><section class="gatelog-modal-window"><header class="gatelog-modal-head"><div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="gatelogModalTitle">NEW VISIT</h2></div><button class="gatelog-modal-close" data-modal-close aria-label="Close">×</button></header><div id="gatelogModalBody"></div></section></div>`;
  $('gatelogBack').onclick=showHome;$('gatelogNewVisit').onclick=()=>showModal('choice');$('gatelogOpenCustomers').onclick=()=>{const menu=$('gatelogMainMenu');if(menu)menu.open=false;showModal('catalogue')};bindPeriodTabs();const current=session();$('gatelogSessionUser').textContent=String(current?.user?.displayName||current?.user?.username||current?.username||current?.name||current?.operator_name||'—').toUpperCase();
  $('gatelogModal').addEventListener('click',e=>{if(e.target.closest('[data-modal-close]'))closeModal()});window.dispatchEvent(new Event('gatelog:rendered'));
 }

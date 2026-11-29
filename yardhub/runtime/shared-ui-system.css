@@ -1,5 +1,5 @@
 /* DOWNTIME SHARED UI SYSTEM
-   Visual source of truth for the YARD HUB and its active modules.
+   Visual source of truth for the WS PILOT and its active modules.
    Presentation only: no layout state, permissions, data or workflow logic.
 */
 :root{
@@ -29,7 +29,7 @@ body{
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 
-/* YARD HUB launcher */
+/* WS PILOT launcher */
 .yard-hub{
   background:radial-gradient(ellipse at 50% -20%,#1b3547 0,#07131c 55%);
   color:var(--text);

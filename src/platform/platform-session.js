@@ -18,7 +18,7 @@ const decoder = new TextDecoder();
 
 function scope() {
   const api = globalThis.YARDHUB_STORAGE_SCOPE;
-  if (!api) throw new Error("YARDHUB storage scope is not loaded.");
+  if (!api) throw new Error("WS PILOT storage scope is not loaded.");
   return api;
 }
 

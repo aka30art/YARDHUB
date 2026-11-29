@@ -58,11 +58,11 @@ Deno.serve(async (req: Request) => {
 
   // Reuse the exact session issued by the existing DOWNTIME Central Bank login.
   const rawToken = req.headers.get("x-downtime-session") || "";
-  if (!rawToken) return json({ error: "YARD HUB session required. Sign in through DOWNTIME first." }, 401);
+  if (!rawToken) return json({ error: "WS PILOT session required. Sign in through DOWNTIME first." }, 401);
   const tokenHash = await digest(rawToken);
   const { data: session, error: sessionError } = await db.from("downtime_central_sessions")
     .select("username,expires_at").eq("token_hash", tokenHash).gt("expires_at", new Date().toISOString()).maybeSingle();
-  if (sessionError || !session) return json({ error: "YARD HUB session expired. Sign in again." }, 401);
+  if (sessionError || !session) return json({ error: "WS PILOT session expired. Sign in again." }, 401);
 
   const { data: bankRow, error: bankError } = await db.from("downtime_central_bank").select("payload").eq("id", 1).maybeSingle();
   if (bankError || !bankRow?.payload) return json({ error: "Central user directory is unavailable." }, 503);
@@ -108,19 +108,19 @@ Deno.serve(async (req: Request) => {
 
   let hubTier = "USER";
   if (!resolvedYardRole && !isProtectedRoot) {
-    // Legacy YARD HUB matrix is retained only for non-canonical transitional accounts.
+    // Legacy WS PILOT matrix is retained only for non-canonical transitional accounts.
     const { data: hubAccessRow, error: hubAccessError } = await db.from("yard_hub_tier_config")
       .select("payload").eq("id", 1).maybeSingle();
     const missingHubTable = hubAccessError?.code === "42P01" || hubAccessError?.code === "PGRST205";
-    if (hubAccessError && !missingHubTable) return json({ error: "YARD HUB permissions are temporarily unavailable." }, 503);
-    if (!hubAccessError && !hubAccessRow?.payload) return json({ error: "YARD HUB permissions are temporarily unavailable." }, 503);
+    if (hubAccessError && !missingHubTable) return json({ error: "WS PILOT permissions are temporarily unavailable." }, 503);
+    if (!hubAccessError && !hubAccessRow?.payload) return json({ error: "WS PILOT permissions are temporarily unavailable." }, 503);
     hubTier = String(hubAccessRow?.payload?.userTiers?.[String(user.username).toLowerCase()] || (effectiveTier === "OWNER" ? "OWNER" : effectiveTier)).toUpperCase();
     if (!hubAccessError && hubAccessRow?.payload) {
       const profile = hubAccessRow.payload?.tiers?.[hubTier] || {};
       const mode = profile.repairMaintenance;
-      if (!["NONE", "READ", "INPUT", "EDIT"].includes(mode)) return json({ error: "YARD HUB R&M permission profile is invalid." }, 503);
+      if (!["NONE", "READ", "INPUT", "EDIT"].includes(mode)) return json({ error: "WS PILOT R&M permission profile is invalid." }, 503);
       const machineryMode = profile.repairMaintenanceMachinery ?? mode;
-      if (!["NONE", "READ", "INPUT", "EDIT"].includes(machineryMode)) return json({ error: "YARD HUB R&M Machinery permission profile is invalid." }, 503);
+      if (!["NONE", "READ", "INPUT", "EDIT"].includes(machineryMode)) return json({ error: "WS PILOT R&M Machinery permission profile is invalid." }, 503);
       permissions.canAccessRepairMaintenance = mode !== "NONE";
       permissions.canCreateRepairMaintenance = mode === "INPUT" || mode === "EDIT";
       permissions.canEditRepairMaintenance = mode === "EDIT";
@@ -172,7 +172,7 @@ Deno.serve(async (req: Request) => {
     permissions.canAddRepairMaintenanceMachinery = permissions.canAddRepairMaintenanceMachinery === true || permissions.canManageRepairMaintenanceMachinery === true;
     permissions.canManageRepairMaintenancePresets = permissions.canEditRepairMaintenance === true;
   }
-  if (!permissions.canAccessYardHub) return json({ error: "YARD HUB access is not enabled for this account." }, 403);
+  if (!permissions.canAccessYardHub) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
   if (!permissions.canAccessRepairMaintenance) return json({ error: "R&M access is not enabled for this account." }, 403);
 
   const actor = String(user.username);

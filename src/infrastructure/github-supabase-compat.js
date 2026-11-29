@@ -28,7 +28,7 @@ export function createGitHubSupabaseCompat({
     async signInAnonymously() {
       return {
         data: { session: null, user: null },
-        error: makeResponseError("Anonymous authentication is disabled. Sign in through the trusted YARDHUB identity service.", 401)
+        error: makeResponseError("Anonymous authentication is disabled. Sign in through the trusted WS PILOT identity service.", 401)
       };
     },
     async signOut() { return { error: null }; }

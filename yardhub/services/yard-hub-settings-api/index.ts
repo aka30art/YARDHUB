@@ -46,7 +46,7 @@ function assignedHubTier(config: any, username: string) {
 }
 function normalizeTierPermissions(input: any, current: any, editableRoles: readonly string[]) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Tier permissions are required.");
-  if (Number(input.schemaVersion) !== 1) throw new Error("Unsupported YARD HUB permission schema.");
+  if (Number(input.schemaVersion) !== 1) throw new Error("Unsupported WS PILOT permission schema.");
   if (!input.tiers || typeof input.tiers !== "object" || Array.isArray(input.tiers)) throw new Error("Tier profiles are required.");
   const customTiers = Array.isArray(input.customTiers) ? input.customTiers : (Array.isArray(current?.customTiers) ? current.customTiers : []);
   if (customTiers.length > 30 || customTiers.some((name: unknown) => typeof name !== "string" || !/^[A-Z][A-Z0-9_]{1,23}$/.test(name) || tierNames.includes(name as any)) || new Set(customTiers).size !== customTiers.length) throw new Error("Invalid custom tier names.");
@@ -85,14 +85,14 @@ Deno.serve(async (req: Request) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !key) return json({ error: "YARD HUB settings service configuration missing." }, 500);
+  if (!url || !key) return json({ error: "WS PILOT settings service configuration missing." }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON request." }, 400); }
   const action = String(body.action || "");
   const rawToken = req.headers.get("x-downtime-session") || "";
-  if (!rawToken) return json({ error: "YARD HUB session required. Sign in first." }, 401);
+  if (!rawToken) return json({ error: "WS PILOT session required. Sign in first." }, 401);
 
   const tokenHash = await digest(rawToken);
   const { data: session, error: sessionError } = await db.from("downtime_central_sessions")
@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
     .eq("token_hash", tokenHash)
     .gt("expires_at", new Date().toISOString())
     .maybeSingle();
-  if (sessionError || !session) return json({ error: "YARD HUB session expired. Sign in again." }, 401);
+  if (sessionError || !session) return json({ error: "WS PILOT session expired. Sign in again." }, 401);
 
   const { data: bankRow, error: bankError } = await db.from("downtime_central_bank")
     .select("payload,version")
@@ -145,7 +145,7 @@ Deno.serve(async (req: Request) => {
     .select("payload,version,updated_by,updated_at")
     .eq("id", 1)
     .maybeSingle();
-  if (configError || !configRow?.payload) return json({ error: "YARD HUB permission settings are unavailable." }, 503);
+  if (configError || !configRow?.payload) return json({ error: "WS PILOT permission settings are unavailable." }, 503);
 
   const legacyTier = String(user.tier || "USER").toUpperCase();
   const hubTier = assignedHubTier(configRow.payload, user.username);
@@ -271,7 +271,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "settings-state") {
-    if (!canAccessYardHub) return json({ error: "YARD HUB access is not enabled for this account." }, 403);
+    if (!canAccessYardHub) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
     if (!canViewStaffDirectory) return json({ error: "Management VIEW permission is required to access the USER directory." }, 403);
     const [{ data: yardRoles, error: yardRolesError }, { data: roleAssignments, error: roleAssignmentsError }, { data: rolePermissions, error: rolePermissionsError }] = await Promise.all([
       db.from("yard_roles").select("id,name,description,status,version").order("name"),
@@ -329,11 +329,11 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  if (!canAccessYardHub) return json({ error: "YARD HUB access is not enabled for this account." }, 403);
-  if (!isProtectedRoot) return json({ error: "This YARD HUB administration action is restricted to protected ROOTS identities." }, 403);
+  if (!canAccessYardHub) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
+  if (!isProtectedRoot) return json({ error: "This WS PILOT administration action is restricted to protected ROOTS identities." }, 403);
 
   if (["save-user-tier", "remove-user-tier", "save-tier-settings"].includes(String(action))) {
-    return json({ error: "Legacy YARD HUB tiers are retired. Configure canonical department permissions through YARD ROLE." }, 410);
+    return json({ error: "Legacy WS PILOT tiers are retired. Configure canonical department permissions through YARD ROLE." }, 410);
   }
 
   if (action === "yard-role-save") {
@@ -455,37 +455,37 @@ Deno.serve(async (req: Request) => {
     }
     const customTierNames = Array.isArray(configRow.payload.customTiers) ? configRow.payload.customTiers : [];
     const retiredTierNames = Array.isArray(configRow.payload.retiredTiers) ? configRow.payload.retiredTiers : [];
-    if ((!tierNames.includes(nextTier as any) || retiredTierNames.includes(nextTier)) && !customTierNames.includes(nextTier)) return json({ error: "Unknown YARD HUB tier." }, 400);
-    if (customTierNames.includes(nextTier) && !isRootAdmin(user, hubTier, legacyTier)) return json({ error: "Only DEV / DEVACC may assign custom YARD HUB tiers." }, 403);
+    if ((!tierNames.includes(nextTier as any) || retiredTierNames.includes(nextTier)) && !customTierNames.includes(nextTier)) return json({ error: "Unknown WS PILOT tier." }, 400);
+    if (customTierNames.includes(nextTier) && !isRootAdmin(user, hubTier, legacyTier)) return json({ error: "Only DEV / DEVACC may assign custom WS PILOT tiers." }, 403);
     const target = (Array.isArray(bank.users) ? bank.users : []).find((account: any) =>
       String(account.username || "").toLowerCase() === targetUsername.toLowerCase()
     );
     if (!target) return json({ error: "Central user account not found." }, 404);
-    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical YARD ROLE identities cannot be assigned legacy YARD HUB tiers." }, 409);
+    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical YARD ROLE identities cannot be assigned legacy WS PILOT tiers." }, 409);
     const targetLegacyTier = String(target.tier || "USER").toUpperCase();
     if (targetLegacyTier === "OWNER" && nextTier !== "OWNER") {
-      return json({ error: "The DEV root account must remain assigned to the OWNER YARD HUB tier." }, 403);
+      return json({ error: "The DEV root account must remain assigned to the OWNER WS PILOT tier." }, 403);
     }
     const root = isRootAdmin(user, hubTier, legacyTier);
     const previousTier = assignedHubTier(configRow.payload, target.username);
     if (!root && String(target.username).toLowerCase() === String(user.username).toLowerCase() && nextTier !== previousTier) {
-      return json({ error: "Administrators cannot change their own YARD HUB tier." }, 403);
+      return json({ error: "Administrators cannot change their own WS PILOT tier." }, 403);
     }
     if (!root && !editableByAdmin.includes(nextTier as any) && nextTier !== previousTier) {
-      return json({ error: "ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR YARD HUB tiers." }, 403);
+      return json({ error: "ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR WS PILOT tiers." }, 403);
     }
     if (nextTier === "OWNER" && targetLegacyTier !== "OWNER") {
-      return json({ error: "DEV is the only OWNER YARD HUB account." }, 403);
+      return json({ error: "DEV is the only OWNER WS PILOT account." }, 403);
     }
     if (nextTier === "DEVACC" && previousTier !== "DEVACC" && !isRootDev(user, legacyTier)) {
-      return json({ error: "Only root DEV may assign the DEVACC YARD HUB tier." }, 403);
+      return json({ error: "Only root DEV may assign the DEVACC WS PILOT tier." }, 403);
     }
     if (["DEVACC", "OWNER", "ADMIN"].includes(previousTier) && target.username !== user.username && !root) {
-      return json({ error: "Protected YARD HUB account." }, 403);
+      return json({ error: "Protected WS PILOT account." }, 403);
     }
     const expectedVersion = Number(body.version);
     if (!Number.isInteger(expectedVersion) || expectedVersion !== Number(configRow.version)) {
-      return json({ error: "YARD HUB permissions changed elsewhere. Refresh and try again." }, 409);
+      return json({ error: "WS PILOT permissions changed elsewhere. Refresh and try again." }, 409);
     }
     const nextPayload = structuredClone(configRow.payload);
     nextPayload.userTiers = nextPayload.userTiers && typeof nextPayload.userTiers === "object" ? nextPayload.userTiers : {};
@@ -495,8 +495,8 @@ Deno.serve(async (req: Request) => {
       p_next_payload: nextPayload,
       p_actor: String(user.username),
     });
-    if (saveError) return json({ error: "Unable to save YARD HUB user tier assignment." }, 503);
-    if (!savedVersion) return json({ error: "YARD HUB permissions changed elsewhere. Refresh and try again." }, 409);
+    if (saveError) return json({ error: "Unable to save WS PILOT user tier assignment." }, 503);
+    if (!savedVersion) return json({ error: "WS PILOT permissions changed elsewhere. Refresh and try again." }, 409);
     return json({ ok: true, previousTier, tier: nextTier, version: Number(savedVersion) });
   }
 
@@ -507,18 +507,18 @@ Deno.serve(async (req: Request) => {
       String(account.username || "").toLowerCase() === targetUsername.toLowerCase()
     );
     if (!target) return json({ error: "Central user account not found." }, 404);
-    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical YARD ROLE identities cannot have legacy YARD HUB tier assignments removed." }, 409);
+    if (target.provisioning || target.yardRoleId) return json({ error: "Canonical YARD ROLE identities cannot have legacy WS PILOT tier assignments removed." }, 409);
     const root = isRootAdmin(user, hubTier, legacyTier);
     if (!root && !editableByAdmin.includes(assignedHubTier(configRow.payload, target.username) as any)) {
-      return json({ error: "ADMIN cannot remove protected YARD HUB tier assignments." }, 403);
+      return json({ error: "ADMIN cannot remove protected WS PILOT tier assignments." }, 403);
     }
     if (String(target.username).trim().toUpperCase() === "DEV" || String(target.tier || "").toUpperCase() === "OWNER") return json({ error: "The DEV OWNER assignment cannot be removed." }, 403);
     if (!root && String(target.username).toLowerCase() === String(user.username).toLowerCase()) {
-      return json({ error: "Administrators cannot remove their own YARD HUB tier assignment." }, 403);
+      return json({ error: "Administrators cannot remove their own WS PILOT tier assignment." }, 403);
     }
     const expectedVersion = Number(body.version);
     if (!Number.isInteger(expectedVersion) || expectedVersion !== Number(configRow.version)) {
-      return json({ error: "YARD HUB permissions changed elsewhere. Refresh and try again." }, 409);
+      return json({ error: "WS PILOT permissions changed elsewhere. Refresh and try again." }, 409);
     }
     const nextPayload = structuredClone(configRow.payload);
     nextPayload.userTiers = nextPayload.userTiers && typeof nextPayload.userTiers === "object" ? nextPayload.userTiers : {};
@@ -528,15 +528,15 @@ Deno.serve(async (req: Request) => {
       p_next_payload: nextPayload,
       p_actor: String(user.username),
     });
-    if (saveError) return json({ error: "Unable to remove YARD HUB user tier assignment." }, 503);
-    if (!savedVersion) return json({ error: "YARD HUB permissions changed elsewhere. Refresh and try again." }, 409);
+    if (saveError) return json({ error: "Unable to remove WS PILOT user tier assignment." }, 503);
+    if (!savedVersion) return json({ error: "WS PILOT permissions changed elsewhere. Refresh and try again." }, 409);
     return json({ ok: true, version: Number(savedVersion) });
   }
 
   if (action === "save-tier-settings") {
     const expectedVersion = Number(body.version);
     if (!Number.isInteger(expectedVersion) || expectedVersion !== Number(configRow.version)) {
-      return json({ error: "YARD HUB permissions changed elsewhere. Refresh and try again." }, 409);
+      return json({ error: "WS PILOT permissions changed elsewhere. Refresh and try again." }, 409);
     }
     const incomingPayload = body.payload as Record<string, any> | undefined;
     const incomingCustomTiers = Array.isArray(incomingPayload?.customTiers) ? incomingPayload.customTiers : [];
@@ -567,10 +567,10 @@ Deno.serve(async (req: Request) => {
       p_next_payload: nextPayload,
       p_actor: String(user.username),
     });
-    if (saveError) return json({ error: "Unable to save YARD HUB permissions." }, 503);
-    if (!savedVersion) return json({ error: "YARD HUB permissions changed elsewhere. Refresh and try again." }, 409);
+    if (saveError) return json({ error: "Unable to save WS PILOT permissions." }, 503);
+    if (!savedVersion) return json({ error: "WS PILOT permissions changed elsewhere. Refresh and try again." }, 409);
     return json({ ok: true, version: Number(savedVersion) });
   }
 
-  return json({ error: "Unknown YARD HUB settings action." }, 400);
+  return json({ error: "Unknown WS PILOT settings action." }, 400);
 });

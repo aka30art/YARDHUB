@@ -1,5 +1,5 @@
 /* YARDHUB multi-company screens (company login, DEV ROOT setup / login / home).
-   Same YARD HUB visual tokens as the GitHub connection gate: #07131C, #101F2B, #1A2D3B,
+   Same WS PILOT visual tokens as the GitHub connection gate: #07131C, #101F2B, #1A2D3B,
    #334B5D, #F3F6F8, #9AAFBD, #FFC400. Builds on yardhub-connect.css. */
 .yardhub-platform-devlink{margin:16px 0 0!important;text-align:center;font-size:11px!important;font-weight:900;letter-spacing:1.4px}
 .yardhub-platform-devlink a{color:#9aafbd;text-decoration:none;border-bottom:1px solid #334b5d}

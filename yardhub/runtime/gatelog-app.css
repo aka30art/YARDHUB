@@ -1,4 +1,4 @@
-/* GATELOG — YARD HUB shared visual system */
+/* GATELOG — WS PILOT shared visual system */
 .gatelog-screen{color:var(--text);padding:clamp(12px,2vw,22px);max-width:1480px;margin:0 auto}
 .gatelog-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:0 0 16px;border-bottom:1px solid #2a4155}
 .gatelog-head h1{font-size:clamp(25px,3.5vw,36px);margin:0;font-weight:950;letter-spacing:-.6px}

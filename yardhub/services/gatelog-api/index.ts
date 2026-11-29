@@ -25,10 +25,10 @@ Deno.serve(async (req: Request) => {
   if(!url||!key)return json({error:"GATELOG service configuration missing."},500);
   let body:Record<string,unknown>;try{body=await req.json()}catch{return json({error:"Invalid JSON."},400)}
   const token=req.headers.get("x-downtime-session")||"";
-  if(!token)return json({error:"Sign in to YARD HUB first."},401);
+  if(!token)return json({error:"Sign in to WS PILOT first."},401);
   const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:session,error:sessionError}=await db.from("downtime_central_sessions").select("username,expires_at").eq("token_hash",await digest(token)).gt("expires_at",new Date().toISOString()).maybeSingle();
-  if(sessionError||!session)return json({error:"YARD HUB session expired. Sign in again."},401);
+  if(sessionError||!session)return json({error:"WS PILOT session expired. Sign in again."},401);
   const {data:bank,error:bankError}=await db.from("downtime_central_bank").select("payload").eq("id",1).maybeSingle();
   if(bankError||!bank?.payload)return json({error:"Central user directory unavailable."},503);
   const user=(Array.isArray(bank.payload.users)?bank.payload.users:[]).find((item:any)=>String(item.username).toLowerCase()===String(session.username).toLowerCase()&&item.enabled!==false);
@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
   const canTrafficManage=!!resolvedYardRole&&canYardRolePerform(resolvedYardRole,"Traffic","MANAGE");
   const legacyCanAccess=bank.payload.tiers?.[legacyTier]?.canAccessYardHub!==false;
   const canAccess=isProtectedRoot||(resolvedYardRole?(canTrafficView||canTrafficInput||canTrafficEdit||canTrafficManage):legacyCanAccess);
-  if(!canAccess)return json({error:"YARD HUB access is disabled for this account."},403);
+  if(!canAccess)return json({error:"WS PILOT access is disabled for this account."},403);
   const actor=clean(user.displayName||user.username,80), action=String(body.action||"");
   const canViewTraffic=isProtectedRoot||(resolvedYardRole?canTrafficView:legacyCanAccess);
   const canManageGateman=isProtectedRoot||(resolvedYardRole?canTrafficManage:bank.payload.tiers?.[legacyTier]?.canManageAssignments===true);
