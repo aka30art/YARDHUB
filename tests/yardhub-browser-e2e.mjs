@@ -163,6 +163,8 @@ try {
   for (const digit of "2468") await page.click('[data-pinpad="teamPin"] [data-key="' + digit + '"]');
   await page.click("#unlockBtn");
   await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
+  const hubTileTitles = async target => target.$$eval(".yard-grid .yard-tile", tiles => tiles.filter(tile => !tile.hidden && getComputedStyle(tile).display !== "none").map(tile => tile.querySelector("strong")?.textContent.trim()));
+  assert.deepEqual(await hubTileTitles(page), ["GATELOG", "DOWNTIME", "DAILY", "R&M", "STAFF MANAGEMENT"], "hub launcher tile order after sign-in");
   await page.screenshot({ path: "artifacts/yardhub-launcher-desktop.png" });
 
   // 5. DOWNTIME starts empty (no legacy/seed presets) and an area save is confirmed by GitHub.
@@ -222,7 +224,7 @@ try {
   await waitMsg("shiftScheduleStatus", /Schedule saved centrally/);
   assert.equal(typeof bankRow()[0].payload.appData.shiftSchedule.Monday, "object");
   // 6c. Other modules open from the launcher on an empty installation.
-  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); };
+  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); assert.deepEqual(await hubTileTitles(page), ["GATELOG", "DOWNTIME", "DAILY", "R&M", "STAFF MANAGEMENT"], "hub launcher tile order when returning to the hub"); };
   await toHub();
   await page.screenshot({ path: "artifacts/yardhub-launcher-after-setup.png" });
   for (const [id, shot] of [["#launchGatelogBtn", "gatelog"], ["#launchStaffManagementBtn", "staff-management"]]) {
