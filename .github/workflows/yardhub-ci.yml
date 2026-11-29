@@ -21,6 +21,8 @@ jobs:
         run: npm run check
       - name: Install Chromium for the browser test
         run: npx playwright install --with-deps chromium
+      - name: Install Inter (the app's declared font) so layout checks do not measure the DejaVu fallback
+        run: sudo apt-get install -y --no-install-recommends fonts-inter && fc-list | grep -i "inter" | head -3
       - name: Browser end-to-end test (in-memory fake GitHub API, no real data)
         run: mkdir -p artifacts && npm run test:browser
       - name: Upload browser screenshots
