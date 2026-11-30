@@ -280,7 +280,7 @@
       updateAssetSelectorSaveState();
       const activeCount=assets.filter(asset=>asset.status==='ACTIVE').length;
       if(!assetSelectorDraft&&!currentAsset&&activeCount>1){
-        setRegisterMessage('The registered-machine menu is disabled in R&M settings. Enable it to choose an individual machine and open its fault register.');
+        setRegisterMessage('The registered-machine menu is disabled in CONFIGURATION. Enable it to choose an individual machine and open its fault register.');
       }else if(assetSelectorDraft&&!currentAsset&&activeCount>1){
         setRegisterMessage('Select a registered machine from the dropdown to view its own fault register.');
       }
@@ -447,7 +447,7 @@
       const active=assets.filter(asset=>asset.status==='ACTIVE');
       if(currentMachine.key==='OTHER_EQUIPMENT'&&assets.length){$('machineAssetSelect').value='__ALL_EQUIPMENT__';await selectMachineAsset('__ALL_EQUIPMENT__')}
       else if(active.length===1){$('machineAssetSelect').value=active[0].id;await selectMachineAsset(active[0].id)}
-      else setRegisterMessage(assets.length?(machineSettings.asset_selector_enabled===true?'Select an individual machine from the dropdown to view its own fault register.':'The registered-machine menu is disabled in R&M settings. Enable it to choose a machine and view its fault register.'):'No machines are registered in this category yet.');
+      else setRegisterMessage(assets.length?(machineSettings.asset_selector_enabled===true?'Select an individual machine from the dropdown to view its own fault register.':'The registered-machine menu is disabled in CONFIGURATION. Enable it to choose a machine and view its fault register.'):'No machines are registered in this category yet.');
       applyPermissions();
     }
   }
@@ -481,18 +481,18 @@
         $('machineAssetSelect').value=active[0].id;
         await selectMachineAsset(active[0].id);
       }else if(active.length>1){
-        setRegisterMessage(machineSettings.asset_selector_enabled===true?'Select an individual machine from the dropdown to view its own fault register.':'The registered-machine menu is disabled in R&M settings. Enable it to choose an individual machine and open its fault register.');
+        setRegisterMessage(machineSettings.asset_selector_enabled===true?'Select an individual machine from the dropdown to view its own fault register.':'The registered-machine menu is disabled in CONFIGURATION. Enable it to choose an individual machine and open its fault register.');
         say(active.length+' active machines registered in this category.'+(machineSettings.asset_selector_enabled===true?' Select one to continue.':' Menu currently disabled in RMS settings.'),'dashboardStatus','ok');
       }else if(assets.length>0){
         setRegisterMessage(machineSettings.asset_selector_enabled!==true
-          ?'The registered-machine menu is disabled in R&M settings. Enable it to select an archived machine and view historical faults.'
+          ?'The registered-machine menu is disabled in CONFIGURATION. Enable it to select an archived machine and view historical faults.'
           :(unassignedCount>0?'No active machines. Archived machines remain selectable for history; unassigned legacy faults are also available.':'No active machines. Archived machines remain selectable to view their historical fault records.'));
         say('No active machines are registered in this category.','dashboardStatus','ok');
       }else if(unassignedCount>0){
-        setRegisterMessage(machineSettings.asset_selector_enabled!==true?'The registered-machine menu is disabled in R&M settings. Enable it to review unassigned legacy fault records.':'No machines are registered yet. Select UNASSIGNED / LEGACY FAULTS to review existing records.');
+        setRegisterMessage(machineSettings.asset_selector_enabled!==true?'The registered-machine menu is disabled in CONFIGURATION. Enable it to review unassigned legacy fault records.':'No machines are registered yet. Select UNASSIGNED / LEGACY FAULTS to review existing records.');
         say(unassignedCount+' existing fault record(s) are not yet assigned to a machine.','dashboardStatus','ok');
       }else{
-        setRegisterMessage('No machines are registered in this category yet. Use R&M settings to register the first machine.');
+        setRegisterMessage('No machines are registered in this category yet. Add the first machine in CONFIGURATION.');
         say('Machinery register is ready.','dashboardStatus','ok');
       }
       applyPermissions();

@@ -732,7 +732,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
       <button class="yard-tile yard-tile-locked" id="launchStaffManagementBtn" data-app="staff-management" type="button" aria-describedby="yardFloorStatus" aria-label="Open Staff Management">
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8 28 50 7l42 21-42 22Z"/><path class="accent" d="m12 48 38 20 38-20M12 66l38 20 38-20"/></svg></span>
         <span class="yard-tile-divider" aria-hidden="true"></span>
-        <span class="yard-tile-copy"><strong>STAFF MANAGEMENT</strong><small>STAFF &amp; YARD OPERATIONS</small><span class="yard-tile-status" id="yardFloorStatus">CHECKING ACCESS</span></span>
+        <span class="yard-tile-copy"><strong>STAFF MANAGEMENT</strong><small>PEOPLE, ACCOUNTS AND ACCESS</small><span class="yard-tile-status" id="yardFloorStatus">CHECKING ACCESS</span></span>
       </button>
       <button class="yard-tile yard-tile-active" id="yardHubSettingsBtn" data-app="settings" type="button" aria-label="Open WS PILOT Settings" hidden>
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M42 10h16l3 10a32 32 0 0 1 7 4l10-4 8 14-7 7a32 32 0 0 1 0 9l7 7-8 14-10-4a32 32 0 0 1-7 4l-3 10H42l-3-10a32 32 0 0 1-7-4l-10 4-8-14 7-7a32 32 0 0 1 0-9l-7-7 8-14 10 4a32 32 0 0 1 7-4Z"/><circle class="accent" cx="50" cy="45" r="13"/></svg></span>
@@ -740,76 +740,80 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         <span class="yard-tile-copy"><strong>HUB SETTINGS</strong><small>WS PILOT CONFIGURATION &amp; ACCESS CONTROL</small><span class="yard-tile-status">ADMINISTRATION</span></span>
       </button>
     </section>
-    <footer class="yard-hub-footer"><span>WS PILOT · WORKSITE PILOT</span><span>ONE PLATFORM · MODULAR APPLICATIONS</span></footer>
+    <footer class="yard-hub-footer"><span>WS PILOT · WORKSITE PILOT</span><span>WORKSITE APPLICATIONS</span></footer>
     <section id="yardHubSettingsScreen" class="yard-hub-settings-screen" hidden aria-label="WS PILOT Settings" role="main" tabindex="-1">
       <header class="yard-hub-settings-heading">
+        <div class="ws-admin-brand" aria-hidden="true"><span class="ws-admin-brand-name">WS PILOT</span><span class="ws-admin-brand-rule"></span></div>
         <button id="yardHubSettingsBack" type="button" class="yard-hub-back">‹ BACK TO WS PILOT</button>
-        <button id="yardHubSettingsRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+        <button id="yardHubSettingsRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-admin-icon-word" aria-hidden="true">REFRESH</span></button>
         <div class="yard-hub-settings-eyebrow">WORKSITE PILOT · ADMINISTRATION</div>
         <h1 id="yardHubSettingsTitle">STAFF MANAGEMENT</h1>
-        <p>Manage USERS, STAFF profiles and WORKSITE ROLE access rights.</p>
+        <p>Manage users, staff profiles and what each Worksite Role can open.</p>
       </header>
       <div id="yardHubSettingsStatus" class="yard-hub-settings-status" role="status" aria-live="polite"></div>
       <div id="yardHubSettingsHome" class="yard-hub-settings-home">
         <button id="yardHubSettingsUsers" type="button" class="yard-hub-settings-card">
           <span class="yard-hub-settings-card-icon">♙</span>
           <strong>USERS</strong>
-          <small>Manage USER accounts, linked STAFF profiles and canonical WORKSITE ROLE assignments</small>
+          <small>Sign-in accounts, their staff profiles and the Worksite Role each one has</small>
           <span class="yard-hub-settings-card-arrow">›</span>
         </button>
         <button id="yardHubSettingsStaff" type="button" class="yard-hub-settings-card">
           <span class="yard-hub-settings-card-icon">♙</span>
           <strong>STAFF</strong>
-          <small>Open the operational STAFF directory and profile management workspace</small>
+          <small>The staff list: profiles, stations, on-plant status and photos</small>
           <span class="yard-hub-settings-card-arrow">›</span>
         </button>
         <button id="yardHubSettingsRoles" type="button" class="yard-hub-settings-card">
           <span class="yard-hub-settings-card-icon">▦</span>
           <strong>ACCESS AND RIGHTS</strong>
-          <small>Assign WORKSITE ROLES and configure independent OFF, READ ONLY, INPUT and MANAGE rights</small>
+          <small>Worksite Roles and what each one can open: Off, Read only, Input or Manage</small>
           <span class="yard-hub-settings-card-arrow">›</span>
         </button>
         <button id="yardHubSettingsRoots" type="button" class="yard-hub-settings-card" hidden>
           <span class="yard-hub-settings-card-icon">◆</span>
           <strong>ROOTS</strong>
-          <small>Protected DEV1 and ADMIN identities, assignments and lifecycle controls</small>
+          <small>Who can manage admins. Protected DEV1 and ADMIN accounts.</small>
           <span class="yard-hub-settings-card-arrow">›</span>
         </button>
         <button id="yardHubSettingsTiers" type="button" class="yard-hub-settings-card" hidden>
           <span class="yard-hub-settings-card-icon">▤</span>
           <strong>LEGACY TIERS</strong>
-          <small>Compatibility-only legacy WS PILOT permission profiles</small>
+          <small>Old WS PILOT permission profiles, kept only for older accounts</small>
           <span class="yard-hub-settings-card-arrow">›</span>
         </button>
       </div>
       <div id="yardHubUsersView" class="yard-hub-settings-view" hidden>
         <div class="yard-hub-view-toolbar">
-          <div><h2>USERS</h2><p>One USER directory with linked STAFF identities and canonical WORKSITE ROLE assignments. Legacy tiers remain compatibility-only.</p></div>
+          <div><h2>USERS</h2><p>Everyone who can sign in. Each user has a staff profile and one Worksite Role that sets what they can open.</p></div>
           <div class="yard-hub-tier-actions"><button type="button" data-yard-settings-home class="yard-hub-secondary">‹ BACK TO STAFF MANAGEMENT</button><button id="yardHubUserAdd" type="button" class="yard-hub-primary">＋ ADD USER</button></div>
         </div>
         <div class="yard-hub-user-columns"><span>ACCOUNT</span><span>WORKSITE ROLE / IDENTITY</span><span>STATUS / ACTIONS</span></div>
         <div id="yardHubUsersList" class="yard-hub-users-list"></div>
-        <section id="yardHubIdentityReset" class="yard-hub-roots-assignment" hidden aria-labelledby="yardHubIdentityResetHeading">
-          <h3 id="yardHubIdentityResetHeading">ONE-TIME · CLEAR USER / STAFF DIRECTORY</h3>
-          <p>This permanently removes every USER account except the existing DEV account, all STAFF roster entries and profiles, every object in the dedicated STAFF photo bucket, and every original PNG in the GitHub STAFF originals library. DEV keeps the same immutable USER ID, PIN credentials and current session. DEV1 and ADMIN are created as protected ROOTED role definitions only — not login accounts and not STAFF identities. Ordinary WORKSITE ROLE definitions, access rights, department permission matrices, operational records, audit history and non-STAFF evidence remain intact. Historical audit entries may retain prior actor labels; provider backups and GitHub commit history may retain deleted bytes until their respective retention or history-purge windows expire.</p>
+        <section id="yardHubIdentityReset" class="yard-hub-roots-assignment yard-hub-danger-zone" hidden aria-labelledby="yardHubIdentityResetHeading">
+          <details id="yardHubIdentityResetDisclosure" class="yard-hub-danger-details">
+          <summary class="yard-hub-danger-summary">DANGER ZONE</summary>
+          <h3 id="yardHubIdentityResetHeading">ONE-TIME · CLEAR ALL USERS AND STAFF</h3>
+          <p>Deletes every user and staff profile except DEV. Cannot be undone.</p>
           <div class="yard-hub-roots-form">
             <label>CURRENT DEV PIN<input id="yardHubResetCurrentDevPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="Verify current DEV PIN"></label>
             <label>TYPE KEEP DEV - CLEAR USERS STAFF PHOTOS<input id="yardHubResetConfirmation" type="text" maxlength="48" autocomplete="off" spellcheck="false" placeholder="KEEP DEV - CLEAR USERS STAFF PHOTOS"></label>
-            <button id="yardHubIdentityResetExecute" type="button" class="yard-hub-primary">PERMANENTLY CLEAR USER / STAFF DATA</button>
+            <button id="yardHubIdentityResetExecute" type="button" class="yard-hub-danger-button">PERMANENTLY CLEAR USER / STAFF DATA</button>
           </div>
+          </details>
         </section>
       </div>
       <div id="yardHubRolesView" class="yard-hub-settings-view" hidden>
         <div class="yard-hub-view-toolbar">
-          <div><h2>ACCESS AND RIGHTS</h2><p>Assign WORKSITE ROLES to users and configure four independent permissions for each department: OFF, READ ONLY, INPUT and MANAGE.</p></div>
-          <div class="yard-hub-tier-actions"><button type="button" data-yard-settings-home class="yard-hub-secondary">‹ BACK TO STAFF MANAGEMENT</button><button id="yardHubAccessRoots" type="button" class="yard-hub-secondary" hidden>ROOTS MANAGEMENT</button><button id="yardHubRoleAdd" type="button" class="yard-hub-primary">＋ CREATE WORKSITE ROLE</button></div>
+          <div><h2>ACCESS AND RIGHTS</h2><p>Each Worksite Role sets what its users can open in each department: Off, Read only, Input (view and add) or Manage (full access).</p></div>
+          <div class="yard-hub-tier-actions"><button type="button" data-yard-settings-home class="yard-hub-secondary">‹ BACK TO STAFF MANAGEMENT</button><button id="yardHubAccessRoots" type="button" class="yard-hub-secondary" hidden>ROOTS · WHO CAN MANAGE ADMINS</button><button id="yardHubRoleAdd" type="button" class="yard-hub-primary">＋ CREATE WORKSITE ROLE</button></div>
         </div>
         <div id="yardHubRoleCards" class="yard-hub-role-grid"></div>
       </div>
       <div id="yardHubRoleModal" class="yard-hub-user-modal" hidden role="dialog" aria-modal="true" aria-labelledby="yardHubRoleModalTitle">
         <form id="yardHubRoleForm" class="yard-hub-user-form yard-hub-role-form">
           <header class="yard-hub-user-modal-head">
-            <div><span>CANONICAL PERMISSION PROFILE</span><h2 id="yardHubRoleModalTitle">CREATE WORKSITE ROLE</h2></div>
+            <div><span>WHAT THIS ROLE CAN OPEN</span><h2 id="yardHubRoleModalTitle">CREATE WORKSITE ROLE</h2></div>
             <button id="yardHubRoleCancel" type="button" class="yard-hub-modal-close" aria-label="Close WORKSITE ROLE editor">×</button>
           </header>
           <label>WORKSITE ROLE NAME<input id="yardHubRoleName" required maxlength="80" autocomplete="off"></label>
@@ -824,7 +828,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
       </div>
       <div id="yardHubRootsView" class="yard-hub-settings-view" hidden>
         <div class="yard-hub-view-toolbar">
-          <div><h2>PROTECTED ROOTS</h2><p>DEV controls the ROOTS directory. DEV1 can assign ADMIN only. ROOTS authority is separate from ordinary WORKSITE ROLE permissions.</p></div>
+          <div><h2>PROTECTED ROOTS</h2><p>Who can manage admins. DEV controls this list. DEV1 can only add ADMIN. This is separate from Worksite Roles.</p></div>
           <div class="yard-hub-tier-actions"><button type="button" data-yard-settings-home class="yard-hub-secondary">‹ BACK TO SETTINGS</button></div>
         </div>
         <section id="yardHubRootRoleDefinitions" class="yard-hub-roots-assignment" hidden aria-labelledby="yardHubRootRoleDefinitionsHeading">
@@ -844,7 +848,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         <section id="yardHubRootsAssignment" class="yard-hub-roots-assignment" aria-labelledby="yardHubRootsAssignHeading">
           <h3 id="yardHubRootsAssignHeading">ASSIGN PROTECTED AUTHORITY</h3>
           <div class="yard-hub-roots-form">
-            <label>CANONICAL USER<select id="yardHubRootUser"><option value="">SELECT USER</option></select></label>
+            <label>USER<select id="yardHubRootUser"><option value="">SELECT USER</option></select></label>
             <label>ROOTS CLASSIFICATION<select id="yardHubRootClass"><option value="DEV1">DEV1</option><option value="ADMIN">ADMIN</option></select></label>
             <button id="yardHubRootAssign" type="button" class="yard-hub-primary">ASSIGN ROOTS</button>
           </div>
@@ -893,24 +897,27 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
           </div>
           <label>USERNAME<input id="yardHubUserUsername" required minlength="2" maxlength="32" autocomplete="off"></label>
           <label>DISPLAY NAME<input id="yardHubUserDisplay" required maxlength="80" autocomplete="off"></label>
+          <label id="yardHubUserYardRoleField">JOB ROLE (SETS WHAT THEY CAN OPEN)<select id="yardHubUserYardRole" required></select></label>
+          <label>PIN<input id="yardHubUserPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
+          <div id="yardHubStaffFields" class="yard-hub-staff-fields">
+            <strong>LINKED STAFF PROFILE</strong>
+            <p>Every new user gets a staff profile. The staff profile does not give any access by itself.</p>
+            <label>STAFF DEPARTMENT<select id="yardHubStaffDepartment" required><option value="SCPL">Site Crew Picking Line (SCPL)</option><option value="R&amp;M">Repair &amp; Maintenance (R&amp;M)</option><option value="Management">Management</option><option value="SCFL">Site Crew Floor (SCFL)</option><option value="Traffic">Traffic</option></select></label>
+            <label>JOB ON THE PLANT<select id="yardHubStaffRole" required><option value="Main Operator">Main Operator</option><option value="Picking Line Crew">Picking Line Crew</option></select></label>
+            <label>ASSIGNED STATION<input id="yardHubStaffStation" maxlength="100" placeholder="Optional · e.g. Station 1 · WOOD"></label>
+            <label class="yard-hub-enabled-option"><input id="yardHubStaffStationLocked" type="checkbox"> LOCK STATION</label>
+            <label class="yard-hub-enabled-option"><input id="yardHubStaffOnSite" type="checkbox" checked> ON PLANT</label>
+          </div>
+          <label class="yard-hub-enabled-option"><input id="yardHubUserEnabled" type="checkbox" checked> ACCOUNT ACTIVE</label>
+          <details id="yardHubUserAdvanced" class="yard-hub-advanced">
+          <summary class="yard-hub-advanced-summary">ADVANCED</summary>
           <div class="yard-hub-protected-tier">
             <span>DOWNTIME TIER · PROTECTED</span>
             <strong id="yardHubUserDowntimeTier">USER · SAFE DEFAULT</strong>
             <small>This value is not editable here. DOWNTIME Access &amp; Rights stays independent.</small>
           </div>
           <label id="yardHubLegacyTierField" hidden>LEGACY WS PILOT TIER<select id="yardHubUserHubTier" disabled></select></label>
-          <label id="yardHubUserYardRoleField">CANONICAL WORKSITE ROLE<select id="yardHubUserYardRole" required></select></label>
-          <label>PIN<input id="yardHubUserPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
-          <div id="yardHubStaffFields" class="yard-hub-staff-fields">
-            <strong>LINKED STAFF PROFILE</strong>
-            <p>Every new USER receives one operational STAFF profile. This profile does not grant permissions by itself.</p>
-            <label>STAFF DEPARTMENT<select id="yardHubStaffDepartment" required><option value="SCPL">SCPL · Site Crew Picking Line</option><option value="R&amp;M">R&amp;M</option><option value="Management">Management</option><option value="SCFL">SCFL · Site Crew Floor</option><option value="Traffic">Traffic</option></select></label>
-            <label>OPERATIONAL ROLE<select id="yardHubStaffRole" required><option value="Main Operator">Main Operator</option><option value="Picking Line Crew">Picking Line Crew</option></select></label>
-            <label>ASSIGNED STATION<input id="yardHubStaffStation" maxlength="100" placeholder="Optional · e.g. Station 1 · WOOD"></label>
-            <label class="yard-hub-enabled-option"><input id="yardHubStaffStationLocked" type="checkbox"> LOCK STATION</label>
-            <label class="yard-hub-enabled-option"><input id="yardHubStaffOnSite" type="checkbox" checked> ON PLANT</label>
-          </div>
-          <label class="yard-hub-enabled-option"><input id="yardHubUserEnabled" type="checkbox" checked> ACCOUNT ACTIVE</label>
+          </details>
           <p id="yardHubUserModalHint" class="yard-hub-note"></p>
           <div class="yard-hub-user-modal-actions">
             <button id="yardHubUserStatus" type="button" class="yard-hub-secondary" hidden>DISABLE ACCOUNT</button>
@@ -957,7 +964,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <button id="returnMainMenu" type="button" aria-label="Back to the DOWNTIME day screen">← &nbsp; BACK TO DOWNTIME</button>
 <section id="weekly" class="view active">
 <section class="daily-stats" aria-labelledby="dailyStatsHeading">
-<h2 id="dailyStatsHeading" class="daily-stats-heading">DAILY STATS</h2>
+<h2 id="dailyStatsHeading" class="daily-stats-heading">DAY AT A GLANCE</h2>
 <div class="weeklyKpis">
 <div class="kpi"><span>DOWNTIME</span><strong id="topWeekDown">00h 00m</strong></div>
 <div class="kpi blue"><span>DOWNTIME %</span><strong id="topWeekPct">0.0%</strong></div>
@@ -974,7 +981,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <summary>
 <span class="day-setup-label">DAY TO DAY</span>
 <strong id="dayHeading">MONDAY</strong>
-<span class="operator-duty-inline"><span id="dailyOperatorStatus" class="operator-duty-status">NOT ASSIGNED</span><button id="openDailyOperator" type="button" class="operator-duty-button">OPERATOR ON DUTY</button></span>
+<span class="operator-duty-inline"><span id="dailyOperatorStatus" class="operator-duty-status">NOT ASSIGNED</span><button id="openDailyOperator" type="button" class="operator-duty-button">SET OPERATOR ON DUTY</button></span>
 <span class="disclosure-chevron" aria-hidden="true">⌄</span>
 </summary>
 <div class="day-picker-wrap">
@@ -997,7 +1004,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 </div>
 </div>
 <aside>
-<div class="panel daily-summary-panel"><h2>Daily summary</h2><div class="stats">
+<div class="panel daily-summary-panel"><h2>Day in detail</h2><div class="stats">
 <div class="stat"><small>Scheduled plant time</small><strong id="scheduled">—</strong></div>
 <div class="stat"><small>Break excluded</small><strong id="breakExcludedStat">—</strong></div>
 <div class="stat"><small>Net available time</small><strong id="net">—</strong></div>
@@ -1009,7 +1016,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 </aside>
 <div class="panel weekly wide unified-weekly-panel">
 <details class="weekly-collapse">
-<summary><span class="weekly-title">Weekly summary · Monday–Saturday</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
+<summary><span class="weekly-title">Week at a glance · Monday–Saturday</span><span class="disclosure-chevron" aria-hidden="true">⌄</span></summary>
 <div class="weekly-collapse-content">
 <div class="weekbar weekly-controls">
 <button id="prevWeek" aria-label="Previous week">‹</button>
@@ -1019,8 +1026,9 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <button class="primary" id="exportBtn">⇩ Export Weekly PDF</button>
 </div>
 <div class="tablewrap weekly-table-wrap"><table><thead><tr><th>Day</th><th>Downtime</th><th>Downtime %</th><th>Running %</th><th>Date implemented</th><th>Plant start</th><th>Plant finish</th><th>Operator</th></tr></thead><tbody id="weekBody"></tbody></table></div>
+<p id="weeklySwipeHint" class="muted weekly-swipe-hint" hidden>Swipe the table to see the rest of the week.</p>
 <div class="weekly-analytics-subsection">
-<h3>Weekly intelligence</h3>
+<h3>Week highlights</h3>
 <div class="stats">
 <div class="stat highlight"><small>Top downtime cause</small><strong id="topCause">—</strong></div>
 <div class="stat"><small>Top cause share</small><strong id="topCauseShare">—</strong></div>
@@ -1043,7 +1051,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 </div>
 </div>
 </section>
-<section id="reports" class="view"><div class="panel"><h2>WEEKLY REPORTS</h2><div class="muted" style="margin-bottom:10px">Cloud archive · rolling retention · maximum 12 reports. Oldest report is automatically removed when the limit is exceeded.</div><div id="reportsList" class="empty">Loading cloud archive…</div></div></section>
+<section id="reports" class="view"><div class="panel"><h2>SAVED WEEKLY REPORTS</h2><div class="muted" style="margin-bottom:10px">Keeps your last 12 weekly reports. The oldest is removed automatically.</div><div id="reportsList" class="empty">Loading cloud archive…</div></div></section>
 <section id="settings" class="view">
 <div class="settings-shell">
   <div id="settingsHub" class="settings-hub">
@@ -1156,11 +1164,12 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 
   <div id="settingsPanelStaff" class="settings-panel" hidden>
   <header class="yard-hub-settings-heading">
-    <button id="staffBackToYardHub" type="button" class="yard-hub-back">▦ BACK TO WS PILOT</button>
-    <button id="staffRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+    <div class="ws-admin-brand" aria-hidden="true"><span class="ws-admin-brand-name">WS PILOT</span><span class="ws-admin-brand-rule"></span></div>
+    <button id="staffBackToYardHub" type="button" class="yard-hub-back">‹ BACK TO WS PILOT</button>
+    <button id="staffRefreshBtn" class="yardhub-refresh-icon yardhub-heading-refresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-admin-icon-word" aria-hidden="true">REFRESH</span></button>
     <div class="yard-hub-settings-eyebrow">WORKSITE PILOT · ADMINISTRATION</div>
     <h1>STAFF</h1>
-    <p>Manage USERS, STAFF profiles and WORKSITE ROLE access rights.</p>
+    <p>Manage users, staff profiles and what each Worksite Role can open.</p>
   </header>
   <div id="staffAdminMsg" class="yard-hub-settings-status" role="status" aria-live="polite"></div>
   <div class="yard-hub-view-toolbar">
@@ -1173,11 +1182,12 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
     </div>
   </div>
   <div id="staffRosterList" class="yard-hub-users-list yard-hub-staff-list" aria-label="Staff directory"></div>
+  <p id="staffRosterEmptyNote" class="yard-hub-empty staff-roster-empty-note" hidden>No staff yet. Tap ＋ ADD NEW MEMBER.</p>
 </div>
   <div id="settingsPanelSchedule" class="settings-panel" hidden>
     <div class="settings-detail-head"><button class="settings-back" type="button" data-settings-back>‹ <span>BACK TO SETTINGS</span></button><div class="settings-detail-tag">OPERATING SCHEDULE</div></div>
     <div class="panel settings-content-panel">
-      <h2>SHIFT &amp; BREAKTIME SCHEDULE</h2><p class="muted">Configure working hours and break deductions by weekday. Calculations use the current weekday schedule for both current and historical day records.</p>
+      <h2>SHIFT &amp; BREAKTIME SCHEDULE</h2><p class="muted">Configure working hours and break deductions by weekday. Calculations use the current weekday schedule for both current and historical day records.</p><p class="schedule-history-warning" role="note">Changing these times also changes past days' totals.</p>
       <div id="shiftScheduleAdmin" style="display:none;margin:16px 0;padding:14px;border-top:1px solid #334b5c"><h3>SHIFT &amp; BREAKTIME SCHEDULE</h3><p class="muted">Daily shift settings and saved presets. The current weekday schedule is used when calculating break deduction for day records.</p><div id="shiftScheduleEditor"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="saveShiftSchedule" class="primary" type="button">SAVE SCHEDULE</button><button id="resetShiftSchedule" type="button">RESTORE STANDARD SHIFT</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="shiftPresetName" placeholder="Preset name" maxlength="40"><button id="saveShiftPreset" type="button">SAVE AS PRESET</button><select id="shiftPresetSelect"><option value="">Select saved preset…</option></select><button id="applyShiftPreset" type="button">APPLY PRESET</button></div><div id="shiftScheduleStatus" class="muted" role="status" style="margin-top:8px"></div></div>
     </div>
   </div>
@@ -1530,8 +1540,8 @@ function renderPlantOperatorControl(){
 function canManageDailyOperator(){return ['OWNER','DEVACC','ADMIN','SUPERVISOR'].includes(String(centralUser?.tier||privilegeFor(activeOperator)).toUpperCase())}
 function mergeDailyOperatorRecords(records){(Array.isArray(records)?records:[]).forEach(record=>{if(record?.duty_date)dailyOperatorRecords[record.duty_date]=record})}
 async function loadDailyOperatorRange(fromDate,toDate){if(!centralReady||!window.DowntimeCentral?.dailyOperators)return;const key=fromDate+'|'+toDate;if(dailyOperatorLoading.has(key))return;dailyOperatorLoading.add(key);try{const result=await window.DowntimeCentral.dailyOperators(fromDate,toDate);mergeDailyOperatorRecords(result.records);Object.keys(dailyOperatorHistory).filter(date=>date>=fromDate&&date<=toDate).forEach(date=>delete dailyOperatorHistory[date]);(result.history||[]).forEach(event=>{if(event?.duty_date)(dailyOperatorHistory[event.duty_date]||(dailyOperatorHistory[event.duty_date]=[])).push(event)});for(let time=Date.parse(fromDate+'T00:00:00Z');time<=Date.parse(toDate+'T00:00:00Z');time+=86400000)dailyOperatorFetched.add(new Date(time).toISOString().slice(0,10));render();if($('dailyOperatorModal')?.classList.contains('show'))renderDailyOperatorDialog()}catch(error){console.warn('Daily operator register refresh failed.',error)}finally{dailyOperatorLoading.delete(key)}}
-function renderDailyOperatorSummary(){const date=day()?.date||'',record=dailyOperatorRecords[date],status=$('dailyOperatorStatus'),button=$('openDailyOperator');if(!status||!button)return;status.textContent=record?'ASSIGNED · '+prettyDate(date):'NOT ASSIGNED';status.classList.toggle('locked',!!record?.is_locked);button.textContent=record?(record.operator_name.toUpperCase()+(record.is_locked?' · 🔒 LOCKED':' · UNLOCKED')):'OPERATOR ON DUTY';button.disabled=!centralReady||!canManageDailyOperator();button.title=canManageDailyOperator()?'Assign or manage the official operator for '+date:'View-only · supervisor permission required to change the daily operator';}
-function renderDailyOperatorDialog(){const date=$('dailyOperatorDate')?.value||day()?.date||'',record=dailyOperatorRecords[date],select=$('dailyOperatorSelect'),locked=!!record?.is_locked,canManage=canManageDailyOperator();$('dailyOperatorDateLabel').textContent='Official operator record · '+prettyDate(date);select.innerHTML=staffRoster().map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join('');if(record)select.value=record.operator_name;select.disabled=!canManage||locked;const events=dailyOperatorHistory[date]||[];$('dailyOperatorRecordMeta').textContent=(record?(record.operator_name+' · '+(locked?'LOCKED':'UNLOCKED')+' · Assigned by '+(record.assigned_by||'—')+' · '+(record.assigned_at?new Date(record.assigned_at).toLocaleString('en-GB'):'time unavailable')+(record.locked_by?' · Locked by '+record.locked_by:'')+(record.updated_by?' · Last updated by '+record.updated_by+' · '+(record.updated_at?new Date(record.updated_at).toLocaleString('en-GB'):'—'):'')):'No assignment recorded for this date.')+(events.length?'\\n\\nCHANGE HISTORY\\n'+events.map(event=>event.action+' · '+event.actor+' · '+new Date(event.created_at).toLocaleString('en-GB')+(event.reason?' · '+event.reason:'')).join('\\n'):'');$('confirmDailyOperator').hidden=locked;$('confirmDailyOperator').disabled=!canManage||!select.value;$('unlockDailyOperator').hidden=!locked||!canManage;$('dailyOperatorAccessNote').textContent=canManage?'Only OWNER, DEVACC, ADMIN and SUPERVISOR accounts can assign, unlock or replace the daily record.':'Read-only record. Supervisor permission is required to change it.'}
+function renderDailyOperatorSummary(){const date=day()?.date||'',record=dailyOperatorRecords[date],status=$('dailyOperatorStatus'),button=$('openDailyOperator');if(!status||!button)return;status.textContent=record?'ASSIGNED · '+prettyDate(date):'NOT ASSIGNED';status.classList.toggle('locked',!!record?.is_locked);button.textContent=record?(record.operator_name.toUpperCase()+(record.is_locked?' · 🔒 LOCKED':' · UNLOCKED')):'SET OPERATOR ON DUTY';button.disabled=!centralReady||!canManageDailyOperator();button.title=canManageDailyOperator()?'Assign or manage the official operator for '+date:'View-only · supervisor permission required to change the daily operator';}
+function renderDailyOperatorDialog(){const date=$('dailyOperatorDate')?.value||day()?.date||'',record=dailyOperatorRecords[date],select=$('dailyOperatorSelect'),locked=!!record?.is_locked,canManage=canManageDailyOperator();$('dailyOperatorDateLabel').textContent='Official operator record · '+prettyDate(date);select.innerHTML=staffRoster().map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join('');if(record)select.value=record.operator_name;select.disabled=!canManage||locked;const events=dailyOperatorHistory[date]||[];$('dailyOperatorRecordMeta').textContent=(record?(record.operator_name+' · '+(locked?'LOCKED':'UNLOCKED')+' · Assigned by '+(record.assigned_by||'—')+' · '+(record.assigned_at?new Date(record.assigned_at).toLocaleString('en-GB'):'time unavailable')+(record.locked_by?' · Locked by '+record.locked_by:'')+(record.updated_by?' · Last updated by '+record.updated_by+' · '+(record.updated_at?new Date(record.updated_at).toLocaleString('en-GB'):'—'):'')):'No assignment recorded for this date.')+(events.length?'\\n\\nCHANGE HISTORY\\n'+events.map(event=>event.action+' · '+event.actor+' · '+new Date(event.created_at).toLocaleString('en-GB')+(event.reason?' · '+event.reason:'')).join('\\n'):'');$('confirmDailyOperator').hidden=locked;$('confirmDailyOperator').disabled=!canManage||!select.value;$('unlockDailyOperator').hidden=!locked||!canManage;$('dailyOperatorAccessNote').textContent=canManage?'Only admins and supervisors can assign, unlock or replace the daily record.':'Read-only record. Supervisor permission is required to change it.'}
 async function openDailyOperatorDialog(date=day()?.date){if(!date)return;$('dailyOperatorDate').value=date;$('dailyOperatorReason').value='';$('dailyOperatorModal').classList.add('show');await loadDailyOperatorRange(date,date);renderDailyOperatorDialog()}
 $('openDailyOperator')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(canManageDailyOperator())openDailyOperatorDialog();});
 $('closeDailyOperator')?.addEventListener('click',()=>$('dailyOperatorModal').classList.remove('show'));
@@ -2104,7 +2114,7 @@ async function deleteOperatorOriginalPhoto(name){const db=await operatorPhotoDb(
 const pendingOperatorPhotos={};
 const pendingOperatorLibraryOriginals={};
 function staffModalClose(){const el=$('staffModalBackdrop');if(el){el.hidden=true;if($('smSave'))$('smSave').disabled=false;if($('smFile'))$('smFile').value='';}delete pendingOperatorPhotos.modal;delete pendingOperatorPhotoOriginals.modal;delete pendingOperatorLibraryOriginals.modal}
-const STAFF_YARD_ROLES=['Manager','Mechanic','Picking Line Crew','Floor Crew','Gateman','Main Operator'];const STAFF_DEPARTMENT_RULES={'SCPL':{roles:['Main Operator','Picking Line Crew'],fixed:false},'R&M':{role:'Mechanic',fixed:true},'Management':{role:'Manager',fixed:true},'SCFL':{role:'Floor Crew',fixed:true},'Traffic':{role:'Gateman',fixed:true}};function staffDepartmentRole(department){return STAFF_DEPARTMENT_RULES[department]||null}function staffDepartmentControls(){const department=$('smDepartment')?.value||'',rule=staffDepartmentRole(department),role=$('smRole'),station=$('smStation');if(!role||!station)return;const allowed=rule?.roles||STAFF_YARD_ROLES;role.replaceChildren();allowed.forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;role.appendChild(option)});if(rule?.fixed)role.value=rule.role;role.disabled=!(permission('canManageStaff')||permission('canEditStaff')||permission('canEnterStaff'))||!!rule?.fixed||!department;station.disabled=!permission('canManageAssignments')||department!=='SCPL'||$('smLock').checked;Array.from(station.options).forEach(option=>{if(!option.value)return;const match=findStationForValue(option.value);option.hidden=department==='SCPL'?!isAssignableScplStation(match):false});$('smStationField').hidden=department!=='SCPL';$('smLock').disabled=!permission('canManageAssignments')||department!=='SCPL';if(department!=='SCPL')$('smLock').checked=false}function staffModalOpen(name=null){const manageStaff=permission('canManageStaff'),editStaff=permission('canEditStaff')||manageStaff,enterStaff=permission('canEnterStaff')||manageStaff,manageAssign=permission('canManageAssignments'),canViewStaff=permission('canViewStaff');if(!canViewStaff&&!editStaff&&!enterStaff&&!manageAssign)return;if(!name&&!enterStaff)return;if(name&&!canViewStaff&&!editStaff&&!manageAssign)return;const isNew=!name,profile=isNew?{}:(state.operatorProfiles[name]||{}),canEditDetails=isNew?enterStaff:editStaff;let modal=$('staffModalBackdrop');if(!modal){modal=document.createElement('div');modal.id='staffModalBackdrop';modal.className='staff-modal-backdrop';modal.hidden=true;modal.innerHTML='<div class="staff-modal" role="dialog" aria-modal="true" aria-labelledby="smTitle"><div class="staff-modal-head"><div><div class="settings-detail-tag">STAFF PROFILE</div><h2 id="smTitle">STAFF SETTINGS</h2></div><button id="smClose" type="button" aria-label="Close">✕</button></div><div class="staff-modal-body"><div class="staff-modal-photo"><img id="smPreview" alt="Staff photo preview"><div class="staff-photo-tools"><label class="staff-file-label">UPLOAD / CHANGE<input id="smFile" type="file" accept="image/*"></label><button id="smPhotoSave" type="button">SAVE PHOTO</button><button id="smPhotoRemove" type="button" class="danger">REMOVE PHOTO</button></div></div><div class="field"><label>STAFF NAME</label><input id="smName" maxlength="30" placeholder="Name"></div><div class="field"><label>DEPARTMENT</label><select id="smDepartment" aria-label="Department"><option value="">SELECT DEPARTMENT</option><option value="SCPL">SCPL · Site Crew Picking Line</option><option value="R&amp;M">R&amp;M</option><option value="Management">Management</option><option value="SCFL">SCFL · Site Crew Floor</option><option value="Traffic">Traffic</option></select></div><div class="field"><label>WORKSITE ROLE</label><select id="smRole" aria-label="Worksite role"></select></div><div class="field" id="smStationField"><label>ASSIGNED STATION</label><select id="smStation" aria-label="Assigned station"><option value="">UNASSIGNED</option></select></div><label class="staff-modal-toggle"><input id="smLock" type="checkbox"><span><strong>LOCK STATION</strong><small>Station stays assigned until manually unlocked.</small></span></label><label class="staff-modal-toggle"><input id="smOnPlant" type="checkbox"><span><strong>ON PLANT</strong><small>OFF PLANT staff stay off the tracker; their station can still be set.</small></span></label><div id="smMsg" class="muted" role="status"></div></div><div class="staff-modal-foot"><button id="smRemove" class="danger" type="button">REMOVE STAFF</button><button id="smCancel" type="button">CANCEL</button><button id="smSave" class="primary" type="button">SAVE PROFILE</button></div></div>';modal.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();staffModalClose()}});document.body.appendChild(modal)}
+const STAFF_YARD_ROLES=['Manager','Mechanic','Picking Line Crew','Floor Crew','Gateman','Main Operator'];const STAFF_DEPARTMENT_RULES={'SCPL':{roles:['Main Operator','Picking Line Crew'],fixed:false},'R&M':{role:'Mechanic',fixed:true},'Management':{role:'Manager',fixed:true},'SCFL':{role:'Floor Crew',fixed:true},'Traffic':{role:'Gateman',fixed:true}};function staffDepartmentRole(department){return STAFF_DEPARTMENT_RULES[department]||null}function staffDepartmentControls(){const department=$('smDepartment')?.value||'',rule=staffDepartmentRole(department),role=$('smRole'),station=$('smStation');if(!role||!station)return;const allowed=rule?.roles||STAFF_YARD_ROLES;role.replaceChildren();allowed.forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;role.appendChild(option)});if(rule?.fixed)role.value=rule.role;role.disabled=!(permission('canManageStaff')||permission('canEditStaff')||permission('canEnterStaff'))||!!rule?.fixed||!department;station.disabled=!permission('canManageAssignments')||department!=='SCPL'||$('smLock').checked;Array.from(station.options).forEach(option=>{if(!option.value)return;const match=findStationForValue(option.value);option.hidden=department==='SCPL'?!isAssignableScplStation(match):false});$('smStationField').hidden=department!=='SCPL';$('smLock').disabled=!permission('canManageAssignments')||department!=='SCPL';if(department!=='SCPL')$('smLock').checked=false}function staffModalOpen(name=null){const manageStaff=permission('canManageStaff'),editStaff=permission('canEditStaff')||manageStaff,enterStaff=permission('canEnterStaff')||manageStaff,manageAssign=permission('canManageAssignments'),canViewStaff=permission('canViewStaff');if(!canViewStaff&&!editStaff&&!enterStaff&&!manageAssign)return;if(!name&&!enterStaff)return;if(name&&!canViewStaff&&!editStaff&&!manageAssign)return;const isNew=!name,profile=isNew?{}:(state.operatorProfiles[name]||{}),canEditDetails=isNew?enterStaff:editStaff;let modal=$('staffModalBackdrop');if(!modal){modal=document.createElement('div');modal.id='staffModalBackdrop';modal.className='staff-modal-backdrop';modal.hidden=true;modal.innerHTML='<div class="staff-modal" role="dialog" aria-modal="true" aria-labelledby="smTitle"><div class="staff-modal-head"><div><div class="settings-detail-tag">STAFF PROFILE</div><h2 id="smTitle">STAFF SETTINGS</h2></div><button id="smClose" type="button" aria-label="Close">✕</button></div><div class="staff-modal-body"><div class="staff-modal-photo"><img id="smPreview" alt="Staff photo preview"><div class="staff-photo-tools"><label class="staff-file-label">UPLOAD / CHANGE<input id="smFile" type="file" accept="image/*"></label><button id="smPhotoSave" type="button">SAVE PHOTO</button><button id="smPhotoRemove" type="button" class="danger">REMOVE PHOTO</button></div></div><div class="field"><label>STAFF NAME</label><input id="smName" maxlength="30" placeholder="Name"></div><div class="field"><label>DEPARTMENT</label><select id="smDepartment" aria-label="Department"><option value="">SELECT DEPARTMENT</option><option value="SCPL">Site Crew Picking Line (SCPL)</option><option value="R&amp;M">Repair &amp; Maintenance (R&amp;M)</option><option value="Management">Management</option><option value="SCFL">Site Crew Floor (SCFL)</option><option value="Traffic">Traffic</option></select></div><div class="field"><label>WORKSITE ROLE</label><select id="smRole" aria-label="Worksite role"></select></div><div class="field" id="smStationField"><label>ASSIGNED STATION</label><select id="smStation" aria-label="Assigned station"><option value="">UNASSIGNED</option></select></div><label class="staff-modal-toggle"><input id="smLock" type="checkbox"><span><strong>LOCK STATION</strong><small>Station stays assigned until manually unlocked.</small></span></label><label class="staff-modal-toggle"><input id="smOnPlant" type="checkbox"><span><strong>ON PLANT</strong><small>OFF PLANT staff stay off the tracker; their station can still be set.</small></span></label><div id="smMsg" class="muted" role="status"></div></div><div class="staff-modal-foot"><button id="smRemove" class="danger" type="button">REMOVE STAFF</button><button id="smCancel" type="button">CANCEL</button><button id="smSave" class="primary" type="button">SAVE PROFILE</button></div></div>';modal.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();staffModalClose()}});document.body.appendChild(modal)}
 modal.hidden=false;$('smTitle').textContent=isNew?'ADD NEW MEMBER':'STAFF SETTINGS';$('smSave').disabled=false;$('smSave').hidden=!(canEditDetails||manageAssign);$('smName').value=name||'';$('smName').readOnly=!isNew;$('smDepartment').value=profile.department||(String(profile.station??profile.assignedStation??'').trim()?'SCPL':'');const roleSelect=$('smRole');$('smName').disabled=!enterStaff;const stationSelect=$('smStation');stationSelect.replaceChildren();const unassigned=document.createElement('option');unassigned.value='';unassigned.textContent='UNASSIGNED';stationSelect.appendChild(unassigned);const currentStation=String(profile.station??profile.assignedStation??''),matchedStation=findStationForValue(currentStation);(Array.isArray(state.stationConfig)?state.stationConfig:defaultStationConfig()).filter(station=>station.active!==false).forEach(station=>{const option=document.createElement('option');option.value=stationLabel(station);option.textContent=stationLabel(station);stationSelect.appendChild(option)});let resolvedStation=matchedStation?stationLabel(matchedStation):currentStation;if(matchedStation&&matchedStation.active===false){const retained=document.createElement('option');retained.value=resolvedStation;retained.textContent=resolvedStation+' · INACTIVE';retained.disabled=true;stationSelect.appendChild(retained)}else if(resolvedStation&&!Array.from(stationSelect.options).some(option=>option.value===resolvedStation)){const retained=document.createElement('option');retained.value=resolvedStation;retained.textContent=resolvedStation;stationSelect.appendChild(retained)}stationSelect.value=resolvedStation;$('smLock').checked=!!profile.stationLocked;staffDepartmentControls();if(Array.from(roleSelect.options).some(option=>option.value===profile.onSiteRole))roleSelect.value=profile.onSiteRole;$('smOnPlant').checked=profile.onSite!==false;$('smOnPlant').disabled=!canEditDetails;$('smDepartment').disabled=!canEditDetails;staffDepartmentControls();if(Array.from(roleSelect.options).some(option=>option.value===profile.onSiteRole))roleSelect.value=profile.onSiteRole;$('smRemove').textContent=profile.status==='ARCHIVED'?'RESTORE STAFF':'ARCHIVE STAFF';$('smFile').disabled=!manageStaff;$('smPhotoSave').hidden=isNew;$('smPhotoSave').disabled=!manageStaff||isNew||!pendingOperatorPhotos.modal;$('smPhotoRemove').hidden=isNew||(!profile.photo&&!profile.photoPath);$('smPhotoRemove').disabled=!manageStaff||isNew||(!profile.photo&&!profile.photoPath);$('smRemove').hidden=isNew||!manageStaff;$('smRemove').disabled=!manageStaff;if(pendingOperatorPhotos.modal){$('smPreview').src=pendingOperatorPhotos.modal}else if(window.DowntimeStaffImages){window.DowntimeStaffImages.apply($('smPreview'),name,profile)}else{$('smPreview').src=profile.photo||'';if(!profile.photo&&profile.photoPath)window.DowntimeCentral.signedStaffPhotoRead(profile.photoPath).then(result=>{if(modal&&!modal.hidden)$('smPreview').src=result.url}).catch(()=>{})}$('smMsg').textContent='';$('smName').focus();$('smLock').onchange=()=>{staffDepartmentControls();$('smSave').disabled=false};$('smOnPlant').onchange=()=>{$('smSave').disabled=false};$('smDepartment').onchange=()=>{staffDepartmentControls();$('smSave').disabled=false;if(!pendingOperatorPhotos.modal&&!profile.photo&&!profile.photoPath&&window.DowntimeStaffImages)window.DowntimeStaffImages.apply($('smPreview'),name,Object.assign({},profile,{department:$('smDepartment').value}))};$('smRole').onchange=()=>{$('smSave').disabled=false};$('smStation').onchange=()=>{$('smSave').disabled=false};$('smFile').onchange=()=>{delete pendingOperatorPhotos.modal;delete pendingOperatorPhotoOriginals.modal;delete pendingOperatorLibraryOriginals.modal;$('smPhotoSave').disabled=true;const file=$('smFile').files?.[0];if(!file||!file.type.startsWith('image/')){if(file)$('smMsg').textContent='Choose an image file.';return}if(file.size>12*1024*1024){$('smMsg').textContent='Choose an image smaller than 12 MB.';return}pendingOperatorPhotoOriginals.modal=file;const reader=new FileReader();reader.onerror=()=>{$('smMsg').textContent='Photo could not be read.'};reader.onload=()=>{const img=new Image();img.onerror=()=>{$('smMsg').textContent='Image format unsupported. Try JPG or PNG.'};img.onload=()=>{try{const full=document.createElement('canvas');full.width=img.naturalWidth||img.width;full.height=img.naturalHeight||img.height;full.getContext('2d').drawImage(img,0,0,full.width,full.height);const libraryPng=full.toDataURL('image/png');if(libraryPng.length>7000000)throw new Error('Original PNG exceeds 5 MB. Use a smaller image or PNG with less detail.');pendingOperatorLibraryOriginals.modal=libraryPng;const canvas=document.createElement('canvas'),scale=Math.min(1,256/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);let data=canvas.toDataURL('image/jpeg',.5);for(const q of [.4,.3,.22]){if(data.length<=48000)break;data=canvas.toDataURL('image/jpeg',q)}while(data.length>48000&&canvas.width>96){canvas.width=Math.max(96,Math.round(canvas.width*.8));canvas.height=Math.max(96,Math.round(canvas.height*.8));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);data=canvas.toDataURL('image/jpeg',.25)}if(data.length>48000)throw new Error('Photo compression limit exceeded');pendingOperatorPhotos.modal=data;$('smPreview').src=data;$('smPhotoSave').disabled=!manageStaff||isNew;$('smMsg').textContent=isNew?'Photo ready. It will be uploaded when the member profile is saved.':'Original PNG ready. Press SAVE PHOTO to upload it to the STAFF originals library.'}catch(error){delete pendingOperatorPhotos.modal;delete pendingOperatorPhotoOriginals.modal;delete pendingOperatorLibraryOriginals.modal;$('smMsg').textContent=error.message||'Photo compression failed'}};img.src=reader.result};reader.readAsDataURL(file)};$('smPhotoSave').onclick=async()=>{if(!manageStaff||isNew||!name||!pendingOperatorPhotos.modal||!pendingOperatorLibraryOriginals.modal)return;const data=pendingOperatorPhotos.modal,original=pendingOperatorPhotoOriginals.modal,libraryPng=pendingOperatorLibraryOriginals.modal;$('smPhotoSave').disabled=true;$('smMsg').textContent='Uploading original to GitHub STAFF library…';try{const libraryResult=await window.DowntimeCentral.uploadStaffOriginal(name,libraryPng);if(libraryResult)window.DowntimeStaffImages?.setVersion(name,libraryResult.commitSha||Date.now());let photoPath=profile.photoPath||'';if(original){const signed=await window.DowntimeCentral.signedStaffPhotoUpload(name),photoClient=await loadSupabaseClient();if(!photoClient)throw new Error('Central photo storage unavailable');const upload=await photoClient.storage.from('downtime-staff-photos').uploadToSignedUrl(signed.path,signed.token,original,{contentType:original.type,upsert:false});if(upload.error)throw upload.error;photoPath=signed.path;await saveOperatorOriginalPhoto(name,original)}state.operatorProfiles[name]=Object.assign({},state.operatorProfiles[name]||{},{photo:data,photoOriginalStored:!!original,...(photoPath?{photoPath}:{})});if(!await persistSettingsConfirmed())throw new Error('Central profile update failed');delete pendingOperatorPhotos.modal;delete pendingOperatorPhotoOriginals.modal;delete pendingOperatorLibraryOriginals.modal;$('smFile').value='';renderOperatorRosterAdmin();renderOperatorChoices();staffModalOpen(name);$('smMsg').textContent=libraryResult?'Original photo uploaded to GitHub and profile saved.':'Photo saved.'}catch(error){$('smPhotoSave').disabled=false;$('smMsg').textContent='Photo upload failed: '+(error.message||'Try again')}};$('smPhotoRemove').onclick=async()=>{if(!manageStaff||isNew||!name||(!profile.photo&&!profile.photoPath))return;if(!confirm('Remove '+name+' photo?'))return;$('smPhotoRemove').disabled=true;try{if(profile.photoPath){if(!window.DowntimeCentral.removeStaffPhoto)throw new Error('Secure photo removal is unavailable');await window.DowntimeCentral.removeStaffPhoto(profile.photoPath)}await deleteOperatorOriginalPhoto(name);delete state.operatorProfiles[name].photo;delete state.operatorProfiles[name].photoPath;delete state.operatorProfiles[name].photoOriginalStored;delete pendingOperatorPhotos.modal;delete pendingOperatorPhotoOriginals.modal;if(!await persistSettingsConfirmed())throw new Error('Staff profile could not be saved');renderOperatorRosterAdmin();renderOperatorChoices();staffModalOpen(name);$('smMsg').textContent='Photo removed.'}catch(error){$('smPhotoRemove').disabled=false;$('smMsg').textContent='Photo removal failed: '+(error.message||'Try again')}};$('smSave').onclick=async()=>{if(isNew&&!enterStaff||!isNew&&!editStaff&&!manageAssign)return;const entered=$('smName').value.trim();if(isNew&&(!entered||entered.length>30)){$('smMsg').textContent='Enter a staff name (1–30 characters).';return}if(isNew&&allStaffRoster().some(n=>n.toLowerCase()===entered.toLowerCase())){$('smMsg').textContent='That name already exists.';return}$('smSave').disabled=true;if(isNew){const original=pendingOperatorPhotoOriginals.modal,thumbnail=pendingOperatorPhotos.modal;if(original&&!thumbnail){$('smMsg').textContent='Wait for the photo preview to finish processing.';return}let photoPath='';if(original){try{if(!pendingOperatorLibraryOriginals.modal)throw new Error('Original PNG is not ready');await window.DowntimeCentral.uploadStaffOriginal(entered,pendingOperatorLibraryOriginals.modal);const signed=await window.DowntimeCentral.signedStaffPhotoUpload(entered),photoClient=await loadSupabaseClient();if(!photoClient)throw new Error('Central photo storage unavailable');const upload=await photoClient.storage.from('downtime-staff-photos').uploadToSignedUrl(signed.path,signed.token,original,{contentType:original.type,upsert:false});if(upload.error)throw upload.error;photoPath=signed.path;await saveOperatorOriginalPhoto(entered,original)}catch(error){$('smMsg').textContent='Photo upload failed: '+(error.message||'Try again');$('smSave').disabled=false;return}}const previousRoster=allStaffRoster().slice(),previousProfile=state.operatorProfiles[entered];state.staffRoster=[...previousRoster,entered];const department=enterStaff?$('smDepartment').value:'SCPL',departmentRule=staffDepartmentRole(department);if(!departmentRule){$('smMsg').textContent='Select a department before saving.';$('smSave').disabled=false;return}if(department==='SCPL'&&!departmentRule.roles.includes($('smRole').value)){$('smMsg').textContent='Choose Main Operator or Picking Line Crew.';$('smSave').disabled=false;return}state.operatorProfiles[entered]={department,station:department==='SCPL'&&manageAssign?$('smStation').value:'',stationLocked:department==='SCPL'&&manageAssign&&$('smLock').checked,onSite:enterStaff?$('smOnPlant').checked:true,onSiteRole:departmentRule.fixed?departmentRule.role:$('smRole').value,status:'ACTIVE',...(thumbnail?{photo:thumbnail,photoOriginalStored:!!original}:{}),...(photoPath?{photoPath}:{})};if(!await persistSettingsConfirmed()){state.staffRoster=previousRoster;if(previousProfile)state.operatorProfiles[entered]=previousProfile;else delete state.operatorProfiles[entered];restoreLocalSettingsSnapshot();$('smMsg').textContent='Profile save failed. Retry.';$('smSave').disabled=false;return}delete pendingOperatorPhotos.modal;delete pendingOperatorPhotoOriginals.modal;renderOperatorRosterAdmin();renderCrewSwitchboardTrigger();renderOperatorChoices();staffModalClose();$('staffAdminMsg').textContent=entered+' added.';return}const current=state.operatorProfiles[name]||{},department=editStaff?$('smDepartment').value:(current.department||'SCPL'),departmentRule=staffDepartmentRole(department);if(!departmentRule){$('smMsg').textContent='Select a department before saving.';$('smSave').disabled=false;return}if(department==='SCPL'&&!departmentRule.roles.includes($('smRole').value)){$('smMsg').textContent='Choose Main Operator or Picking Line Crew.';$('smSave').disabled=false;return}state.operatorProfiles[name]=Object.assign({},current,{...(editStaff?{department,onSite:$('smOnPlant').checked,onSiteRole:departmentRule.fixed?departmentRule.role:$('smRole').value}:{}),...(manageAssign?{station:department==='SCPL'?$('smStation').value:'',stationLocked:department==='SCPL'&&$('smLock').checked}:{})});if(!await persistSettingsConfirmed()){state.operatorProfiles[name]=current;restoreLocalSettingsSnapshot();const rollbackStation=resolveStationLabel(current.station??current.assignedStation??'');$('smStation').value=rollbackStation==='UNASSIGNED'?'':rollbackStation;$('smLock').checked=!!current.stationLocked;$('smOnPlant').checked=current.onSite!==false;$('smMsg').textContent='Save failed. Retry.';$('smSave').disabled=false;return}renderOperatorRosterAdmin();renderOperatorChoices();staffModalClose();$('staffAdminMsg').textContent=name+' updated.'};$('smRemove').onclick=async()=>{if(!manageStaff||!name)return;const archived=state.operatorProfiles[name]?.status==='ARCHIVED',verb=archived?'restore':'archive';if(!confirm((archived?'Restore ':'Archive ')+name+'? Historical records will be retained.'))return;$('smRemove').disabled=true;const current=state.operatorProfiles[name]||{};state.operatorProfiles[name]={...current,status:archived?'ACTIVE':'ARCHIVED',...(archived?{restoredAt:new Date().toISOString()}:{archivedAt:new Date().toISOString()})};if(!await persistSettingsConfirmed()){state.operatorProfiles[name]=current;restoreLocalSettingsSnapshot();$('smRemove').disabled=false;$('smMsg').textContent='Status save failed. Retry.';return}renderOperatorRosterAdmin();renderOperatorChoices();staffModalClose();$('staffAdminMsg').textContent=name+(archived?' restored.':' archived.')};$('smClose').onclick=staffModalClose;$('smCancel').onclick=staffModalClose;modal.onclick=e=>{if(e.target===modal)staffModalClose()}}
 let crewSwitchboardSaving=false;
 function crewSwitchboardEntries(){state.operatorProfiles=state.operatorProfiles||{};return staffRoster().map(name=>({name,profile:state.operatorProfiles[name]||{}})).filter(({profile})=>profile.stationLocked===true&&String(profile.station||profile.assignedStation||'').trim())}
@@ -2661,9 +2671,13 @@ window.addEventListener('yardhub:github-connected',()=>{
     <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
     <div class="yardhub-github-connect-kicker">GITHUB DATA CONNECTION</div>
     <h1 id="yardhub-github-connect-title">Connect WS PILOT to GitHub</h1>
+    <p class="yardhub-github-connect-lead">Ask your administrator for these details. You only do this once on each device.</p>
+    <details class="yardhub-github-connect-it">
+    <summary>Details for IT</summary>
     <p>Connect the <strong>private</strong> GitHub repository that stores this WS PILOT installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
     <p class="yardhub-github-connect-note">Use a fine-grained GitHub token restricted to that one private repository with Contents read/write and Metadata read. No repository-creation permission is needed.</p>
     <p class="yardhub-github-connect-note">The token is stored in this browser profile so it reconnects after reload. Anyone with access to this browser profile can use it; configure the same token separately on each device.</p>
+    </details>
     <form id="yardhub-github-connect-form">
       <label>GitHub owner<input name="owner" value="aka30art" autocomplete="username" required></label>
       <label>Private data repository<input name="repo" placeholder="e.g. APP-DATA" autocomplete="off" required></label>
@@ -3143,6 +3157,98 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .yard-hub-staff-fields p{margin:0;font-size:12px;color:var(--muted)}
 .yard-hub-staff-fields label{margin:0}
 </style>
+<style id="uix-plain-language">
+/* Plain-language UIX: words, layout and closed-by-default wrappers only.
+   No control id, handler, permission or hidden/disabled rule is changed here. */
+/* Staff Management: same WS PILOT wordmark as the module headers and a word under refresh. */
+.yard-hub-settings-heading>.ws-admin-brand{display:flex;flex-direction:column;align-items:flex-start;min-height:46px;padding-right:64px}
+.ws-admin-brand-name{display:block;color:#f3f6f8;font-size:21px;font-weight:950;letter-spacing:-.5px;line-height:1.15}
+.ws-admin-brand-rule{display:block;width:54px;height:5px;margin-top:5px;background:#ffc400}
+.yard-hub-settings-heading .yardhub-heading-refresh{overflow:visible}
+.yard-hub-settings-heading .ws-admin-icon-word{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);color:#9aafbd;font-size:9px;font-weight:900;letter-spacing:.6px;line-height:1;white-space:nowrap;pointer-events:none}
+@media(max-width:600px){.ws-admin-brand-name{font-size:16px}.yard-hub-settings-heading>.ws-admin-brand{min-height:40px}.yard-hub-settings-heading .ws-admin-icon-word{font-size:8px}}
+/* One title and one sentence per screen: the toolbar repeats the page title, so it is kept for
+   screen readers but not shown; the general sentence is only shown on the Staff Management home. */
+#yardHubSettingsScreen .yard-hub-view-toolbar h2,#settingsPanelStaff .yard-hub-view-toolbar h2{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#yardHubSettingsScreen:has(.yard-hub-settings-view:not([hidden]))>.yard-hub-settings-heading>p,#settingsPanelStaff>.yard-hub-settings-heading>p{display:none}
+/* Back buttons look the same everywhere (‹ + yellow text). */
+#yardHubSettingsScreen [data-yard-settings-home],#staffManagementBackBtn{border-color:#5a6d80;background:#102638;color:#f6d22a}
+/* Danger zone: closed by default, red action. */
+.yard-hub-danger-zone{border-color:#7a3a3a!important}
+.yard-hub-danger-details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:#ff9b8f;font-size:12px;font-weight:950;letter-spacing:1.2px}
+.yard-hub-danger-details>summary::-webkit-details-marker{display:none}
+.yard-hub-danger-details>summary::after{content:"⌄";font-size:16px;transition:transform .15s}
+.yard-hub-danger-details[open]>summary::after{transform:rotate(180deg)}
+.yard-hub-danger-details>h3{margin-top:10px}
+.yard-hub-danger-button{min-height:44px;padding:9px 13px;border:1px solid #e0605a;border-radius:8px;background:#b3261e;color:#fff;font-size:10px;font-weight:950;letter-spacing:.6px;white-space:normal}
+.yard-hub-danger-button:hover{background:#c8352c}
+.yard-hub-danger-button:disabled{opacity:.6;cursor:not-allowed}
+/* Add User: old tier fields under a closed Advanced section. */
+.yard-hub-advanced{border:1px solid #334b5d;border-radius:10px;padding:0 12px;background:#0b1a25}
+.yard-hub-advanced>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#9aafbd;font-size:11px;font-weight:900;letter-spacing:1px}
+.yard-hub-advanced[open]{padding-bottom:12px;display:grid;gap:10px}
+.staff-roster-empty-note{margin:14px 0 0;color:#9aafbd;font-size:13px}
+/* DOWNTIME: the operator button is a normal button, not a status. */
+.day-setup .operator-duty-button{min-height:40px;padding:9px 14px;font-size:11px;font-weight:900;border:1px solid #ffc400;border-radius:9px;background:#1a2d3b;color:#ffc400}
+.day-setup .operator-duty-button:disabled{border-color:#5b7485;color:#9aafbd}
+/* ADD DOWNTIME ENTRY is the main action; UNDO is quieter. */
+.entry-actions #addEntry{border:1px solid #ffc400;border-style:solid;background:#ffc400;color:#07131c}
+.entry-actions #addEntry:hover{background:#ffd21a}
+.entry-actions #undoBtn{border:1px solid #334b5d;background:transparent;color:#9aafbd;box-shadow:none}
+.entry-actions #undoBtn:hover:not(:disabled){border-color:#c0574f;color:#f2a7a0}
+/* Week notes, schedule warning, phone swipe hint, one name per settings card. */
+.uix-week-note{margin:0 4px 12px;color:#9aafbd;font-size:12px;font-weight:800;letter-spacing:.3px}
+.uix-week-note strong{color:#ffc400}
+.schedule-history-warning{margin:10px 0 0;padding:9px 12px;border-left:3px solid #ffc400;border-radius:6px;background:#1a2d3b;color:#f3f6f8;font-size:13px;font-weight:700}
+.weekly-swipe-hint{margin:6px 2px 0;font-size:12px}
+.settings-card .settings-card-copy em{display:none}
+/* First-time connect screen: technical notes closed under Details for IT. */
+.yardhub-github-connect-lead{color:#f3f6f8;font-weight:700}
+.yardhub-github-connect-it{margin:4px 0 12px;border:1px solid #334b5d;border-radius:10px;padding:0 12px;background:#101f2b}
+.yardhub-github-connect-it>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#9aafbd;font-size:12px;font-weight:800}
+</style>
+<script id="uix-plain-language-script">
+/* Additive notes only: reads what is already on screen and never changes data, dates or handlers. */
+(function(){
+ 'use strict';
+ const byId=id=>document.getElementById(id);
+ const short=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+ function weekNote(){
+  const panel=document.querySelector('.day-setup-panel');if(!panel)return;
+  let note=byId('uixWeekNote');
+  if(!note){note=document.createElement('p');note.id='uixWeekNote';note.className='uix-week-note';note.setAttribute('role','note');panel.insertAdjacentElement('afterend',note)}
+  /* The Monday day tab already shows the open week's first date as dd/mm/yyyy. */
+  const first=document.querySelector('#dayTabs [data-day="0"] small');
+  const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec((first?.textContent||'').trim());
+  if(!m){note.hidden=true;return}
+  const start=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));
+  const now=new Date(),monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
+  const same=start.getFullYear()===monday.getFullYear()&&start.getMonth()===monday.getMonth()&&start.getDate()===monday.getDate();
+  const end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+5);
+  const range=start.getMonth()===end.getMonth()?start.getDate()+'–'+short(end):short(start)+' – '+short(end);
+  if(same&&now.getDay()===0){note.innerHTML='';note.append('No shift on Sundays. Showing last week ('+range+').');note.hidden=false}
+  else if(same){note.innerHTML='';const b=document.createElement('strong');b.textContent='THIS WEEK';note.append(b,' · '+range);note.hidden=false}
+  else note.hidden=true;
+ }
+ function swipeHint(){
+  const wrap=document.querySelector('.weekly-table-wrap'),hint=byId('weeklySwipeHint');if(!wrap||!hint)return;
+  hint.hidden=!(window.matchMedia('(max-width:700px)').matches&&wrap.scrollWidth>wrap.clientWidth+2);
+ }
+ function staffEmpty(){
+  const list=byId('staffRosterList'),note=byId('staffRosterEmptyNote');if(!list||!note)return;
+  note.hidden=list.children.length>0;
+ }
+ function start(){
+  const tabs=byId('dayTabs');
+  if(tabs)new MutationObserver(()=>{weekNote();swipeHint()}).observe(tabs,{childList:true});
+  const list=byId('staffRosterList');if(list)new MutationObserver(staffEmpty).observe(list,{childList:true});
+  document.querySelectorAll('.weekly-collapse').forEach(d=>d.addEventListener('toggle',swipeHint));
+  window.addEventListener('resize',swipeHint);
+  weekNote();swipeHint();staffEmpty();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 <style id="downtime-chrome-gatelog">
 /* DOWNTIME header + main menu · GATELOG / R&M hero system.
    Presentation only: the same .side, #backToYardHub, details.nav-menu, .nav items, menu utilities and

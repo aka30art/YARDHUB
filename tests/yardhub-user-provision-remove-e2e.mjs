@@ -125,7 +125,7 @@ try {
   assert.equal(options[0], "SELECT A WORKSITE ROLE");
   const modalText = await page.locator("#yardHubUserModal").innerText();
   assert.doesNotMatch(modalText, /YARD ROLE|YARD HUB|YARDHUB/i, "ADD USER shows Worksite Role copy");
-  assert.match(modalText, /CANONICAL WORKSITE ROLE/);
+  assert.match(modalText, /JOB ROLE \(SETS WHAT THEY CAN OPEN\)/);
   if (SHOTS) { await mkdir(SHOTS, { recursive: true }); await page.screenshot({ path: SHOTS + "/worksite-roles-add-user.png" }); }
   await page.click("#yardHubUserCancel");
   await openUsers();

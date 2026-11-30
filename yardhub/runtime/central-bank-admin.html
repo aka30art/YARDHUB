@@ -218,6 +218,10 @@ small,.muted{color:var(--muted)}
 #workspace.cdb-section-page #cdbBackToMenu{display:inline-flex;align-items:center;gap:9px}
 @media(max-width:760px){#workspace.cdb-section-page .main{padding-top:12px}#workspace.cdb-section-page #cdbBackToMenu{width:100%;justify-content:flex-start}}
 </style><link rel="stylesheet" href="yardhub-connect.css"><link rel="stylesheet" href="wspilot-brand.css"><link rel="stylesheet" href="yardhub-platform.css">
+<style id="uix-plain-language">
+.cdb-it-details{margin-top:8px}
+.cdb-it-details>summary{cursor:pointer;color:#9aafbd;font-size:11px;font-weight:800;letter-spacing:.4px;min-height:32px;display:flex;align-items:center}
+</style>
 </head>
 <body>
 <section id="login">
@@ -274,7 +278,7 @@ small,.muted{color:var(--muted)}
   <main class="main">
     <button id="cdbBackToMenu" class="quiet" type="button">← &nbsp; BACK TO CENTRAL DATA BANK MENU</button>
    <div class="topbar">
-    <div><div class="path">DOWNTIME <span>/</span> CENTRAL DATA BANK <span>/</span> CONFIGURATION</div><div class="account" style="margin-top:6px"><span class="avatar" id="avatar">A</span><span id="identity">Authenticated administrator</span><span class="pill">RESTRICTED</span></div></div>
+    <div><div class="path">WS PILOT <span>/</span> CENTRAL DATA BANK <span>/</span> CONFIGURATION</div><div class="account" style="margin-top:6px"><span class="avatar" id="avatar">A</span><span id="identity">Authenticated administrator</span><span class="pill">RESTRICTED</span></div></div>
     <div class="topactions"><button id="refreshBtn" class="quiet">REFRESH</button><button id="validateDraftBtn" class="quiet">VALIDATE DRAFT</button><button id="saveDraftBtn">SAVE DRAFT</button><button id="publishBtn" class="primary" disabled>PUBLISH VERSION</button><button id="logoutBtn" class="quiet">LOG OUT</button></div>
    </div>
 
@@ -288,43 +292,43 @@ small,.muted{color:var(--muted)}
      <button class="cdb-dept-card" type="button" data-section="dept-rm"><span class="cdb-dept-mark">R&amp;M</span><span class="cdb-dept-copy"><strong>R&amp;M</strong><small>REPAIRS &amp; MAINTENANCE</small><em class="live">EXISTING APPLICATION</em></span></button>
      <button class="cdb-dept-card" type="button" data-section="dept-yardhub"><span class="cdb-dept-mark">WS</span><span class="cdb-dept-copy"><strong>HUB SETTINGS</strong><small>WS PILOT &amp; APPLICATION ACCESS</small><em class="admin">ADMINISTRATION</em></span></button>
     </div>
-    <div class="cdb-foundation-note"><strong>PHASE 01 · FOUNDATION ONLY</strong><span>This release establishes the administration navigation and department workspaces. Department settings are not yet editable from these pages. Existing operational applications and records remain separate.</span></div>
+    <div class="cdb-foundation-note"><strong>VIEW ONLY</strong><span>These pages show each department. You cannot change department settings here yet. The apps and their records are not affected.</span></div>
    </section>
 
    <section class="view" id="view-dept-downtime">
     <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / DOWNTIME</div><h1>DOWNTIME</h1><p>Plant downtime recording, shift operations, plant overview and reporting.</p></div><span class="pill live">PROTECTED APPLICATION</span></div>
-    <div class="cdb-detail-grid"><div class="editor"><strong>Operational application</strong><div class="hint">Existing DOWNTIME screens, workflows, user access and operational records remain under their current controls.</div></div><div class="editor"><strong>Administration boundary</strong><div class="hint">This Phase 01 workspace is informational only. It does not edit tracker data, permissions, shifts, reports or runtime navigation.</div></div></div>
+    <div class="cdb-detail-grid"><div class="editor"><strong>Operational application</strong><div class="hint">Existing DOWNTIME screens, workflows, user access and operational records remain under their current controls.</div></div><div class="editor"><strong>Administration boundary</strong><div class="hint">This page is for information only. It does not change DOWNTIME records, permissions, shifts, reports or menus.</div></div></div>
     <div class="callout"><strong>DOWNTIME OPERATIONAL INTEGRITY</strong><p>Any future DOWNTIME-facing change must pass the full regression suite and relevant staging checks before release. No control on this page changes the live application.</p></div>
     <button type="button" class="quiet" data-section="departments">‹ BACK TO DEPARTMENTS</button>
    </section>
 
    <section class="view" id="view-dept-floor">
     <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / FLOOR</div><h1>FLOOR</h1><p>Reserved workspace for future floor and yard operations.</p></div><span class="pill">NOT RELEASED</span></div>
-    <div class="cdb-foundation-note"><strong>RESERVED MODULE</strong><span>FLOOR is not currently released. Phase 01 does not enable, install or expose this module to operational users.</span></div>
+    <div class="cdb-foundation-note"><strong>RESERVED MODULE</strong><span>FLOOR is not released yet. Nothing here turns it on or shows it to crew.</span></div>
     <button type="button" class="quiet" data-section="departments">‹ BACK TO DEPARTMENTS</button>
    </section>
 
    <section class="view" id="view-dept-checksheets">
     <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / DAILY</div><h1>DAILY</h1><p>Reserved workspace for inspections and compliance.</p></div><span class="pill">NOT RELEASED</span></div>
-    <div class="cdb-foundation-note"><strong>RESERVED MODULE</strong><span>DAILY is not currently released. Phase 01 does not enable, install or expose this module to operational users.</span></div>
+    <div class="cdb-foundation-note"><strong>RESERVED MODULE</strong><span>DAILY is not released yet. Nothing here turns it on or shows it to crew.</span></div>
     <button type="button" class="quiet" data-section="departments">‹ BACK TO DEPARTMENTS</button>
    </section>
 
    <section class="view" id="view-dept-rm">
     <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / R&amp;M</div><h1>REPAIRS &amp; MAINTENANCE</h1><p>Machinery register, fault and defect management, service records and maintenance workflows.</p></div><span class="pill live">EXISTING APPLICATION</span></div>
     <div class="cdb-detail-grid"><div class="editor"><strong>Department workspace</strong><div class="hint">The existing R&amp;M application remains responsible for its machinery, fault history, service records and evidence.</div></div><div class="editor"><strong>Future administration scope</strong><div class="hint">Department menu labels and supported visibility settings can be added in later phases without changing operational fault or machinery records.</div></div></div>
-    <div class="cdb-foundation-note"><strong>NO OPERATIONAL CHANGES IN PHASE 01</strong><span>This page does not edit machinery, fault records, service history, permissions or R&amp;M runtime behaviour.</span></div>
+    <div class="cdb-foundation-note"><strong>VIEW ONLY</strong><span>This page does not change machines, fault records, service history, permissions or how R&amp;M works.</span></div>
     <button type="button" class="quiet" data-section="departments">‹ BACK TO DEPARTMENTS</button>
    </section>
 
    <section class="view" id="view-dept-yardhub">
     <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / WS PILOT</div><h1>HUB SETTINGS</h1><p>WS PILOT launcher, central account directory and application-level access settings.</p></div><span class="pill">ADMINISTRATION</span></div>
-    <div class="cdb-detail-grid"><div class="editor"><strong>Existing HUB Settings</strong><div class="hint">Central user and WS PILOT tier management remain in the existing HUB Settings workflow.</div></div><div class="editor"><strong>Separation of permissions</strong><div class="hint">DOWNTIME Access &amp; Rights and operational permissions remain independently governed.</div></div></div>
+    <div class="cdb-detail-grid"><div class="editor"><strong>Users and roles</strong><div class="hint">Users, staff and Worksite Roles are managed in Staff Management in WS PILOT.</div></div><div class="editor"><strong>Separation of permissions</strong><div class="hint">DOWNTIME Access &amp; Rights and operational permissions remain independently governed.</div></div></div>
     <button type="button" class="quiet" data-section="departments">‹ BACK TO DEPARTMENTS</button>
    </section>
 
    <section class="view" id="view-overview">
-    <div class="pagehead"><div><div class="eyebrow">SYSTEM CONTROL ROOM</div><h1>Configuration overview</h1><p>Manage the data foundation of DOWNTIME. Changes are versioned independently of daily operational records.</p></div><span class="tag"><i class="dot"></i>ADMINISTRATOR SESSION ACTIVE</span></div>
+    <div class="pagehead"><div><div class="eyebrow">SYSTEM CONTROL ROOM</div><h1>Configuration overview</h1><p>Manage the setup data behind WS PILOT. Every change is saved as a new version, separate from daily records.</p></div><span class="tag"><i class="dot"></i>ADMINISTRATOR SESSION ACTIVE</span></div>
     <div class="kpis">
      <div class="kpi"><small>Published version</small><strong id="publishedKpi">v1</strong><em id="publishedBy">Initial baseline</em></div>
      <div class="kpi"><small>Current draft</small><strong id="draftKpi">v1</strong><em id="draftStatus">Synchronized with published</em></div>
@@ -357,7 +361,7 @@ small,.muted{color:var(--muted)}
      <div id="repairMaintenanceCategoryEntries" class="cdb-menu-entries" style="margin-top:14px"></div>
     </div>
     <div class="panel" style="margin-top:14px" id="applicationGeneratorPanel">
-     <div class="sectionhead"><div><div class="eyebrow">PHASE 10 / AUTOMATION</div><h2>Automatic Department &amp; Module Generator</h2><p>Generate standard department and module workspaces from reusable templates. Generated entries remain placeholders until separately implemented.</p></div><span class="pill">BLUEPRINT GENERATOR</span></div>
+     <div class="sectionhead"><div><div class="eyebrow">AUTOMATION</div><h2>Automatic Department &amp; Module Generator</h2><p>Generate standard department and module workspaces from reusable templates. Generated entries remain placeholders until separately implemented.</p></div><span class="pill">BLUEPRINT GENERATOR</span></div>
      <div class="callout"><strong>SAFE GENERATION BOUNDARY</strong><p>This generator creates versioned application-structure blueprints and matching WS PILOT menu entries only. It does not create routes, operational tables, permissions, APIs, live functionality or DOWNTIME changes. Generated workspaces remain placeholders until a separately reviewed implementation is delivered.</p></div>
      <div class="editor-grid">
       <div class="editor"><strong>Generate a department</strong><div class="hint">Creates a standard WS PILOT department tile and placeholder workspace.</div><label for="generatorDepartmentTitle" style="margin-top:12px">Department title</label><input id="generatorDepartmentTitle" maxlength="48" placeholder="e.g. FLEET MANAGEMENT"><label for="generatorDepartmentDescription" style="margin-top:9px">Description</label><input id="generatorDepartmentDescription" maxlength="100" placeholder="Short department description"><div class="actions"><button id="generateDepartmentBtn" type="button" class="primary">GENERATE DEPARTMENT</button></div></div>
@@ -375,9 +379,9 @@ small,.muted{color:var(--muted)}
     <div class="pagehead"><div><div class="eyebrow">SECURITY / APPLICATION ADMINISTRATION</div><h1>Access & Governance</h1><p>Central oversight of the application's access-control domains, their authoritative systems and the existing management surfaces.</p></div><span class="pill">GOVERNANCE OVERVIEW</span></div>
     <div class="callout"><strong>ONE AUTHORITY PER ACCESS DOMAIN</strong><p>This page is an administrative map, not a second permission editor. DOWNTIME and WS PILOT maintain separate tier models. Changes must be made through their existing server-authorized management workflows.</p></div>
     <div class="editor-grid">
-     <div class="editor"><div class="eyebrow">DOMAIN 01 · DOWNTIME</div><h2>Accounts & operational permissions</h2><p>The existing Central Bank owns user identities, PIN authentication, operational tier assignments and the live permission matrix.</p><div class="hint">System of record: downtime_central_bank · Enforcement: central-bank Edge Function · Management surface: DOWNTIME ACCESS AND RIGHTS.</div><p><a href="./index.html">Open DOWNTIME application →</a></p></div>
-     <div class="editor"><div class="eyebrow">DOMAIN 02 · WS PILOT</div><h2>WS PILOT users & tier permissions</h2><p>WS PILOT maintains its own tier assignment and permission profiles. These do not replace or overwrite a user's DOWNTIME operational tier.</p><div class="hint">System of record: yard_hub_tier_config · Enforcement: yard-hub-settings-api · Management surface: WS PILOT SETTINGS.</div><p><a href="./index.html">Open DOWNTIME / WS PILOT →</a></p></div>
-     <div class="editor"><div class="eyebrow">DOMAIN 03 · CENTRAL DATA BANK</div><h2>Configuration administrator access</h2><p>The CDB control plane has a separate server-side access gate. Only the immutable DEV USER identity may enter this workspace.</p><div class="hint">System of record: central configuration state · Enforcement: central-config-admin · DEV remains the immutable root OWNER.</div><span class="pill live">IMMUTABLE DEV ONLY</span></div>
+     <div class="editor"><div class="eyebrow">DOMAIN 01 · DOWNTIME</div><h2>Accounts & operational permissions</h2><p>The existing Central Bank owns user identities, PIN authentication, operational tier assignments and the live permission matrix.</p><div class="hint">Change these in DOWNTIME, under Access and Rights.</div><details class="cdb-it-details"><summary>Details for IT</summary><div class="hint">System of record: downtime_central_bank · Enforcement: central-bank Edge Function · Management surface: DOWNTIME ACCESS AND RIGHTS.</div></details><p><a href="./index.html">Open WS PILOT →</a></p></div>
+     <div class="editor"><div class="eyebrow">DOMAIN 02 · WS PILOT</div><h2>WS PILOT users & tier permissions</h2><p>WS PILOT maintains its own tier assignment and permission profiles. These do not replace or overwrite a user's DOWNTIME operational tier.</p><div class="hint">Change these in WS PILOT, under Staff Management.</div><details class="cdb-it-details"><summary>Details for IT</summary><div class="hint">System of record: yard_hub_tier_config · Enforcement: yard-hub-settings-api · Management surface: WS PILOT SETTINGS.</div></details><p><a href="./index.html">Open WS PILOT →</a></p></div>
+     <div class="editor"><div class="eyebrow">DOMAIN 03 · CENTRAL DATA BANK</div><h2>Configuration administrator access</h2><p>The CDB control plane has a separate server-side access gate. Only the immutable DEV USER identity may enter this workspace.</p><div class="hint">Change these on this page. DEV always stays the owner.</div><details class="cdb-it-details"><summary>Details for IT</summary><div class="hint">System of record: central configuration state · Enforcement: central-config-admin · DEV remains the immutable root OWNER.</div></details><span class="pill live">IMMUTABLE DEV ONLY</span></div>
      <div class="editor"><div class="eyebrow">PROTECTED BOUNDARIES</div><h2>Security invariants</h2><ul><li>Protected ROOTS authority is separate from ordinary WORKSITE ROLE operational permissions.</li><li>DEV is the only OWNER identity.</li><li>DEV1 may assign ADMIN only. ADMIN cannot assign ROOTS or interfere with DEV/DEV1.</li><li>Browser visibility never grants permission.</li><li>This CDB page does not edit users, PINs or permission profiles.</li></ul></div>
     </div>
     <div class="panel" style="margin-top:14px"><div class="eyebrow">ADMINISTRATOR WORKFLOW</div><h2>Where to make changes</h2><p>Use the DOWNTIME application to reach its existing ACCESS AND RIGHTS and WS PILOT SETTINGS workflows. This overview intentionally does not create a duplicate editor or bypass the APIs that enforce those permissions.</p></div>
@@ -409,7 +413,7 @@ small,.muted{color:var(--muted)}
 
 
    <section class="view" id="view-department-configuration">
-    <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS / PHASE 04</div><h1>Department Configuration</h1><p>Configure module availability, supported functionality, default landing pages and display preferences independently for each department.</p></div><span class="pill">VERSIONED CDB SETTINGS</span></div>
+    <div class="pagehead"><div><div class="eyebrow">DEPARTMENT CONTROLS</div><h1>Department Configuration</h1><p>Configure module availability, supported functionality, default landing pages and display preferences independently for each department.</p></div><span class="pill">VERSIONED CDB SETTINGS</span></div>
     <div class="callout"><strong>AVAILABILITY IS NOT VISIBILITY</strong><p>Module availability controls whether a department is registered as available in the configuration model. Launcher visibility remains a separate Department Menu setting. These controls are CDB metadata only and do not activate, disable or alter any live application.</p></div>
     <div id="departmentConfigurationEditors" class="cdb-department-config-list"></div>
    </section>
@@ -474,7 +478,7 @@ small,.muted{color:var(--muted)}
    </section>
 
    <section class="view" id="view-release">
-    <div class="pagehead"><div><div class="eyebrow">GOVERNANCE / PHASE 07</div><h1>Change Impact & Release</h1><p>Compare the current draft with the published registry. Review every classified change before authorising publication.</p></div><span class="pill">RELEASE GATE · CDB ONLY</span></div>
+    <div class="pagehead"><div><div class="eyebrow">GOVERNANCE</div><h1>Change Impact & Release</h1><p>Compare the current draft with the published registry. Review every classified change before authorising publication.</p></div><span class="pill">RELEASE GATE · CDB ONLY</span></div>
     <div class="callout"><strong>CONTROLLED RELEASE BOUNDARY</strong><p>This release updates only the Central Data Bank configuration registry. It does not deploy code, alter DOWNTIME operational records, change user permissions or integrate configuration into the live tracker.</p></div>
     <div class="panel">
      <div class="sectionhead"><div><div class="eyebrow">RELEASE CANDIDATE</div><h2>Draft v<span id="releaseDraftVersion">—</span> → Published v<span id="releasePublishedVersion">—</span></h2><p id="releaseState">Run an impact analysis to prepare the release report.</p></div><button id="runImpactBtn" class="primary">RUN IMPACT ANALYSIS</button></div>
@@ -487,7 +491,7 @@ small,.muted{color:var(--muted)}
    </section>
 
    <section class="view" id="view-audit">
-    <div class="pagehead"><div><div class="eyebrow">GOVERNANCE / PHASE 05</div><h1>Audit Log</h1><p>Read-only record of Central Data Bank configuration actions, actors and timestamps. This log does not expose operational activity records.</p></div><span class="pill">READ ONLY · CDB</span></div>
+    <div class="pagehead"><div><div class="eyebrow">GOVERNANCE</div><h1>Audit Log</h1><p>Read-only record of Central Data Bank configuration actions, actors and timestamps. This log does not expose operational activity records.</p></div><span class="pill">READ ONLY · CDB</span></div>
     <div class="panel"><div class="sectionhead"><div><h2>Configuration activity</h2><p id="auditSummary">Latest 200 events · newest first</p></div><button id="auditRefreshBtn" class="quiet">REFRESH AUDIT LOG</button></div>
      <div class="audit-toolbar"><div class="field"><label for="auditSearch">Search activity</label><input id="auditSearch" type="search" placeholder="Search actor, action or details"></div><div class="field"><label for="auditActionFilter">Action</label><select id="auditActionFilter"><option value="">All actions</option><option value="central-config-draft-save">Draft saved</option><option value="central-config-publish">Configuration published</option><option value="central-config-restore-draft">Draft restored</option></select></div></div>
      <div id="auditList" class="history-list"></div>
@@ -495,7 +499,7 @@ small,.muted{color:var(--muted)}
    </section>
 
    <div id="status" class="status" role="status" aria-live="polite"></div>
-   <div class="pagefoot"><span>DOWNTIME · CENTRAL DATA BANK CONFIGURATION CONTROL</span><span id="footVersion">Draft v1 · Published v1</span></div>
+   <div class="pagefoot"><span>WS PILOT · CENTRAL DATA BANK CONFIGURATION CONTROL</span><span id="footVersion">Draft v1 · Published v1</span></div>
   </main>
  </div>
 </section>
@@ -1155,9 +1159,13 @@ function defaultDepartmentSettings(){
     <div class="yardhub-github-connect-divider" aria-hidden="true"><span></span><i></i><span></span></div>
     <div class="yardhub-github-connect-kicker">GITHUB DATA CONNECTION</div>
     <h1 id="yardhub-github-connect-title">Connect WS PILOT to GitHub</h1>
+    <p class="yardhub-github-connect-lead">Ask your administrator for these details. You only do this once on each device.</p>
+    <details class="yardhub-github-connect-it">
+    <summary>Details for IT</summary>
     <p>Connect the <strong>private</strong> GitHub repository that stores this WS PILOT installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
     <p class="yardhub-github-connect-note">Use a fine-grained GitHub token restricted to that one private repository with Contents read/write and Metadata read. No repository-creation permission is needed.</p>
     <p class="yardhub-github-connect-note">The token is stored in this browser profile so it reconnects after reload. Anyone with access to this browser profile can use it; configure the same token separately on each device.</p>
+    </details>
     <form id="yardhub-github-connect-form">
       <label>GitHub owner<input name="owner" value="aka30art" autocomplete="username" required></label>
       <label>Private data repository<input name="repo" placeholder="e.g. APP-DATA" autocomplete="off" required></label>
@@ -1169,6 +1177,7 @@ function defaultDepartmentSettings(){
     <p class="yardhub-github-connect-note">The first DEV owner is created once, on first connection to an empty repository. Its random setup code is hashed in the private data repository, expires after 15 minutes and is invalidated after DEV is created. The token is never written to the repository.</p>
   </div>
 </div>
+<script src="central-bank-client.js?v=20261125-operator-duty-compat1"></script>
 <script type="module" src="github-bootstrap.js"></script>
 </body>
 </html>
