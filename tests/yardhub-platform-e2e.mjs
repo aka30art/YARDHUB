@@ -4,6 +4,7 @@
 // The published dist/ is served unchanged, except that /platform-config.js is replaced
 // by an enabled test configuration (what the Pages build writes when the secrets exist).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, rmFrame } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -177,8 +178,10 @@ try {
   assert.deepEqual(bank(acmeRepo).appData.areas, ["Acme Area"]);
   assert.equal(bank(bravoRepo).appData.areas, undefined, "Bravo never receives Acme data");
 
-  // Staff Management opens for the custom-named first OWNER.
+  // Staff Management opens for the custom-named first OWNER. After the reload the company is still
+  // signed in (no company password) and the user signs in again with their PIN.
   await co.goto(base + "/index.html", { waitUntil: "networkidle" });
+  assert.equal(await signInAgainIfAsked(co, { user: "ANNA", pin: "1357", timeout: 60000 }), "pin", "user is signed out after a reload; the company is not");
   await co.locator("#yardHub").waitFor({ state: "visible", timeout: 60000 });
   await co.locator("#launchStaffManagementBtn").click();
   await co.waitForTimeout(2500);
@@ -191,10 +194,16 @@ try {
   assert.doesNotMatch(usersView, /DEV authority is required|is required to maintain|Unsupported/i, "first OWNER can manage users");
   await co.screenshot({ path: SHOTS + "/company-users-desktop.png" });
 
-  // Same tab moves to R&M without re-entering the company password.
+  // The R&M address still works without re-entering the company password: it returns to the app,
+  // the user signs in again and R&M opens in the page.
   await co.goto(base + "/repair-maintenance.html", { waitUntil: "networkidle" });
-  await co.waitForFunction(() => window.YARDHUB_GITHUB_CONNECTED === true, null, { timeout: 60000 });
+  await co.waitForURL(/index\.html/, { timeout: 60000 });
+  await signInAgainIfAsked(co, { user: "ANNA", pin: "1357", timeout: 60000 });
+  const coRm = await rmFrame(co, 60000);
+  await coRm.waitForFunction(() => window.YARDHUB_GITHUB_CONNECTED === true, null, { timeout: 60000 });
+  await coRm.locator("#selectorView").waitFor({ state: "visible", timeout: 60000 });
   assert.equal(await co.locator("#yardhub-github-connect-overlay").isVisible(), false);
+  assert.equal(await co.locator(".yardhub-company-login-form").isVisible(), false, "company still signed in");
 
   // No plaintext token or password anywhere in browser storage; tab is company-scoped.
   const dump = await co.evaluate(() => {
@@ -212,6 +221,7 @@ try {
 
   // Log out company: session and the company scope are removed from this browser.
   await co.goto(base + "/index.html", { waitUntil: "networkidle" });
+  await signInAgainIfAsked(co, { user: "ANNA", pin: "1357", timeout: 60000 });
   await co.locator("#yardHub").waitFor({ state: "visible", timeout: 60000 });
   await co.evaluate(() => window.YARDHUB_PLATFORM_LOGOUT());
   await co.locator(".yardhub-company-login-form").waitFor({ state: "visible", timeout: 60000 });

@@ -7,6 +7,7 @@
 //      RECORD_ONLY=1 to take screenshots and report coverage without failing
 //      (used to capture "before" shots of the known bug).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame, frameView } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -191,6 +192,7 @@ try {
 
   const toHub = async () => {
     await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+    await signInAgainIfAsked(page);
     await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
     await page.waitForTimeout(500);
   };
@@ -227,6 +229,7 @@ try {
   await page.waitForTimeout(300);
   await openMenu();
   await page.locator('.shell .nav[data-view="weekly"]').click();
+  await page.evaluate(() => { const d = document.querySelector("details.day-setup"); if (d) d.open = true; }); // DAILY CHECKLIST and CREW live inside DAY TO DAY
   await page.locator("#openDailyTasks").waitFor({ state: "visible", timeout: 15000 });
 
   // Create one downtime entry so the details pop-up can be opened later.
@@ -259,6 +262,7 @@ try {
     await openDowntime();
 
     // 1. The exact checklist pop-up from the user photo.
+    await page.evaluate(() => { const d = document.querySelector("details.day-setup"); if (d) d.open = true; }); // DAILY CHECKLIST and CREW live inside DAY TO DAY
     await page.click("#openDailyTasks");
     await page.locator("#dailyTasksModal.modalback.show .daily-tasks-modal").waitFor({ state: "visible", timeout: 10000 });
     await record(page, "downtime-checklist", label, "#dailyTasksModal.show .daily-tasks-modal, #dailyTasksModal.show .modal");
@@ -312,6 +316,7 @@ try {
     await closeUi(page);
 
     // 5. Crew switchboard (appended to body at z-index 10020; expected already fine).
+    await page.evaluate(() => { const d = document.querySelector("details.day-setup"); if (d) d.open = true; }); // DAILY CHECKLIST and CREW live inside DAY TO DAY
     await page.click("#crewSwitchboardBtn");
     await page.locator("#crewSwitchboardBackdrop:not([hidden]) .crew-switchboard-modal").waitFor({ state: "visible", timeout: 10000 });
     await record(page, "fine-downtime-crew-switchboard", label, "#crewSwitchboardBackdrop:not([hidden]) .crew-switchboard-modal");
@@ -452,40 +457,38 @@ try {
       findings.push({ id: "fine-staff-user-remove", viewport: label, found: false, covered: false, skipped: true, reason: "no existing user remove target (DEV only)" });
     }
 
-    // R&M is its own page. Open a hero-adjacent overlay (PDF EXPORTS).
+    // R&M opens in the page (its own frame). Open a hero-adjacent overlay (PDF EXPORTS).
     await toHub();
-    await page.click("#launchRepairMaintenanceBtn");
-    await page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 });
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(1200);
-    if (await page.locator("#openReports").isVisible()) {
-      await page.click("#openReports");
+    const rmView = frameView(page, await openRmInPage(page)); // R&M opens in the page, no navigation
+    await rmView.waitForTimeout(1200);
+    if (await rmView.locator("#openReports").isVisible()) {
+      await rmView.click("#openReports");
       try {
-        await page.locator("#exportsOverlay.overlay.open .dialog, #exportsOverlay .dialog").waitFor({ state: "visible", timeout: 8000 });
+        await rmView.locator("#exportsOverlay.overlay.open .dialog, #exportsOverlay .dialog").waitFor({ state: "visible", timeout: 8000 });
         // Some overlays use .open, others toggle display.
-        const vis = await page.evaluate(() => {
+        const vis = await rmView.evaluate(() => {
           const el = document.getElementById("exportsOverlay");
           if (!el) return false;
           const st = getComputedStyle(el);
           return st.display !== "none" && st.visibility !== "hidden";
         });
         if (!vis) {
-          await page.evaluate(() => {
+          await rmView.evaluate(() => {
             const el = document.getElementById("exportsOverlay");
             if (el) { el.classList.add("open"); el.style.display = "grid"; }
           });
         }
-        await record(page, "fine-rm-pdf-exports", label, "#exportsOverlay .dialog", ["header.hero", ".hero"]);
+        await record(rmView, "fine-rm-pdf-exports", label, "#exportsOverlay .dialog", ["header.hero", ".hero"]);
       } catch {
         // Fallback: force-show the markup so stacking can still be measured.
-        await page.evaluate(() => {
+        await rmView.evaluate(() => {
           const el = document.getElementById("exportsOverlay") || document.getElementById("reportOverlay");
           if (el) { el.classList.add("open"); el.style.display = "grid"; }
         });
         const sel = "#exportsOverlay.open .dialog, #reportOverlay.open .dialog, #exportsOverlay .dialog";
         try {
-          await page.locator(sel).first().waitFor({ state: "visible", timeout: 4000 });
-          await record(page, "fine-rm-pdf-exports", label, sel, ["header.hero", ".hero"]);
+          await rmView.locator(sel).first().waitFor({ state: "visible", timeout: 4000 });
+          await record(rmView, "fine-rm-pdf-exports", label, sel, ["header.hero", ".hero"]);
         } catch {
           findings.push({ id: "fine-rm-pdf-exports", viewport: label, found: false, covered: false, reason: "R&M overlay did not open" });
         }

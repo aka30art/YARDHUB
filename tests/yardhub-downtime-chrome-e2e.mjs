@@ -9,6 +9,7 @@
 // No real GitHub account, token or repository is used and no request may leave for another host.
 // Env: DIST (default dist), SHOTS (default ci-screens/downtime-ui), WRITE_BASELINE=1 to (re)write the fixture.
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame, frameView } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -120,7 +121,7 @@ try {
   // Give every DOWNTIME setting one preset so the settings views are not empty.
   await page.waitForTimeout(800);
 
-  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(600); };
+  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await signInAgainIfAsked(page); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(600); };
   const openDowntime = async () => { await page.click("#launchDowntimeBtn"); await page.locator("details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(500); };
   const openMenu = async () => { if (!(await page.evaluate(() => document.querySelector("details.nav-menu").open))) await page.click("details.nav-menu > summary"); await page.waitForTimeout(250); };
 
@@ -226,9 +227,8 @@ try {
   // R&M (separate page) for the unchanged-module comparison.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await toHub();
-  await page.click("#launchRepairMaintenanceBtn");
-  await page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 });
-  await page.waitForLoadState("networkidle"); await page.waitForTimeout(2000);
+  await openRmInPage(page); // R&M opens in the page, no navigation
+  await page.waitForTimeout(2000);
   await shot(page, "repair-maintenance-desktop");
 
   // The legacy Staff workspace reuses the DOWNTIME .shell; it must look exactly as before.
@@ -257,7 +257,10 @@ try {
     console.log("Baseline written to " + BASELINE);
   } else {
     const baseline = JSON.parse(await readFile(BASELINE, "utf8"));
-    const missing = baseline.inventory.ids.filter(id => !inv.ids.includes(id));
+    // Undo Last Action was removed on the owner's request (its unused JS stays guarded).
+    const removedOnRequest = new Set(["undoBtn"]);
+    const missing = baseline.inventory.ids.filter(id => !inv.ids.includes(id) && !removedOnRequest.has(id));
+    for (const id of removedOnRequest) assert.equal(inv.ids.includes(id), false, "#" + id + " removed on request");
     assert.deepEqual(missing, [], "DOWNTIME ids removed: " + missing.join(", "));
     assert.deepEqual(inv.dataViews, baseline.inventory.dataViews, "data-view controls changed");
     assert.deepEqual(inv.settingsCards, baseline.inventory.settingsCards, "settings cards changed");
@@ -267,6 +270,7 @@ try {
     // handler and stays hidden/disabled even for DEV, who holds canControlPlantPower.
     const disabledOnRequest = new Set(["plantOperatorToggle"]);
     for (const [id, types] of Object.entries(baseline.listeners.byId)) {
+      if (removedOnRequest.has(id)) { assert.equal(listeners.byId[id], undefined, "#" + id + " removed"); continue; }
       if (disabledOnRequest.has(id)) { assert.equal(listeners.byId[id], undefined, "#" + id + " must have no click handler"); continue; }
       assert.equal(listeners.byId[id], types, "listeners on #" + id);
     }

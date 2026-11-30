@@ -1,5 +1,5 @@
 {
- "source": "origin/main 0ea1934 (static id=\"\u2026\" attributes)",
+ "source": "origin/main 0ea1934 (static id=\"…\" attributes)",
  "ids": {
   "index.html": [
    "accessRightsStatus",
@@ -628,5 +628,8 @@
  "gatelogSha256": {
   "gatelog-app.css": "5ffe472f66467bf627585eff184ea61ce302032382e97d1d33050f5360fbba2e",
   "gatelog-app.js": "3dc716a67d72b914da0d35feb48487f0c57fe41f96d2ea96661f4b260aa16626"
+ },
+ "gatelogAppendOnlyBytes": {
+  "gatelog-app.css": 28066
  }
 }

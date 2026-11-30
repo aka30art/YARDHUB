@@ -6,6 +6,7 @@
 //  - DAILY CHECKLIST and CREW are labelled buttons beside ADD DOWNTIME ENTRY; CREW only with canManageStaff.
 // Env: DIST (default dist), SHOTS (default ci-screens/downtime-menu-uix).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -122,33 +123,38 @@ try {
     assert.equal(s.scrollX, false, label + ": no sideways scroll");
     await shoot("1-day-screen");
 
-    // 2. DAILY CHECKLIST and CREW: labelled, >=44px, beside ADD DOWNTIME ENTRY.
+    // 2. DAILY CHECKLIST and CREW: labelled, >=44px, inside the DAY TO DAY section; no Undo button;
+    //    ADD DOWNTIME ENTRY spans the full width of the Downtime entries box, solid yellow.
+    assert.equal(await page.evaluate(() => document.querySelector("details.day-setup").open), false, label + ": DAY TO DAY starts closed");
+    await page.click(".day-setup > summary .day-setup-label");
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => document.querySelector("details.day-setup").open), true, label + ": DAY TO DAY opens");
     const tools = await page.evaluate(() => {
       const r = el => el.getBoundingClientRect(), vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== "none";
-      const d = document.getElementById("openDailyTasks"), c = document.getElementById("crewSwitchboardBtn"), add = document.getElementById("addEntry"), undo = document.getElementById("undoBtn");
-      const panel = document.querySelector(".downtime-entry-panel");
+      const d = document.getElementById("openDailyTasks"), c = document.getElementById("crewSwitchboardBtn"), add = document.getElementById("addEntry");
+      const panel = document.querySelector(".downtime-entry-panel"), list = document.getElementById("entries") || panel;
+      const pr = r(panel), cs = getComputedStyle(panel), inner = { left: pr.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), right: pr.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) };
       return { dText: d.innerText.replace(/\s+/g, " ").trim(), cText: c.innerText.replace(/\s+/g, " ").trim(), dVis: vis(d), cVis: vis(c),
         dSize: [Math.round(r(d).width), Math.round(r(d).height)], cSize: [Math.round(r(c).width), Math.round(r(c).height)],
-        inEntryActions: !!d.closest(".entry-actions") && !!c.closest(".entry-actions") && add.closest(".entry-actions") === d.closest(".entry-actions"),
-        inPanel: panel.contains(d) && panel.contains(c), directlyAboveAdd: r(d).bottom <= r(add).top && r(add).top - r(d).bottom <= 16,
-        svgs: !!d.querySelector("svg") && !!c.querySelector("svg"), undoVisible: vis(undo), aria: [d.getAttribute("aria-label"), c.getAttribute("aria-label")],
-        notInDayBar: !d.closest(".day-setup-panel") && !c.closest(".day-setup-panel") };
+        inDayToDay: !!d.closest("details.day-setup .day-setup-body") && !!c.closest("details.day-setup .day-setup-body"),
+        notInEntryBox: !panel.contains(d) && !panel.contains(c),
+        svgs: !!d.querySelector("svg") && !!c.querySelector("svg"), undoGone: !document.getElementById("undoBtn") && !/UNDO/i.test(panel.innerText), aria: [d.getAttribute("aria-label"), c.getAttribute("aria-label")],
+        add: { left: Math.round(r(add).left - inner.left), right: Math.round(inner.right - r(add).right), h: Math.round(r(add).height), bg: getComputedStyle(add).backgroundColor, text: add.innerText.trim() } };
     });
     assert.equal(tools.dText, "DAILY CHECKLIST"); assert.equal(tools.cText, "CREW");
     assert.equal(tools.dVis && tools.cVis, true, label + ": both visible for DEV (canManageStaff)");
     assert.ok(tools.dSize.every(v => v >= 44) && tools.cSize.every(v => v >= 44), label + ": tap size >= 44px " + JSON.stringify(tools));
-    assert.equal(tools.inEntryActions && tools.inPanel && tools.directlyAboveAdd && tools.notInDayBar && tools.svgs && tools.undoVisible, true, label + ": placed beside ADD DOWNTIME ENTRY " + JSON.stringify(tools));
+    assert.equal(tools.inDayToDay && tools.notInEntryBox && tools.svgs, true, label + ": DAILY CHECKLIST and CREW inside DAY TO DAY " + JSON.stringify(tools));
+    assert.equal(tools.undoGone, true, label + ": Undo Last Action removed");
+    assert.ok(Math.abs(tools.add.left) <= 1 && Math.abs(tools.add.right) <= 1 && tools.add.h >= 44, label + ": ADD DOWNTIME ENTRY spans the entries box " + JSON.stringify(tools.add));
+    assert.equal(tools.add.bg, "rgb(255, 196, 0)", label + ": ADD DOWNTIME ENTRY solid yellow");
     assert.deepEqual(tools.aria, ["Open Daily Tasks", "Open Crew Switchboard"]);
-    // DAY TO DAY disclosure, day tabs and OPERATOR ON DUTY still work.
-    await page.click(".day-setup > summary .day-setup-label");
-    await page.waitForTimeout(200);
-    assert.equal(await page.evaluate(() => document.querySelector("details.day-setup").open), true, label + ": DAY TO DAY opens");
+    // Day tabs and OPERATOR ON DUTY still work.
     assert.equal(await page.locator("#dayTabs > *").count(), 6, label + ": six day tabs");
     await page.locator("#dayTabs > *").nth(1).click(); await page.waitForTimeout(200);
     assert.equal((await page.locator("#dayHeading").textContent()).trim(), "TUESDAY", label + ": day tab switches the day");
     await page.locator("#dayTabs > *").first().click(); await page.waitForTimeout(200);
     assert.equal(await page.locator("#openDailyOperator").isVisible(), true, label + ": OPERATOR ON DUTY kept");
-    await page.evaluate(() => { document.querySelector("details.day-setup").open = false; });
     // Checklist pop-up with SAVE & LOCK FOR TODAY.
     await page.click("#openDailyTasks");
     await page.locator("#dailyTasksModal.show .daily-tasks-modal").waitFor({ state: "visible", timeout: 10000 });
@@ -162,6 +168,7 @@ try {
     await page.keyboard.press("Escape"); await page.waitForTimeout(200);
     await page.evaluate(() => { const m = document.getElementById("crewSwitchboardBackdrop"); if (m && !m.hidden) document.querySelector("#crewSwitchboardBackdrop [data-crew-close], #crewSwitchboardBackdrop .crew-switchboard-close")?.click(); });
     await page.evaluate(() => { const m = document.getElementById("crewSwitchboardBackdrop"); if (m) m.hidden = true; });
+    await page.evaluate(() => { document.querySelector("details.day-setup").open = false; });
 
     // 3. Menu order and every utility still in the menu.
     await openMenu();
@@ -270,6 +277,7 @@ try {
       if (!(await page.locator("#yardHubUserModal").isHidden())) await page.click("#yardHubUserCancel");
       // LOG OUT from the DOWNTIME menu (ADMIN group) still works.
       await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+      await signInAgainIfAsked(page);
       await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
       await page.click("#launchDowntimeBtn");
       await page.locator(".shell details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 });
@@ -284,6 +292,7 @@ try {
       await page.click("#launchDowntimeBtn");
       await page.locator(".shell details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 });
       await page.waitForTimeout(700);
+      await page.evaluate(() => { document.querySelector("details.day-setup").open = true; });
       const op = await page.evaluate(() => { const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== "none"; return { crew: vis(document.getElementById("crewSwitchboardBtn")), daily: vis(document.getElementById("openDailyTasks")), dailyH: Math.round(document.getElementById("openDailyTasks").getBoundingClientRect().height) }; });
       assert.deepEqual(op, { crew: false, daily: true, dailyH: op.dailyH }, "CREW hidden without canManageStaff " + JSON.stringify(op));
       assert.ok(op.dailyH >= 44, "DAILY CHECKLIST still >= 44px alone");

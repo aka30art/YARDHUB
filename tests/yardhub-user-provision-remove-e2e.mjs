@@ -2,6 +2,7 @@
 // No real GitHub account, token or repository is used.
 // Env: DIST (default dist), SHOTS (optional screenshot folder).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -84,6 +85,7 @@ try {
 
   const openUsers = async () => {
     await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+    await signInAgainIfAsked(page);
     await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
     await page.locator("#launchStaffManagementBtn").click();
     await page.locator("#yardHubSettingsUsers").waitFor({ state: "visible", timeout: 30000 });
@@ -141,6 +143,7 @@ try {
   const pending = await addUser("ola", "Ola", { active: false });
   assert.match(pending, /PENDING/, pending);
   await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+  await signInAgainIfAsked(page);
   await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
   await page.click("#launchDowntimeBtn"); await page.locator("details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 });
   await page.click("details.nav-menu > summary");
@@ -167,6 +170,7 @@ try {
 
   // 5. Station 1-6 assignment from the STAFF profile editor.
   await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+  await signInAgainIfAsked(page);
   await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
   await page.evaluate(() => window.launchStaffWorkspace());
   await page.locator("#staffRosterList").waitFor({ state: "visible", timeout: 30000 });

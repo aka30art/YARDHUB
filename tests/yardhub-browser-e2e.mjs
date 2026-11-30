@@ -2,6 +2,7 @@
 // in-memory fake of the GitHub REST/Git Data API. No real GitHub account, token or
 // data repository is used, and no request may leave for any other host.
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
@@ -212,9 +213,12 @@ try {
     catch (error) { console.log("MSG", id, await page.locator("#" + id).textContent(), "| CLOUD", await page.locator("#cloudStatus").textContent()); throw error; }
   };
   await openSettings("reasons");
-  await page.fill("#newDowntimeReason", "QA Reason"); await page.click("#addDowntimeReasonBtn");
-  await waitMsg("reasonPresetAdminMsg", /Added QA Reason/);
-  assert.deepEqual(bankRow()[0].payload.appData.reasons, ["QA Reason"]);
+  // Reason presets: one tile per part / area, each with its own (initially empty) page of reasons.
+  await page.click('[data-reason-area-tile="QA Area"]');
+  await page.fill("#newAreaReason", "QA Reason"); await page.click("#addAreaReasonBtn");
+  await waitMsg("areaReasonMsg", /Added QA Reason/);
+  assert.deepEqual(bankRow()[0].payload.appData.areaReasons, { "QA Area": ["QA Reason"] });
+  assert.deepEqual(bankRow()[0].payload.appData.reasons ?? [], [], "nothing is copied into the old flat reason list");
   await openSettings("dailyTasks");
   await page.fill("#dailyTaskPresetInput", "QA Task"); await page.click("#addDailyTaskPresetBtn");
   await waitMsg("dailyTaskPresetMsg", /Added QA Task/);
@@ -224,7 +228,7 @@ try {
   await waitMsg("shiftScheduleStatus", /Schedule saved centrally/);
   assert.equal(typeof bankRow()[0].payload.appData.shiftSchedule.Monday, "object");
   // 6c. Other modules open from the launcher on an empty installation.
-  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); assert.deepEqual(await hubTileTitles(page), ["GATELOG", "DOWNTIME", "DAILY", "R&M", "STAFF MANAGEMENT"], "hub launcher tile order when returning to the hub"); };
+  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await signInAgainIfAsked(page); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); assert.deepEqual(await hubTileTitles(page), ["GATELOG", "DOWNTIME", "DAILY", "R&M", "STAFF MANAGEMENT"], "hub launcher tile order when returning to the hub"); };
   await toHub();
   await page.screenshot({ path: "artifacts/yardhub-launcher-after-setup.png" });
   for (const [id, shot] of [["#launchGatelogBtn", "gatelog"], ["#launchStaffManagementBtn", "staff-management"]]) {
@@ -239,14 +243,14 @@ try {
     if (shot === "gatelog") assert.equal((await page.locator("#gatelogSessionUser").innerText()).trim(), "DEV", "GATELOG shows the signed-in user");
     await toHub();
   }
-  await page.click("#launchRepairMaintenanceBtn");
-  await page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 });
-  await page.waitForLoadState("networkidle");
+  // R&M opens in the page, without navigating, and shares the hub's GitHub connection and session.
+  const rm = await openRmInPage(page);
   await page.waitForTimeout(2500);
-  assert.equal(await page.locator("#yardhub-github-connect-overlay").isVisible(), false, "R&M reconnects with the saved YARDHUB connection");
+  assert.equal(await page.locator("#yardhub-github-connect-overlay").isVisible(), false, "R&M reuses the saved connection");
+  assert.equal(await rm.locator("#yardhub-github-connect-overlay").isVisible().catch(() => false), false, "R&M in-page does not ask to connect again");
   await page.screenshot({ path: "artifacts/yardhub-repair-maintenance.png" });
-  assert.equal(await page.locator("#accessDenied").evaluate(el => el.classList.contains("show")), false, "R&M session verification succeeds");
-  await page.locator("#machineGrid .machine-card").first().waitFor({ state: "visible", timeout: 15000 });
+  assert.equal(await rm.locator("#accessDenied").evaluate(el => el.classList.contains("show")), false, "R&M session verification succeeds");
+  await rm.locator("#machineGrid .machine-card").first().waitFor({ state: "visible", timeout: 15000 });
   await page.close();
 
   // 7. Mobile connect screen does not overflow.

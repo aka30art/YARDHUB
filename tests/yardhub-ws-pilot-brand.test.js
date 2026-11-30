@@ -16,7 +16,7 @@ const bank = await read("yardhub/runtime/central-bank-admin.html");
 const overview = await read("yardhub/runtime/plant-overview-preview.html");
 
 // 1. Header wordmarks: WS PILOT, no ®, underline rule kept.
-assert.match(gatelog, /<div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT<\/div><div class="gatelog-brand-rule"><\/div><\/div>/, "GATELOG header wordmark is WS PILOT with its rule");
+assert.match(gatelog, /<div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT<\/div><div class="gatelog-brand-rule"><\/div><div class="gatelog-session-label ws-head-person">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—<\/strong><\/div><\/div>/, "GATELOG header wordmark is WS PILOT with its rule, with the signed-in name under it");
 assert.match(rm, /<div class="downtime-mark">WS PILOT<\/div><div class="mark-rule"><\/div>/, "R&M header wordmark is WS PILOT with its rule");
 assert.match(index, /<div class="brand"><span class="downtime-brand-name" aria-hidden="true">WS PILOT<\/span><span class="downtime-brand-rule" aria-hidden="true"><\/span><span class="downtime-visually-hidden">WS PILOT — Worksite Pilot<\/span><\/div>/,
   "DOWNTIME header wordmark is WS PILOT; its accessible name is the product, not the module tagline");
