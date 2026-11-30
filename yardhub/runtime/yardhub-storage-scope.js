@@ -16,14 +16,18 @@
   var ACTIVE_COMPANY_KEY = "yardhub:platform:active-company:v1";
   var PREFIX = BASE_PREFIX;
   var proto = window.Storage && window.Storage.prototype;
-  /* Multi-company (platform) mode only: when this browser tab is signed in to a
+  /* Multi-company (platform) mode only: when this browser is signed in to a
      company, every Storage key and IndexedDB name is additionally scoped to that
      company, so one company can never read another company's cached data. The
-     marker lives in this tab's sessionStorage; without it nothing changes. */
+     marker lives in this browser's localStorage, so the company stays signed in after a
+     refresh, in a new tab and after the browser restarts, until LOG OUT COMPANY.
+     A marker left in sessionStorage by an earlier version is still read once.
+     Without a marker nothing changes. */
   var activeCompany = null;
   if (proto) {
     try {
-      var marker = proto.getItem.call(window.sessionStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY);
+      var marker = proto.getItem.call(window.localStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY);
+      if (!marker) marker = proto.getItem.call(window.sessionStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY);
       if (marker && /^[a-z0-9-]{8,64}$/.test(marker)) activeCompany = marker;
     } catch (error) { activeCompany = null; }
   }
@@ -70,9 +74,16 @@
     activeCompany: function(){ return activeCompany; },
     setActiveCompany: function(id){
       if (!/^[a-z0-9-]{8,64}$/.test(String(id || ""))) throw new Error("Invalid company scope.");
-      if (proto) set.call(window.sessionStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY, String(id));
+      if (proto) {
+        set.call(window.localStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY, String(id));
+        try { remove.call(window.sessionStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY); } catch (error) { /* no session store */ }
+      }
     },
-    clearActiveCompany: function(){ if (proto) remove.call(window.sessionStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY); },
+    clearActiveCompany: function(){
+      if (!proto) return;
+      try { remove.call(window.localStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY); } catch (error) { /* continue */ }
+      try { remove.call(window.sessionStorage, BASE_PREFIX + ACTIVE_COMPANY_KEY); } catch (error) { /* continue */ }
+    },
     getBase: function(storage, key){ return proto ? get.call(storage, BASE_PREFIX + "platform::" + String(key)) : null; },
     setBase: function(storage, key, value){ if (proto) set.call(storage, BASE_PREFIX + "platform::" + String(key), String(value)); },
     removeBase: function(storage, key){ if (proto) remove.call(storage, BASE_PREFIX + "platform::" + String(key)); },

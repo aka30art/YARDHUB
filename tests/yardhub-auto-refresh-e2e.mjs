@@ -12,6 +12,7 @@
 //  - R&M (own page) picks up a machine registered by another device.
 // Env: DIST (default dist).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame, frameView } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -88,7 +89,7 @@ async function signIn(dev, bootstrap) {
   await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() => window.YardHubAutoRefresh?.running === true, null, { timeout: 30000 });
 }
-const toHub = async ({ page }) => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); await page.waitForFunction(() => window.YardHubAutoRefresh?.running === true, null, { timeout: 30000 }); };
+const toHub = async ({ page }) => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await signInAgainIfAsked(page); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); await page.waitForFunction(() => window.YardHubAutoRefresh?.running === true, null, { timeout: 30000 }); };
 const openDowntime = async ({ page }) => { await page.click("#launchDowntimeBtn"); await page.locator("details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(400); };
 const openSettingsAreas = async ({ page }) => {
   await page.evaluate(() => { document.querySelector('.shell .nav[data-view="settings"]').click(); document.querySelector("details.nav-menu").open = false; });
@@ -210,20 +211,22 @@ try {
 
   // 9. R&M (own page) picks up a machine registered by another device.
   await toHub(A); await toHub(B);
+  const rmOf = new Map();
   for (const dev of [A, B]) {
-    await dev.page.click("#launchRepairMaintenanceBtn");
-    await dev.page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 }); await dev.page.waitForLoadState("networkidle");
-    await dev.page.waitForFunction(() => window.YardHubAutoRefresh?.running === true, null, { timeout: 30000 });
+    const frame = await openRmInPage(dev.page); // R&M opens in the page, no navigation
+    rmOf.set(dev, frame);
+    await frame.waitForFunction(() => window.YardHubAutoRefresh?.running === true, null, { timeout: 30000 });
   }
-  await B.page.click('#machineGrid .machine-card[data-machine="FORKLIFT"]');
-  await B.page.waitForFunction(() => /No machines are registered|registered/i.test(document.body.innerText), null, { timeout: 30000 });
+  const rmB = rmOf.get(B);
+  await rmB.click('#machineGrid .machine-card[data-machine="FORKLIFT"]');
+  await rmB.waitForFunction(() => /No machines are registered|registered/i.test(document.body.innerText), null, { timeout: 30000 });
   const added = await A.page.evaluate(async () => {
     const r = await fetch(window.REPAIR_MAINTENANCE_API || "https://github-native.invalid/functions/v1/repair-maintenance-api", { method: "POST", headers: { "Content-Type": "application/json", apikey: window.DOWNTIME_CENTRAL_API_KEY || "", "x-downtime-session": window.DowntimeCentral?.session?.token || "" }, body: JSON.stringify({ action: "asset-add", machineType: "FORKLIFT", name: "AUTO FORKLIFT 7", makeModel: "AUTO FORKLIFT 7", assetCode: "AF-7" }) });
     return { status: r.status, body: await r.text() };
   });
   assert.ok(added.status >= 200 && added.status < 300, "device A registered a machine " + added.body);
-  await timed("R&M machine A → B", () => B.page.waitForFunction(() => [...document.querySelectorAll("#machineAssetSelect option")].some(o => /AUTO FORKLIFT 7/.test(o.textContent)), null, { timeout: WITHIN }));
-  assert.deepEqual(await B.page.evaluate(() => window.__busyMarks), [], "R&M refresh icon untouched by automatic refresh");
+  await timed("R&M machine A → B", () => rmB.waitForFunction(() => [...document.querySelectorAll("#machineAssetSelect option")].some(o => /AUTO FORKLIFT 7/.test(o.textContent)), null, { timeout: WITHIN }));
+  assert.deepEqual(await rmB.evaluate(() => window.__busyMarks), [], "R&M refresh icon untouched by automatic refresh");
 
   // Logout stops the watcher.
   await toHub(B);

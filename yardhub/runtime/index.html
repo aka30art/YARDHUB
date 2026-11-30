@@ -984,8 +984,14 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <span class="operator-duty-inline"><span id="dailyOperatorStatus" class="operator-duty-status">NOT ASSIGNED</span><button id="openDailyOperator" type="button" class="operator-duty-button">SET OPERATOR ON DUTY</button></span>
 <span class="disclosure-chevron" aria-hidden="true">⌄</span>
 </summary>
+<div class="day-setup-body">
+<div class="day-tools" role="group" aria-label="Daily tools">
+<button id="openDailyTasks" class="day-tool-btn" type="button" title="Daily Tasks" aria-label="Open Daily Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h6a2 2 0 0 1 2 2V20H7V6.5a2 2 0 0 1 2-2Z"/><path d="M9 4.5V3h6v1.5M10 10h4M10 13.5h4M10 17h4"/></svg><span>DAILY CHECKLIST</span></button>
+<button id="crewSwitchboardBtn" class="day-tool-btn crew-switchboard-trigger" type="button" title="Crew Switchboard" aria-label="Open Crew Switchboard" aria-haspopup="dialog" aria-controls="crewSwitchboardBackdrop" aria-expanded="false" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.6V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.7M21 20v-1.4a3.6 3.6 0 0 0-2.8-3.5"/></svg><span>CREW</span></button>
+</div>
 <div class="day-picker-wrap">
 <div class="days" id="dayTabs" aria-label="Select operating day"></div>
+</div>
 </div>
 </details>
 </div>
@@ -993,12 +999,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <h2>Downtime entries</h2>
 <div class="tablewrap entrylistwrap"><table class="entrylisttable"><tbody id="entriesBody"></tbody></table></div>
 <div class="entry-actions">
-<div class="day-tools" role="group" aria-label="Daily tools">
-<button id="openDailyTasks" class="day-tool-btn" type="button" title="Daily Tasks" aria-label="Open Daily Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h6a2 2 0 0 1 2 2V20H7V6.5a2 2 0 0 1 2-2Z"/><path d="M9 4.5V3h6v1.5M10 10h4M10 13.5h4M10 17h4"/></svg><span>DAILY CHECKLIST</span></button>
-<button id="crewSwitchboardBtn" class="day-tool-btn crew-switchboard-trigger" type="button" title="Crew Switchboard" aria-label="Open Crew Switchboard" aria-haspopup="dialog" aria-controls="crewSwitchboardBackdrop" aria-expanded="false" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.6V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.7M21 20v-1.4a3.6 3.6 0 0 0-2.8-3.5"/></svg><span>CREW</span></button>
-</div>
 <button class="add" id="addEntry">＋ ADD DOWNTIME ENTRY</button>
-<button id="undoBtn" class="danger">↶ UNDO LAST ACTION</button>
 </div>
 <div class="muted day-footnote" id="dayFootnote" hidden role="status">Changes are saved automatically on this device.</div>
 </div>
@@ -1143,11 +1144,25 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
     <div class="settings-detail-head"><button class="settings-back" type="button" data-settings-back>‹ <span>BACK TO SETTINGS</span></button><div class="settings-detail-tag">DOWNTIME LIBRARY</div></div>
     <div class="panel settings-content-panel">
       <h2>REASON PRESETS</h2><p class="muted">Manage the standard downtime reasons available when recording an entry.</p>
+      <div id="reasonAreaTilesView" class="reason-area-view">
+        <p class="muted reason-area-intro">Each part / area has its own page of reasons. Tap a part / area to add its reasons.</p>
+        <div id="reasonAreaTiles" class="settings-card-grid reason-area-tiles"></div>
+      </div>
+      <div id="reasonAreaPage" class="reason-area-view" hidden>
+        <button id="reasonAreaBack" class="settings-back reason-area-back" type="button">‹ <span>BACK TO REASON PRESETS</span></button>
+        <h3 id="reasonAreaTitle" class="reason-area-title">PART / AREA</h3>
+        <p id="reasonAreaNote" class="muted"></p>
+        <div class="field" style="margin-top:12px"><label for="newAreaReason">Reasons for this part / area · entry form presets</label><div id="areaReasonList" class="presetrow"></div><div style="display:flex;gap:6px;margin-top:8px"><input id="newAreaReason" placeholder="Add reason for this part / area" maxlength="60"><button id="addAreaReasonBtn" class="primary" type="button">ADD REASON</button></div></div>
+        <div id="areaReasonMsg" class="muted" role="status" aria-live="polite" style="margin-top:8px;min-height:20px"></div>
+      </div>
+      <div id="reasonDefaultPage" class="reason-area-view" hidden>
+        <button id="reasonDefaultBack" class="settings-back reason-area-back" type="button">‹ <span>BACK TO REASON PRESETS</span></button>
       <div id="reasonPresetAdmin" style="display:none;margin:16px 0;padding-top:14px;border-top:1px solid #334b5c">
 <h3 style="margin:0 0 10px">DOWNTIME REASONS</h3>
 <div class="field" style="margin-top:14px"><label>Downtime reasons · entry form presets</label><div id="downtimeReasonAdminList" class="presetrow"></div><div style="display:flex;gap:6px;margin-top:8px"><input id="newDowntimeReason" placeholder="Add downtime reason" maxlength="60"><button id="addDowntimeReasonBtn" class="primary" type="button">ADD REASON</button></div><p id="supervisorReasonHelp" class="muted" style="display:none;margin:8px 0 0">SUPERVISOR can add downtime reasons. Existing presets are protected from removal.</p></div>
 <div id="reasonPresetAdminMsg" class="muted" role="status" style="margin-top:8px;min-height:20px"></div>
 </div>
+      </div>
     </div>
   </div>
 
@@ -1213,11 +1228,13 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div class="modalback" id="dailyOperatorModal"><div class="modal daily-operator-modal"><div class="detailtop"><small>OFFICIAL DAILY OPERATOR RECORD</small><button id="closeDailyOperator" type="button" aria-label="Close">✕</button></div><h2>OPERATOR ON DUTY</h2><p id="dailyOperatorDateLabel" class="muted">Select a calendar date and operator.</p><div class="field"><label for="dailyOperatorDate">CALENDAR DATE</label><input id="dailyOperatorDate" class="input" type="date"></div><div class="field" style="margin-top:12px"><label for="dailyOperatorSelect">AVAILABLE OPERATORS</label><select id="dailyOperatorSelect" class="input"></select></div><div id="dailyOperatorRecordMeta" class="detailbox" style="white-space:pre-line">No assignment recorded for this date.</div><div class="field" style="margin-top:10px"><label for="dailyOperatorReason">REASON (REQUIRED WHEN UNLOCKING)</label><textarea id="dailyOperatorReason" class="input" rows="2" maxlength="240" placeholder="Reason for changing the official assignment"></textarea></div><div class="modalfoot"><button id="unlockDailyOperator" class="danger" type="button" hidden>UNLOCK ASSIGNMENT</button><button id="confirmDailyOperator" class="primary" type="button">CONFIRM &amp; LOCK</button></div><small id="dailyOperatorAccessNote" class="muted"></small></div></div>
 <div class="modalback" id="detailsModal"><div class="modal detailsmodal"><div class="detailtop"><small id="detailNumber">DOWNTIME ENTRY</small><button id="closeDetails">✕</button></div><h2 id="detailArea">Area</h2><div class="detailbox"><label>Reason</label><p id="detailReason"></p></div><div class="detailbox"><label>Duration</label><strong id="detailDuration"></strong></div><div class="detailbox" id="detailPhotoBox" style="display:none"><label>PHOTO EVIDENCE</label><div id="detailPhotoContent"></div></div><div class="modalfoot"><button id="detailDelete" class="danger">DELETE ENTRY</button><button id="detailEdit" class="primary">EDIT ENTRY</button></div></div></div>
 <div class="modalback" id="entryModal"><div class="modal"><h2>Add downtime entry</h2>
-<div class="field"><label>Part / area of plant</label><div class="presetrow" id="areaButtons"></div><input class="input" id="areaManual" placeholder="Or enter area manually" style="margin-top:8px"></div>
-<div class="field" style="margin-top:15px"><label>Reason for downtime</label><div class="presetrow" id="reasonButtons"></div><input class="input" id="reasonManual" placeholder="Or enter reason manually" style="margin-top:8px"></div>
+<div class="field"><label id="entryAreaLabel" for="entryAreaPick">Part / area of plant</label><button type="button" id="entryAreaPick" class="entry-pick" aria-haspopup="dialog" aria-controls="areaPickerModal"><span class="entry-pick-value" id="entryAreaPickValue">CHOOSE PART / AREA</span><span class="entry-pick-chevron" aria-hidden="true">›</span></button><input class="input" id="areaManual" placeholder="Or enter area manually" style="margin-top:8px"></div>
+<div class="field" style="margin-top:15px"><label id="entryReasonLabel" for="entryReasonPick">Reason for downtime</label><button type="button" id="entryReasonPick" class="entry-pick" aria-haspopup="dialog" aria-controls="reasonPickerModal" aria-describedby="entryReasonHint"><span class="entry-pick-value" id="entryReasonPickValue">CHOOSE REASON</span><span class="entry-pick-chevron" aria-hidden="true">›</span></button><p id="entryReasonHint" class="muted entry-pick-hint">Pick a part / area first.</p><input class="input" id="reasonManual" placeholder="Or enter reason manually" style="margin-top:8px"></div>
 <div class="fields" style="margin-top:15px"><div class="field"><label>Hours</label><input id="durationHours" type="number" min="0" max="999" value="0"></div><div class="field"><label>Minutes</label><input id="durationMinutes" type="number" min="0" max="59" value="0"></div></div>
 <div class="field photo-field" style="margin-top:14px"><label>PHOTO EVIDENCE (OPTIONAL · 24 HOURS)</label><input id="photoInput" type="file" accept="image/*" style="display:none"><input id="photoCameraInput" type="file" accept="image/*" capture="environment" style="display:none"><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="photoChoose" class="secondary">🖼️ CHOOSE PHOTO / FILE</button><button type="button" id="photoCamera" class="secondary">📷 TAKE PHOTO</button></div><div id="photoStatus" style="font-size:12px;margin-top:8px">No photo attached</div><div id="photoPreviewWrap" style="display:none;margin-top:8px"><img id="photoPreview" alt="Photo evidence preview" style="max-width:100%;max-height:220px;border-radius:12px;object-fit:contain"><button type="button" id="photoRemove" class="danger" style="margin-top:8px">REMOVE PHOTO</button></div></div>
 <div class="modalfoot"><button id="cancelEntry">CANCEL</button><button class="primary" id="saveEntry">SAVE ENTRY</button></div></div></div>
+<div class="modalback entry-picker-back" id="areaPickerModal" aria-hidden="true"><div class="modal entry-picker" role="dialog" aria-modal="true" aria-labelledby="areaPickerTitle"><div class="detailtop"><small>ADD DOWNTIME ENTRY</small><button id="areaPickerClose" type="button" aria-label="Close">✕</button></div><h2 id="areaPickerTitle">PART / AREA</h2><p class="muted entry-picker-note">Tap the part or area of the plant.</p><div class="presetrow entry-picker-list" id="areaButtons"></div></div></div>
+<div class="modalback entry-picker-back" id="reasonPickerModal" aria-hidden="true"><div class="modal entry-picker" role="dialog" aria-modal="true" aria-labelledby="reasonPickerTitle"><div class="detailtop"><small id="reasonPickerArea">ADD DOWNTIME ENTRY</small><button id="reasonPickerClose" type="button" aria-label="Close">✕</button></div><h2 id="reasonPickerTitle">REASON</h2><p class="muted entry-picker-note" id="reasonPickerNote">Tap the reason for this downtime.</p><div class="presetrow entry-picker-list" id="reasonButtons"></div></div></div>
 <div class="modalback" id="resetModal"><div class="modal"><h2>Export and reset this week?</h2><p>This will generate the weekly PDF, save a report record in this browser, and clear the active weekly sheet for the next week. Make sure you download and retain the PDF.</p><div class="modalfoot"><button id="cancelReset">CANCEL</button><button class="primary" id="confirmReset">EXPORT &amp; RESET</button></div></div></div>
 <div class="modalback" id="dailyTasksModal" aria-hidden="true">
   <div class="modal daily-tasks-modal" role="dialog" aria-modal="true" aria-labelledby="dailyTasksTitle">
@@ -1476,7 +1493,7 @@ function persist(){if(spectatorMode||operatorReadOnly)return false;localStorage.
 function persistSettings(){if(spectatorMode||window.YARDHUB_GITHUB_OFFLINE===true){cloudStatus('OFFLINE · SETTINGS CHANGE NOT SAVED');return false}localStorage.setItem(STORE,JSON.stringify(state));syncSettingsCloud();return true}
 function captureUndo(){state.undoAction={week:key(),day:selected,entries:JSON.parse(JSON.stringify(day().entries))}}
 function undoLast(){let u=state.undoAction;if(!u){alert("Nothing to undo yet.");return}if(u.week!==key()){alert("Last action is in another week. Navigate there to undo.");return}if(!confirm("Undo the last downtime change for "+DAYS[u.day]+"?"))return;selected=u.day;week().days[selected].entries=JSON.parse(JSON.stringify(u.entries));state.undoAction=null;persist();render()}
-$("undoBtn").onclick=undoLast;
+/* The day screen has no Undo Last Action button any more (removed on request); undoLast() is kept unused. */if($("undoBtn"))$("undoBtn").onclick=undoLast;
 function key(){return iso(weekStart)}
 function blankDay(d){const name=DAYS[(d.getDay()+6)%7],cfg=name?(state.shiftSchedule?.[name]||STANDARD_SHIFT[name]):null;return {date:iso(d),start:cfg?.start||'',stop:cfg?.stop||'',machineStart:cfg?.machine||'',breakMinutes:cfg?(Number(cfg.break1)||0)+(Number(cfg.break2)||0):0,startLocked:false,entries:[],dailyTasksDone:[]}}
 function week(){if(!state.weeks[key()])state.weeks[key()]={days:DAYS.map((_,i)=>blankDay(plus(weekStart,i)))};return state.weeks[key()]}
@@ -1555,7 +1572,7 @@ let d=day(),c=calc(d);if(centralReady&&!dailyOperatorFetched.has(d.date))loadDai
 $('entriesBody').innerHTML=d.entries.length?d.entries.map((e,i)=>'<tr class="entrycompact"><td colspan="5"><button class="entrytile" data-detail="'+i+'"><span class="entrynumber">#'+String(i+1).padStart(2,'02')+'</span><span class="entrymain"><b>'+safe(e.area)+'</b><small>'+safe(e.reason)+'</small></span><span class="entryduration">'+String(e.hours||0).padStart(2,'0')+':'+String(e.minutes||0).padStart(2,'0')+'</span><span class="entrychevron">›</span></button></td></tr>').join(''):'<tr><td colspan="5" class="empty">No downtime entries recorded for this day.</td></tr>';
 document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openDetails(Number(b.dataset.detail)));
 $('scheduled').textContent=fmt(c.scheduled);$('breakExcludedStat').textContent=fmt(c.breakDeduction);$('net').textContent=fmt(c.net);$('downtime').textContent=fmt(c.down);$('running').textContent=fmt(c.run);$('downPct').textContent=pct(c.downPct);$('runPct').textContent=pct(c.runPct);$('dayFootnote').textContent=c.over?'Warning: recorded downtime exceeds net available plant time. Check the entries.':'Changes sync automatically when the central connection is available.';$('dayFootnote').hidden=!c.over;
-let totals=week().days.map(calc),totalNet=totals.reduce((a,x)=>a+x.net,0),totalDown=totals.reduce((a,x)=>a+x.down,0),totalRun=Math.max(0,totalNet-totalDown);renderWeeklyIntelligence();$("undoBtn").disabled=!state.undoAction;$("dayHeading").textContent=DAYS[selected].toUpperCase();
+let totals=week().days.map(calc),totalNet=totals.reduce((a,x)=>a+x.net,0),totalDown=totals.reduce((a,x)=>a+x.down,0),totalRun=Math.max(0,totalNet-totalDown);renderWeeklyIntelligence();if($("undoBtn"))$("undoBtn").disabled=!state.undoAction;$("dayHeading").textContent=DAYS[selected].toUpperCase();
 $('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];return '<tr class="'+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+safe(dailyOperatorRecords[x.date]?.operator_name||x.operator||'—')+'</td></tr>'}).join('');
 $('topWeekDown').textContent=fmt(c.down);$('topWeekPct').textContent=pct(c.downPct);$('topWeekRunPct').textContent=pct(c.runPct);$('weekDown').textContent=fmt(totalDown);$('weekNet').textContent=fmt(totalNet);$('weekPct').textContent=pct(totalNet?totalDown/totalNet*100:0);$('weekRunPct').textContent=pct(totalNet?totalRun/totalNet*100:0);
 enforceOperatorMode();
@@ -1566,8 +1583,41 @@ $('closeDetails').onclick=()=>$('detailsModal').classList.remove('show');
 $('detailEdit').onclick=()=>{if(operatorReadOnly)return;$('detailsModal').classList.remove('show');openEntry(detailIndex)};
 $('detailDelete').onclick=()=>{if(!canManageManagementRecord())return;if(detailIndex>=0&&confirm('Delete this downtime entry?')){captureUndo();day().entries.splice(detailIndex,1);persist();$('detailsModal').classList.remove('show');render()}};
 function openEntry(i=-1){if(i<0?!canEnterManagementRecord():!canEditManagementRecord())return;editing=i;entryDraft={area:i>=0?day().entries[i].area:'',reason:i>=0?day().entries[i].reason:''};let e=i>=0?day().entries[i]:{hours:0,minutes:0};$('areaManual').value=entryDraft.area;$('reasonManual').value=entryDraft.reason;$('durationHours').value=e.hours||0;$('durationMinutes').value=e.minutes||0;photoReset();photoRecordId=i>=0?(day().entries[i].recordId||photoId()):photoId();$('photoRemove').style.display=permission('canDeleteRecords')?'':'none';if(i>=0&&e.attachmentId){photoExisting={attachmentId:e.attachmentId,expiresAt:e.photoExpiresAt};photoEntryKey=e.photoEntryKey;photoStatus(e.photoExpiresAt&&Date.now()>=Date.parse(e.photoExpiresAt)?'Photo expired':'Photo attached · expires in 24 hours');if(!e.photoExpiresAt||Date.now()<Date.parse(e.photoExpiresAt)){photoView(e.attachmentId).then(u=>photoShowPreview(u)).catch(()=>photoStatus('Photo unavailable'))}}renderPresets();$('entryModal').classList.add('show')}
-function renderPresets(){[['areaButtons',state.areas,'area'],['reasonButtons',state.reasons,'reason']].forEach(([id,items,type])=>{$(id).innerHTML=(items||[]).map(v=>'<button type="button" class="'+(entryDraft[type]===v?'chosen':'')+'" data-preset="'+safe(v)+'">'+safe(v)+'</button>').join('')||'<span class="muted">No presets configured yet.</span>';$(id).querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{entryDraft[type]=b.dataset.preset;$(type==='area'?'areaManual':'reasonManual').value=b.dataset.preset;renderPresets()})})}
-function closeEntry(){$('entryModal').classList.remove('show');photoClearPreview()}
+/* Part/Area and Reason are one button each that opens a pop-up of presets. Reason presets are kept
+   per part/area (appData.areaReasons: { "<area>": ["reason", ...] }) and start empty: an area with
+   no reasons yet offers none (the pop-up says where to add them). An old flat list (appData.reasons)
+   is left as stored and never copied into an area. Typed (manual) areas and reasons still work. */
+function areaReasonMap(){const map=state.areaReasons;return map&&typeof map==='object'&&!Array.isArray(map)?map:{}}
+function areaReasonKey(area){const want=String(area||'').trim().toLowerCase();if(!want)return undefined;return Object.keys(areaReasonMap()).find(k=>String(k).trim().toLowerCase()===want)}
+function areaHasOwnReasons(area){const k=areaReasonKey(area);return k!==undefined&&Array.isArray(areaReasonMap()[k])}
+function reasonsForArea(area){const k=areaReasonKey(area);const own=k!==undefined?areaReasonMap()[k]:null;return Array.isArray(own)?own:[]}
+function entryAreaValue(){return String($('areaManual')?.value||'').trim()}
+function renderPresets(){
+ const area=entryAreaValue(),reason=String($('reasonManual')?.value||'').trim();
+ const lists=[['areaButtons',Array.isArray(state.areas)?state.areas:[],'area'],['reasonButtons',area?reasonsForArea(area):[],'reason']];
+ lists.forEach(([id,items,type])=>{const box=$(id);if(!box)return;const chosen=type==='area'?area:reason;box.innerHTML=(items||[]).map(v=>'<button type="button" class="'+(String(chosen).toLowerCase()===String(v).toLowerCase()?'chosen':'')+'" data-preset="'+safe(v)+'">'+safe(v)+'</button>').join('')||'<span class="muted">'+(type==='area'?'No part / area presets yet. Type the area in the box instead.':'No reasons for this part / area yet. Add them in Settings › Reason presets › '+safe(String(area).toUpperCase())+', or type the reason in the box.')+'</span>';box.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{if(type==='area'){const before=entryAreaValue();entryDraft.area=b.dataset.preset;$('areaManual').value=b.dataset.preset;if(before.toLowerCase()!==b.dataset.preset.toLowerCase())keepReasonForArea(b.dataset.preset);closeEntryPicker('areaPickerModal');renderPresets();const next=$('entryReasonPick');if(next&&!next.disabled)next.focus()}else{entryDraft.reason=b.dataset.preset;$('reasonManual').value=b.dataset.preset;closeEntryPicker('reasonPickerModal');renderPresets();$('entryReasonPick')?.focus()}})});
+ const areaValue=$('entryAreaPickValue');if(areaValue)areaValue.textContent=area||'CHOOSE PART / AREA';
+ $('entryAreaPick')?.classList.toggle('chosen',Boolean(area));
+ const reasonButton=$('entryReasonPick'),reasonValue=$('entryReasonPickValue'),hint=$('entryReasonHint');
+ if(reasonButton){reasonButton.disabled=!area;reasonButton.classList.toggle('chosen',Boolean(reason)&&Boolean(area))}
+ if(reasonValue)reasonValue.textContent=reason||(area?'CHOOSE REASON':'PICK A PART / AREA FIRST');
+ if(hint){hint.hidden=Boolean(area);hint.textContent='Pick a part / area first.'}
+ const title=$('reasonPickerArea');if(title)title.textContent=area?'REASONS · '+area.toUpperCase():'ADD DOWNTIME ENTRY';
+ const note=$('reasonPickerNote');if(note)note.textContent=area&&reasonsForArea(area).length?'Reasons set for this part / area.':'This part / area has no reasons yet.';
+}
+/* Changing the area keeps a typed reason, and keeps a preset reason only if the new area offers it. */
+function keepReasonForArea(area){const reason=String($('reasonManual')?.value||'').trim();if(!reason)return;const known=Object.values(areaReasonMap()).flat().some(v=>String(v).toLowerCase()===reason.toLowerCase());if(!known)return;if(!reasonsForArea(area).some(v=>String(v).toLowerCase()===reason.toLowerCase())){entryDraft.reason='';$('reasonManual').value=''}}
+function openEntryPicker(id){if(id==='reasonPickerModal'&&!entryAreaValue())return;renderPresets();const modal=$(id);if(!modal)return;modal.classList.add('show');modal.setAttribute('aria-hidden','false');const first=modal.querySelector('.entry-picker-list button.chosen')||modal.querySelector('.entry-picker-list button')||modal.querySelector('.detailtop button');first?.focus()}
+function closeEntryPicker(id){const modal=$(id);if(!modal)return;modal.classList.remove('show');modal.setAttribute('aria-hidden','true')}
+$('entryAreaPick').onclick=()=>openEntryPicker('areaPickerModal');
+$('entryReasonPick').onclick=()=>openEntryPicker('reasonPickerModal');
+$('areaPickerClose').onclick=()=>{closeEntryPicker('areaPickerModal');$('entryAreaPick')?.focus()};
+$('reasonPickerClose').onclick=()=>{closeEntryPicker('reasonPickerModal');$('entryReasonPick')?.focus()};
+['areaPickerModal','reasonPickerModal'].forEach(id=>$(id).addEventListener('click',event=>{if(event.target===$(id))closeEntryPicker(id)}));
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;['reasonPickerModal','areaPickerModal'].forEach(id=>{if($(id)?.classList.contains('show')){closeEntryPicker(id);event.stopPropagation()}})},true);
+$('areaManual').addEventListener('input',()=>{entryDraft.area=entryAreaValue();renderPresets()});
+$('reasonManual').addEventListener('input',()=>{entryDraft.reason=String($('reasonManual').value||'').trim();renderPresets()});
+function closeEntry(){closeEntryPicker('areaPickerModal');closeEntryPicker('reasonPickerModal');$('entryModal').classList.remove('show');photoClearPreview()}
 function renderWeeklyIntelligence(){const totals=week().days.map(calc),down=totals.reduce((sum,c)=>sum+c.down,0),causes={};week().days.forEach(d=>d.entries.forEach(e=>{const r=e.reason||"Unknown";causes[r]=(causes[r]||0)+durationMinutes(e)}));const ranked=Object.entries(causes).sort((a,b)=>b[1]-a[1]),top=ranked[0];$("topCause").textContent=top?top[0]:"—";$("topCauseShare").textContent=top&&down?(top[1]/down*100).toFixed(1)+"%":"—";const prev=state.weeks[iso(plus(weekStart,-7))],prevDown=prev?prev.days.reduce((sum,d)=>sum+calc(d).down,0):null;$("prevWeekDown").textContent=prev?fmt(prevDown):"No data";if(prev){const delta=down-prevDown;$("weekChange").textContent=(delta>0?"+":"")+fmt(delta);$("weekChange").style.color=delta>0?"#ff907b":delta<0?"#ffd21b":"var(--text)"}else $("weekChange").textContent="—";const best=totals.map((c,i)=>({i,c})).sort((a,b)=>b.c.runPct-a.c.runPct)[0],worst=totals.map((c,i)=>({i,c})).sort((a,b)=>b.c.down-a.c.down)[0];$("weeklyInsight").textContent=top?"Top cause: "+top[0]+" accounts for "+(top[1]/Math.max(1,down)*100).toFixed(1)+"% of downtime. "+(prev?"Downtime "+(down>prevDown?"increased by ":"decreased by ")+fmt(Math.abs(down-prevDown))+" versus last week. ":"No previous-week comparison. ")+"Best running day: "+DAYS[best.i]+" ("+pct(best.c.runPct)+"). Highest downtime: "+DAYS[worst.i]+" ("+fmt(worst.c.down)+").":"No downtime causes logged yet."}
 $('addEntry').onclick=()=>{if(!operatorReadOnly)openEntry()};$('cancelEntry').onclick=closeEntry;
 // PHOTO EVIDENCE — optional, private signed-upload workflow (24h expiry)
@@ -1628,7 +1678,7 @@ function anySettingsAccess(){return ['areas','stations','reasons','schedule','da
 function renderSettingsHub(){const access={users:settingsAccess('users'),areas:settingsAccess('areas'),stations:settingsAccess('stations'),reasons:settingsAccess('reasons'),schedule:settingsAccess('schedule'),dailyTasks:settingsAccess('dailyTasks'),staff:settingsAccess('staff'),accessRights:settingsAccess('accessRights')};document.querySelectorAll('[data-settings-open]').forEach(button=>{const key=button.dataset.settingsOpen;button.hidden=key==='staff'||!access[key]});const ownerAccess=$('settingsOwnerAccess');if(ownerAccess)ownerAccess.hidden=!access.accessRights;const areasControls=$('settingsAreasAdminControls');if(areasControls)areasControls.style.display=settingsAccess('areas')?'block':'none';const empty=$('settingsHubEmpty');if(empty)empty.hidden=['areas','stations','reasons','schedule','dailyTasks','accessRights'].some(key=>access[key]);const openPanel=document.querySelector('.settings-panel:not([hidden])');if(openPanel){const section=({settingsPanelUsers:'users',settingsPanelAreas:'areas',settingsPanelStations:'stations',settingsPanelReasons:'reasons',settingsPanelSchedule:'schedule',settingsPanelDailyTasks:'dailyTasks',settingsPanelStaff:'staff',settingsPanelAccessRights:'accessRights'})[openPanel.id];if(!section||!settingsAccess(section))showSettingsHub()}}
 function setStaffWorkspaceNavigation(hidden){const menu=document.querySelector('.shell .nav-menu');if(!menu)return;if(hidden)menu.open=false;menu.hidden=Boolean(hidden)}
 function showSettingsHub(){document.body.classList.remove('settings-subpage-open');setStaffWorkspaceNavigation(false);document.querySelector('.shell')?.classList.remove('staff-workspace-active');const hub=$('settingsHub');if(hub)hub.hidden=false;document.querySelectorAll('.settings-panel').forEach(panel=>panel.hidden=true);document.querySelectorAll('[data-settings-open]').forEach(button=>button.setAttribute('aria-expanded','false'));$('subtitle').textContent='Settings hub · Administration and configuration';renderSettingsHub()}
-function openSettingsPanel(section){if(!settingsAccess(section))return;const ids={users:'settingsPanelUsers',areas:'settingsPanelAreas',stations:'settingsPanelStations',reasons:'settingsPanelReasons',schedule:'settingsPanelSchedule',dailyTasks:'settingsPanelDailyTasks',staff:'settingsPanelStaff',accessRights:'settingsPanelAccessRights'};const titles={users:'Users',areas:'Area Presets',stations:'Station Manager',reasons:'Reason Presets',schedule:'Shift & Breaktime Schedule',dailyTasks:'Daily Tasks',staff:'Staff',accessRights:'Access and Rights'};const panel=$(ids[section]);if(!panel)return;document.body.classList.add('settings-subpage-open');document.querySelector('.shell')?.classList.toggle('staff-workspace-active',section==='staff');setStaffWorkspaceNavigation(section==='staff');const hub=$('settingsHub');if(hub)hub.hidden=true;document.querySelectorAll('.settings-panel').forEach(item=>item.hidden=item!==panel);document.querySelectorAll('[data-settings-open]').forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.settingsOpen===section)));$('subtitle').textContent='Settings · '+titles[section];if(section==='areas')renderAreaPresetSettings();if(section==='stations')renderStationManager();if(section==='accessRights')renderAccessRights();}
+function openSettingsPanel(section){if(!settingsAccess(section))return;const ids={users:'settingsPanelUsers',areas:'settingsPanelAreas',stations:'settingsPanelStations',reasons:'settingsPanelReasons',schedule:'settingsPanelSchedule',dailyTasks:'settingsPanelDailyTasks',staff:'settingsPanelStaff',accessRights:'settingsPanelAccessRights'};const titles={users:'Users',areas:'Area Presets',stations:'Station Manager',reasons:'Reason Presets',schedule:'Shift & Breaktime Schedule',dailyTasks:'Daily Tasks',staff:'Staff',accessRights:'Access and Rights'};const panel=$(ids[section]);if(!panel)return;document.body.classList.add('settings-subpage-open');document.querySelector('.shell')?.classList.toggle('staff-workspace-active',section==='staff');setStaffWorkspaceNavigation(section==='staff');const hub=$('settingsHub');if(hub)hub.hidden=true;document.querySelectorAll('.settings-panel').forEach(item=>item.hidden=item!==panel);document.querySelectorAll('[data-settings-open]').forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.settingsOpen===section)));$('subtitle').textContent='Settings · '+titles[section];if(section==='areas')renderAreaPresetSettings();if(section==='reasons')showReasonAreaView(null);if(section==='stations')renderStationManager();if(section==='accessRights')renderAccessRights();}
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPanel(button.dataset.settingsOpen)));
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',showSettingsHub));
 /* BACK TO DOWNTIME: reset any open settings page, then switch to the day screen exactly like the TODAY menu item. */
@@ -1976,6 +2026,7 @@ $('saveDailyTasks').onclick=saveAndLockDailyTasks;$('closeDailyTasks').onclick=c
 $('dailyTasksModal').addEventListener('click',event=>{if(event.target===$('dailyTasksModal'))closeDailyTasks()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('dailyTasksModal').classList.contains('show'))closeDailyTasks()});
 function renderReasonPresetSettings(){
+ try{renderReasonAreaTiles();renderAreaReasonPage()}catch(error){console.warn('Reason preset tiles could not be drawn.',error)}
  const box=$("reasonPresetAdmin");if(!box)return;
  const canManage=canManageSettingsSection('reasons'),canAddReasons=canManage||permission('canAddDowntimeReasons');
  box.style.display=settingsAccess('reasons')?"block":"none";const reasonInput=$('newDowntimeReason'),reasonAdd=$('addDowntimeReasonBtn');if(reasonInput)reasonInput.disabled=!canAddReasons;if(reasonAdd)reasonAdd.disabled=!canAddReasons;
@@ -2005,6 +2056,64 @@ async function addReasonPreset(key,inputId){
  input.value="";renderReasonPresetSettings();$("reasonPresetAdminMsg").textContent="Added "+value+".";
 }
 $("addDowntimeReasonBtn").onclick=()=>addReasonPreset("reasons","newDowntimeReason");
+/* Reason presets settings: one tile per part / area, each opening its own page of reasons.
+   Every area's page starts empty; nothing is copied in from an old flat list. */
+var reasonAreaOpen=null;
+function showReasonAreaView(area){
+ reasonAreaOpen=area;
+ const tiles=$('reasonAreaTilesView'),page=$('reasonAreaPage'),def=$('reasonDefaultPage');
+ if(tiles)tiles.hidden=area!==null;if(page)page.hidden=area===null||area==='__default__';if(def)def.hidden=area!=='__default__';
+ const msg=$('areaReasonMsg');if(msg)msg.textContent='';
+ renderReasonAreaTiles();renderAreaReasonPage();
+}
+function renderReasonAreaTiles(){
+ const box=$('reasonAreaTiles');if(!box)return;box.replaceChildren();
+ const visible=settingsAccess('reasons');const view=$('reasonAreaTilesView');if(view)view.style.display=visible?'':'none';
+ const tile=(key,title,small,tag,accent)=>{const b=document.createElement('button');b.type='button';b.className='settings-card reason-area-tile '+accent;b.dataset.reasonAreaTile=key;const icon=document.createElement('span');icon.className='settings-card-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=key==='__default__'?'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 6 1.2 1.2L6.5 5M3 12l1.2 1.2L6.5 11M3 18l1.2 1.2L6.5 17"/></svg>':'<svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>';const copy=document.createElement('span');copy.className='settings-card-copy';const st=document.createElement('strong');st.textContent=title;const sm=document.createElement('small');sm.textContent=small;const em=document.createElement('em');em.textContent=tag;copy.append(st,sm,em);const arrow=document.createElement('span');arrow.className='settings-card-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='›';b.append(icon,copy,arrow);b.onclick=()=>showReasonAreaView(key);return b};
+ const count=n=>n+(n===1?' reason':' reasons');
+ const areas=Array.isArray(state.areas)?state.areas:[];
+ areas.forEach(area=>{const n=reasonsForArea(area).length;box.appendChild(tile(String(area),String(area).toUpperCase(),n?count(n):'No reasons yet',n?'REASONS':'EMPTY','settings-accent-yellow'))});
+ if(!areas.length){const empty=document.createElement('p');empty.className='muted reason-area-empty';empty.textContent='No part / area presets yet. Add areas in Area Presets and each one gets its own tile here.';box.appendChild(empty)}
+}
+function renderAreaReasonPage(){
+ const area=reasonAreaOpen;if(area===null||area==='__default__')return;
+ const canManage=canManageSettingsSection('reasons'),canAdd=canManage||permission('canAddDowntimeReasons');
+ const title=$('reasonAreaTitle');if(title)title.textContent=String(area).toUpperCase();
+ const note=$('reasonAreaNote');if(note)note.textContent='Only these reasons are offered when this part / area is picked on a downtime entry.';
+ const input=$('newAreaReason'),add=$('addAreaReasonBtn');if(input)input.disabled=!canAdd;if(add)add.disabled=!canAdd;
+ const el=$('areaReasonList');if(!el)return;el.replaceChildren();
+ const list=reasonsForArea(area);
+ list.forEach((value,index)=>{
+  const chip=document.createElement('span');chip.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #35516a;border-radius:8px;margin:3px';
+  const label=document.createElement('span');label.textContent=value;chip.appendChild(label);
+  if(canManage){const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Remove '+value;remove.setAttribute('aria-label','Remove '+value);remove.style.cssText='padding:2px 6px;color:#ff9b8e';remove.onclick=()=>removeAreaReason(area,index,value);chip.appendChild(remove)}
+  el.appendChild(chip);
+ });
+ if(!list.length){const empty=document.createElement('span');empty.className='muted';empty.textContent='No reasons for this part / area yet. Add the first one below.';el.appendChild(empty)}
+}
+function setAreaReasons(area,list){const map={...areaReasonMap()};const k=areaReasonKey(area);map[k!==undefined?k:String(area).trim()]=list;state.areaReasons=map}
+async function addAreaReason(){
+ const area=reasonAreaOpen;if(area===null||area==='__default__')return;
+ const canManage=canManageSettingsSection('reasons'),canAdd=canManage||permission('canAddDowntimeReasons');if(!canAdd)return;
+ const input=$('newAreaReason'),msg=$('areaReasonMsg'),value=String(input?.value||'').trim();if(!value)return;
+ if(value.length>60){msg.textContent='Reason must be 60 characters or fewer.';return}
+ const current=reasonsForArea(area).slice();
+ if(current.some(item=>String(item).trim().toLowerCase()===value.toLowerCase())){msg.textContent='That reason already exists for this part / area.';return}
+ msg.textContent='Saving to the central data bank…';
+ if(!await commitSettingsChange(['areaReasons'],()=>{setAreaReasons(area,[...current,value])})){msg.textContent='Unable to save the reason · NOT SAVED TO GITHUB. Use REFRESH DATA and retry.';renderAreaReasonPage();return}
+ input.value='';renderAreaReasonPage();renderReasonAreaTiles();msg.textContent='Added '+value+' to '+String(area).toUpperCase()+'.';
+}
+async function removeAreaReason(area,index,value){
+ if(!canManageSettingsSection('reasons'))return;const msg=$('areaReasonMsg');
+ const current=reasonsForArea(area).slice();
+ msg.textContent='Saving to the central data bank…';
+ if(!await commitSettingsChange(['areaReasons'],()=>{setAreaReasons(area,current.filter((item,i)=>i!==index))})){renderAreaReasonPage();msg.textContent='Unable to save the removal · NOT SAVED TO GITHUB. Use REFRESH DATA and retry.';return}
+ renderAreaReasonPage();renderReasonAreaTiles();msg.textContent='Removed '+value+' from '+String(area).toUpperCase()+'.';
+}
+$('addAreaReasonBtn').onclick=addAreaReason;
+$('newAreaReason').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addAreaReason()}});
+$('reasonAreaBack').onclick=()=>showReasonAreaView(null);
+$('reasonDefaultBack').onclick=()=>showReasonAreaView(null);
 let stationManagerDraft=[];
 function renderStationManager(reset=true){
  const canManage=permission('canManageSettings');
@@ -2270,7 +2379,7 @@ async function resumeCentralSession(){
 }
 $('unlockBtn').onclick=unlockTracker;$('teamPin').addEventListener('keydown',e=>{if(e.key==='Enter')unlockTracker()});
 $('refreshAppBtn').onclick=()=>{loadCentralUsers().catch(()=>{})};
-async function logoutCentralSession(){try{stopCentralRealtimeSync();await window.DowntimeCentral.logout()}finally{if(managementPollTimer)clearInterval(managementPollTimer);window.YardHubAutoRefresh?.stop();centralReady=false;cloudReady=false;centralUser=null;window.DOWNTIME_ROOTS_AUTHORITY=null;syncStaffModuleAccess();centralBankPayload=null;activeOperator='';operatorReadOnly=false;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='none';$('authGate').style.display='grid';const centralAdminNav=$('centralAdminNav');if(centralAdminNav)centralAdminNav.style.display='none';$('teamPin').value='';loadCentralUsers().catch(()=>{})}}
+async function logoutCentralSession(){try{window.YARDHUB_RM_HOST?.reset?.()}catch{}try{stopCentralRealtimeSync();await window.DowntimeCentral.logout()}finally{if(managementPollTimer)clearInterval(managementPollTimer);window.YardHubAutoRefresh?.stop();centralReady=false;cloudReady=false;centralUser=null;window.DOWNTIME_ROOTS_AUTHORITY=null;syncStaffModuleAccess();centralBankPayload=null;activeOperator='';operatorReadOnly=false;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='none';$('authGate').style.display='grid';const centralAdminNav=$('centralAdminNav');if(centralAdminNav)centralAdminNav.style.display='none';$('teamPin').value='';loadCentralUsers().catch(()=>{})}}
 $('logoutBtn')?.addEventListener('click',logoutCentralSession);
 $('yardHubLogoutBtn')?.addEventListener('click',logoutCentralSession);
 $('launchDowntimeBtn')?.addEventListener('click',launchDowntime);
@@ -2391,6 +2500,7 @@ let managementPollTimer=null,managementPollBusy=false;
 function yardHubSafeToAutoApply(){return window.YARDHUB_GITHUB_OFFLINE!==true&&centralReady&&cloudReady&&!cloudBusy&&centralPendingWrites<=0&&!cloudSyncFailed}
 function yardHubCanAutoRefresh(){return yardHubSafeToAutoApply()&&!yardHubRefreshRun}
 function startManagementPolling(){if(managementPollTimer)clearInterval(managementPollTimer);managementPollTimer=null;const store=window.YARDHUB_GITHUB_STORE;if(!window.YardHubAutoRefresh||!store||window.YARDHUB_GITHUB_OFFLINE===true)return false;return window.YardHubAutoRefresh.start({store,canApply:yardHubCanAutoRefresh,apply:()=>window.refreshYardHubSharedData({silent:true})})}
+window.YARDHUB_START_HUB_REFRESH=()=>startManagementPolling(); // R&M in the page pauses the hub's update check; HOME resumes it
 async function manualRefresh(options={}){
  // silent: automatic refresh. Never asks, never discards unsynced work, leaves buttons and status alone.
  const silent=options?.silent===true;
@@ -2627,7 +2737,8 @@ window.addEventListener('yardhub:github-connected',()=>{
 });
 })();
 </script>
-<script src="repair-maintenance-launch.js?v=20261129-1"></script>
+<script src="repair-maintenance-host.js?v=20261130-1"></script>
+<script src="repair-maintenance-launch.js?v=20261130-1"></script>
 <script src="yard-hub-settings.js?v=20261129-2"></script>
 <script id="section-page-navigation-script">
 (function(){
@@ -3196,6 +3307,8 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .entry-actions #addEntry:hover{background:#ffd21a}
 .entry-actions #undoBtn{border:1px solid #334b5d;background:transparent;color:#9aafbd;box-shadow:none}
 .entry-actions #undoBtn:hover:not(:disabled){border-color:#c0574f;color:#f2a7a0}
+/* ADD DOWNTIME ENTRY spans the full width of the Downtime entries box (Undo Last Action was removed from this screen). */
+.downtime-entry-panel .entry-actions #addEntry{flex:1 1 100%;width:100%;max-width:none;min-height:48px;font-size:13px;letter-spacing:.4px}
 /* Week notes, schedule warning, phone swipe hint, one name per settings card. */
 .uix-week-note{margin:0 4px 12px;color:#9aafbd;font-size:12px;font-weight:800;letter-spacing:.3px}
 .uix-week-note strong{color:#ffc400}
@@ -3370,15 +3483,55 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-group-heading{margin:5px 0 0;padding:10px 3px 2px;border-top:1px solid #2a4155;color:#ffc400;font-size:10px;font-weight:950;letter-spacing:1.4px;line-height:1.2}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav-items>.menu-action{display:flex;align-items:center;justify-content:flex-start;min-height:48px;padding:11px 13px;border-color:#40596d;border-radius:9px;background:linear-gradient(180deg,#263e50,#152735);color:#f3f6f8;text-align:left;font-size:12px;font-weight:900;letter-spacing:.55px;line-height:1.25}
 @media(max-width:620px){.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav-items>.menu-action{min-height:46px;font-size:11px}}
-.entry-actions .day-tools{flex:1 1 100%;display:flex;gap:8px;min-width:0}
-.entry-actions .day-tool-btn{flex:1 1 0;box-sizing:border-box;min-width:0;min-height:46px;margin:0;padding:10px 12px;display:grid;grid-auto-flow:column;justify-content:center;align-items:center;gap:8px;border:1px solid #334b5d;border-radius:12px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#f3f6f8;font-size:12px;font-weight:900;letter-spacing:.6px;line-height:1.2;text-align:center;cursor:pointer}
-.entry-actions .day-tool-btn svg{width:20px;height:20px;fill:none;stroke:#ffc400;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.entry-actions .day-tool-btn:hover{border-color:#ffc400;background:#182f44}
-.entry-actions .day-tool-btn:focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
-@media(max-width:600px){.entry-actions .day-tool-btn{padding:10px 8px;gap:7px;letter-spacing:.3px}}
-@media(max-width:380px){.entry-actions .day-tool-btn{padding:9px 8px;gap:6px;font-size:11px;letter-spacing:.3px}}
+.day-setup .day-tools{display:flex;gap:8px;min-width:0;margin:12px 0 2px}
+.day-setup .day-tool-btn{flex:1 1 0;box-sizing:border-box;min-width:0;min-height:46px;margin:0;padding:10px 12px;display:grid;grid-auto-flow:column;justify-content:center;align-items:center;gap:8px;border:1px solid #334b5d;border-radius:12px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#f3f6f8;font-size:12px;font-weight:900;letter-spacing:.6px;line-height:1.2;text-align:center;cursor:pointer}
+.day-setup .day-tool-btn svg{width:20px;height:20px;fill:none;stroke:#ffc400;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.day-setup .day-tool-btn:hover{border-color:#ffc400;background:#182f44}
+.day-setup .day-tool-btn:focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
+@media(max-width:600px){.day-setup .day-tool-btn{padding:10px 8px;gap:7px;letter-spacing:.3px}}
+@media(max-width:380px){.day-setup .day-tool-btn{padding:9px 8px;gap:6px;font-size:11px;letter-spacing:.3px}}
+/* R&M opens inside WS PILOT (repair-maintenance-host.js): a full-screen frame over the hidden hub. */
+.rm-workspace{position:fixed;inset:0;z-index:50;background:#07131c}
+.rm-workspace[hidden]{display:none!important}
+.rm-workspace-frame{display:block;width:100%;height:100%;border:0;background:#07131c}
+body.rm-workspace-open{overflow:hidden}
 /* Settings sub-pages use their own ‹ BACK TO SETTINGS; the big BACK TO DOWNTIME only shows on the settings hub and reports. */
 body.settings-subpage-open #returnMainMenu{display:none!important}
+/* Add downtime entry: Part / Area and Reason are one button each that opens a pop-up of presets. */
+#entryModal .entry-pick{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:1px solid #334b5d;border-radius:10px;background:#101f2b;color:#f3f6f8;font-size:13px;font-weight:900;letter-spacing:.4px;text-align:left;cursor:pointer}
+#entryModal .entry-pick .entry-pick-value{min-width:0;overflow-wrap:anywhere;color:#9aafbd}
+#entryModal .entry-pick.chosen{border-color:#ffc400}
+#entryModal .entry-pick.chosen .entry-pick-value{color:#ffc400}
+#entryModal .entry-pick .entry-pick-chevron{flex:0 0 auto;color:#ffc400;font-size:20px;line-height:1}
+#entryModal .entry-pick:hover:not(:disabled){border-color:#ffc400;background:#1a2d3b}
+#entryModal .entry-pick:focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
+#entryModal .entry-pick:disabled{cursor:not-allowed;opacity:.6}
+#entryModal .entry-pick:disabled .entry-pick-chevron{color:#9aafbd}
+#entryModal .entry-pick-hint{margin:6px 0 0;font-size:11px}
+.entry-picker-back .entry-picker{width:min(560px,100%);max-height:min(86dvh,760px);display:flex;flex-direction:column;overflow:hidden}
+.entry-picker-back .entry-picker h2{margin:10px 0 4px}
+.entry-picker-back .entry-picker-note{margin:0 0 12px;font-size:12px}
+.entry-picker-back .entry-picker-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow-y:auto;padding:2px 2px 4px;margin:0}
+.entry-picker-back .entry-picker-list>.muted{grid-column:1/-1;padding:10px 2px}
+.entry-picker-back .entry-picker-list button{min-height:48px;width:100%;margin:0;padding:10px 12px;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #334b5d;border-radius:10px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#f3f6f8;font-size:12px;font-weight:900;letter-spacing:.4px;white-space:normal;overflow-wrap:anywhere}
+.entry-picker-back .entry-picker-list button:hover{border-color:#ffc400;background:#182f44}
+.entry-picker-back .entry-picker-list button.chosen{border-color:#ffc400;background:#3b3217;color:#ffc400}
+.entry-picker-back .entry-picker-list button:focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
+.entry-picker-back .detailtop button{min-width:44px;min-height:44px}
+@media(max-width:380px){.entry-picker-back .entry-picker-list{grid-template-columns:1fr}}
+/* Reason presets settings: one tile per part / area. */
+#settingsPanelReasons .reason-area-intro{margin:12px 0 12px}
+#settingsPanelReasons .reason-area-tiles{margin-top:4px}
+#settingsPanelReasons .reason-area-empty{grid-column:1/-1;margin:6px 2px}
+#settingsPanelReasons .reason-area-back{margin:14px 0 4px;min-height:44px}
+#settingsPanelReasons .reason-area-title{margin:10px 0 4px;color:#ffc400;font-size:18px;letter-spacing:.5px;overflow-wrap:anywhere}
+#settingsPanelReasons #reasonDefaultPage #reasonPresetAdmin{margin-top:8px!important}
+/* Header right cluster, same as GATELOG and R&M: icons centred in each button (the hidden text label
+   no longer takes a grid cell), the same 24px line icons (22px on phones). Sizes and words unchanged. */
+.shell:not(.staff-workspace-active)>.side>#backToYardHub>.downtime-hero-label,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary>.downtime-hero-label{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+.shell:not(.staff-workspace-active)>.side>#backToYardHub,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary{justify-content:center;align-content:center}
+.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon .yardhub-refresh-svg{width:24px;height:24px}
+@media(max-width:620px){.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon .yardhub-refresh-svg{width:22px;height:22px}}
 </style>
 </body>
 </html>

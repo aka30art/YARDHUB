@@ -12,6 +12,7 @@
 // Env: DIST (default dist); MODULE_LOADING_VIDEO_DIR records a video per context (screenshots);
 // MODULE_LOADING_REPORT_ONLY=1 prints the frame sequences without failing (before/after capture).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, hubOrPin, rmFrame } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -60,7 +61,8 @@ const SAMPLER = () => {
       gatelog: shown("#gatelogWorkspace .gatelog-screen"),
       rmLoading: shown("#loadingView"),
       rm: shown("#selectorView"),
-      rmDenied: shown("#accessDenied")
+      rmDenied: shown("#accessDenied"),
+      rmWorkspace: shown("#rmWorkspace:not([hidden])")
     };
     const key = JSON.stringify(s);
     if (key === last) return;
@@ -104,23 +106,26 @@ const settled = page => page.waitForFunction(() => !document.documentElement.cla
 
 async function toHub(ctx, server) {
   await ctx.page.goto(base(server) + "/index.html", { waitUntil: "networkidle" });
+  // The user is signed out on every reload (the company is not): sign the same user in again.
+  if (ctx.user) await signInAgainIfAsked(ctx.page, { user: ctx.user[0], pin: ctx.user[1], timeout: 60000 });
   await ctx.page.locator("#yardHub .yard-grid").waitFor({ state: "visible", timeout: 60000 });
   await settled(ctx.page);
   await ctx.page.waitForTimeout(700);
 }
-async function signInPin(page, user, pin) {
+async function signInPin(page, user, pin, { waitHub = true } = {}) {
   await page.locator("#centralUsername").waitFor({ state: "visible", timeout: 60000 });
   await page.waitForFunction(u => [...document.querySelectorAll("#centralUsername option")].some(o => o.value === u), user, { timeout: 60000 });
   await page.selectOption("#centralUsername", user);
   for (const digit of pin) await page.click('[data-pinpad="teamPin"] [data-key="' + digit + '"]');
   await page.click("#unlockBtn");
-  await page.locator("#yardHub .yard-grid").waitFor({ state: "visible", timeout: 60000 });
+  if (waitHub) await page.locator("#yardHub .yard-grid").waitFor({ state: "visible", timeout: 60000 });
 }
 
 const MODULES = [
   { key: "gatelog", tile: "#launchGatelogBtn", ready: "#gatelogWorkspace .gatelog-screen", final: "index:gatelog" },
   { key: "downtime", tile: "#launchDowntimeBtn", ready: ".shell details.nav-menu > summary", final: "index:downtime" },
-  { key: "rm", tile: "#launchRepairMaintenanceBtn", ready: "#selectorView", final: "repair-maintenance:rm" }
+  // R&M opens in the page: the hub page shows its workspace and R&M paints inside its frame.
+  { key: "rm", tile: "#launchRepairMaintenanceBtn", ready: "#selectorView", final: "repair-maintenance:rm", frame: true, host: "index:rmWorkspace" }
 ];
 // Frames allowed between the click and the ready module: the hub (until the click is handled),
 // then the splash only. A blank frame is allowed only while the next document has not parsed
@@ -129,12 +134,15 @@ async function openFromHub(ctx, server, mode, mod) {
   await toHub(ctx, server);
   if (mod.key === "rm") await ctx.page.waitForFunction(() => document.getElementById("launchRepairMaintenanceBtn")?.disabled === false, null, { timeout: 60000 });
   const from = ctx.frames.length, t0 = Date.now() - ctx.started;
+  const url0 = ctx.page.url();
   await ctx.page.click(mod.tile);
-  await ctx.page.locator(mod.ready).waitFor({ state: "visible", timeout: 60000 });
+  const target = mod.frame ? await rmFrame(ctx.page, 60000) : ctx.page;
+  await target.locator(mod.ready).waitFor({ state: "visible", timeout: 60000 });
+  if (mod.frame) check(ctx.page.url() === url0, mode + " " + ctx.name + " " + mod.key + ": page navigated (" + ctx.page.url() + ")");
   await settled(ctx.page);
   await ctx.page.waitForTimeout(900);
   const t1 = Date.now() - ctx.started;
-  const seq = ctx.frames.slice(from).map(label);
+  const seq = ctx.frames.slice(from).map(label).filter(x => x !== mod.host);
   const compact = seq.filter((x, i) => x !== seq[i - 1]);
   report.push({ mode, context: ctx.name, module: mod.key, t0, t1, sequence: compact });
   ctx.video.push({ name: mode + "-" + mod.key, t0, t1 });
@@ -201,19 +209,28 @@ try {
           await ctx.page.waitForFunction(() => /DEV owner created/.test(document.getElementById("authMsg")?.textContent || ""), null, { timeout: 60000 });
           first = false;
         }
-        await signInPin(ctx.page, "DEV", "2468");
+        await signInPin(ctx.page, "DEV", "2468"); ctx.user = ["DEV", "2468"];
         for (const mod of MODULES) await openFromHub(ctx, server, "single", mod);
         await dailyStaysReserved(ctx, server, "single");
-        // Reload still lands on the hub, not the last module.
-        await ctx.page.click("#launchGatelogBtn"); await ctx.page.locator("#gatelogWorkspace .gatelog-screen").waitFor({ state: "visible", timeout: 60000 });
-        await ctx.page.reload({ waitUntil: "networkidle" }); await settled(ctx.page);
-        check(await ctx.page.locator("#yardHub .yard-grid").isVisible(), "single " + name + ": reload did not land on the hub");
+        // Reload never restores the last module (GATELOG or R&M): the user signs in again and lands on the hub.
+        for (const [tile, ready, inFrame] of [["#launchGatelogBtn", "#gatelogWorkspace .gatelog-screen", false], ["#launchRepairMaintenanceBtn", "#selectorView", true]]) {
+          await toHub(ctx, server);
+          if (inFrame) await ctx.page.waitForFunction(() => document.getElementById("launchRepairMaintenanceBtn")?.disabled === false, null, { timeout: 60000 });
+          await ctx.page.click(tile);
+          await (inFrame ? await rmFrame(ctx.page, 60000) : ctx.page).locator(ready).waitFor({ state: "visible", timeout: 60000 });
+          await ctx.page.reload({ waitUntil: "networkidle" }); await settled(ctx.page);
+          check(await hubOrPin(ctx.page, 60000) === "pin", "single " + name + ": reload kept the user signed in");
+          await signInPin(ctx.page, "DEV", "2468"); await settled(ctx.page); await ctx.page.waitForTimeout(500);
+          check(await ctx.page.locator("#yardHub .yard-grid").isVisible(), "single " + name + ": reload did not land on the hub");
+          check(!(await ctx.page.locator("#gatelogWorkspace .gatelog-screen").isVisible()) && !(await ctx.page.locator("#rmWorkspace:not([hidden])").count()), "single " + name + ": reload restored the last module");
+        }
         await finish(ctx);
       }
       // Signed out: no saved data connection → the GitHub connect card (index and R&M).
       await signedOut(browser, server, gh, "single", "/index.html", "#yardhub-github-connect-form", "single-signed-out-index");
       await signedOut(browser, server, gh, "single", "/repair-maintenance.html", "#yardhub-github-connect-form", "single-signed-out-rm");
-      // Connected to the data repository but no USER session → R&M's own "No active WS PILOT session" screen.
+      // Connected to the data repository but no USER session: the R&M address returns to the app's
+      // sign-in (no connect card), and after sign-in R&M opens in the page.
       {
         const ctx = await newContext(browser, server, gh, "single-no-user-rm", { width: 1440, height: 1000 });
         await ctx.page.goto(base(server) + "/index.html", { waitUntil: "networkidle" });
@@ -222,12 +239,16 @@ try {
         await ctx.page.locator("#authGate").waitFor({ state: "visible", timeout: 60000 });
         const from = ctx.frames.length;
         await ctx.page.goto(base(server) + "/repair-maintenance.html", { waitUntil: "networkidle" });
-        await ctx.page.locator("#accessDenied").waitFor({ state: "visible", timeout: 60000 });
+        await ctx.page.waitForURL(/index\.html/, { timeout: 60000 });
+        await ctx.page.locator("#authGate").waitFor({ state: "visible", timeout: 60000 });
         await settled(ctx.page);
         const seq = ctx.frames.slice(from).map(label).filter((x, i, a) => x !== a[i - 1]);
         report.push({ mode: "single", context: ctx.name, sequence: seq });
-        check(!seq.some(x => /connect|company|overlay/.test(x)), "single no-user R&M: sign-in card flashed " + seq.join(" → "));
-        check(await ctx.page.locator("#accessDeniedMessage").textContent().then(t => /No active WS PILOT session/.test(t)), "single no-user R&M: sign-in message missing");
+        check(!seq.some(x => /connect|company|overlay/.test(x)), "single no-user R&M: connect card flashed " + seq.join(" → "));
+        await signInPin(ctx.page, "DEV", "2468", { waitHub: false }); // the hub shows, then R&M opens over it
+        const rm = await rmFrame(ctx.page, 60000);
+        await rm.locator("#selectorView").waitFor({ state: "visible", timeout: 60000 });
+        check(/index\.html$/.test(new URL(ctx.page.url()).pathname) && !new URL(ctx.page.url()).hash, "single no-user R&M: R&M address opens R&M in the page after sign-in (" + ctx.page.url() + ")");
         await finish(ctx);
       }
     } finally { server.close(); }
@@ -294,7 +315,7 @@ try {
           await ctx.page.waitForFunction(() => /First OWNER ANNA created/.test(document.getElementById("authMsg")?.textContent || ""), null, { timeout: 60000 });
           first = false;
         }
-        await signInPin(ctx.page, "ANNA", "1357");
+        await signInPin(ctx.page, "ANNA", "1357"); ctx.user = ["ANNA", "1357"];
         for (const mod of MODULES) await openFromHub(ctx, server, "company", mod);
         await dailyStaysReserved(ctx, server, "company");
         await finish(ctx);

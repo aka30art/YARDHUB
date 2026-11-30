@@ -85,7 +85,7 @@ jobs:
           name: yardhub-downtime-menu-uix-screens
           path: ci-screens/downtime-menu-uix/
           if-no-files-found: ignore
-      - name: Plain-language UIX lock (no control ids removed vs main, danger panel, Add User fields, CDB client, GATELOG unchanged; in-memory fake GitHub)
+      - name: Plain-language UIX lock (no control ids removed vs main except Undo, danger panel, Add User fields, CDB client, GATELOG header-only change; in-memory fake GitHub)
         run: npm run test:uix-plain-language
       - name: Upload plain-language UIX screenshots
         if: always()
@@ -93,4 +93,13 @@ jobs:
         with:
           name: yardhub-uix-plain-language-screens
           path: ci-screens/uix-plain-language/
+          if-no-files-found: ignore
+      - name: Five approved changes (company stays signed in / user signs in each time, R&M in the page, area and reason pop-ups, day screen, header cluster; in-memory fake GitHub)
+        run: npm run test:five-approved
+      - name: Upload five approved changes screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yardhub-five-approved-screens
+          path: ci-screens/five-approved/
           if-no-files-found: ignore

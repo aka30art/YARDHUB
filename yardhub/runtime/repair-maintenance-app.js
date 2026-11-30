@@ -806,7 +806,7 @@
     $('assetSelectorEnabled')?.addEventListener('change',handleAssetSelectorDraftChange);
     $('saveAssetSelectorSettings')?.addEventListener('click',saveAssetSelectorSetting);
     $('sortSelect').addEventListener('change',renderRows);
-    $('backToMachinery').addEventListener('click',renderSelector);$('backToHub').addEventListener('click',()=>{window.location.assign('index.html')});
+    $('backToMachinery').addEventListener('click',renderSelector);$('backToHub').addEventListener('click',event=>{if(typeof window.YARDHUB_RM_RETURN_TO_HUB==='function'){event.preventDefault();window.YARDHUB_RM_RETURN_TO_HUB();return}window.location.assign('index.html')});
     $('openCreateFault').addEventListener('click',()=>{if(currentMachine&&currentAsset&&currentAsset.status==='ACTIVE'&&!unassignedMode){renderPresetSelect();showOverlay('createOverlay')}});$('createForm').addEventListener('submit',createFault);
     $('newFaultName').addEventListener('change',setOtherAreaVisibility);$('presetAddForm').addEventListener('submit',addMachinePreset);
     $('updateFault').addEventListener('click',updateFault);$('detailPriority').addEventListener('change',renderDetailPriority);
@@ -822,5 +822,12 @@
     // is verified, the machine tiles carry their published labels and their icons are decoded.
     // A missing session or access shows R&M's own sign-in message instead, after the splash.
     (window.YARDHUB_WHEN_CONNECTED?window.YARDHUB_WHEN_CONNECTED():Promise.resolve()).then(()=>init()).then(revealWhenReady,revealWhenReady);
+    // Inside WS PILOT (repair-maintenance-embed.js) R&M stays loaded between opens: each open starts
+    // at the machinery screen with the access check and data read again, as a fresh R&M page did,
+    // and the automatic GitHub check pauses while R&M is not on screen.
+    if(window.__YARDHUB_RM_EMBEDDED__===true)window.YARDHUB_RM_EMBED=Object.freeze({
+      shown(){currentMachine=null;currentAsset=null;currentFault=null;allEquipmentMode=false;document.querySelectorAll('.overlay.open').forEach(overlay=>closeOverlay(overlay.id));document.querySelector('.frame').hidden=false;$('accessDenied').classList.remove('show');$('loadingView').hidden=false;window.scrollTo(0,0);return init()},
+      hidden(){window.YardHubAutoRefresh?.stop()}
+    });
   });
 })();

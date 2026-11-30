@@ -11,6 +11,7 @@
 //    entries (DOWNTIME hero + menu, GATELOG, Staff management, STAFF directory, R&M).
 // Env: DIST (default dist).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame, frameView } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -93,15 +94,15 @@ try {
   await page.click("#unlockBtn");
   await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
   await page.waitForTimeout(800);
-  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(600); };
+  const toHub = async () => { await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await signInAgainIfAsked(page); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(600); };
   const openDowntime = async () => { await page.click("#launchDowntimeBtn"); await page.locator("details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(500); };
   const ghReads = () => gh.log.length;
   const readsSince = n => gh.log.slice(n).map(e => e.method + " " + decodeURIComponent(e.path));
   // Click a refresh control and wait until it is idle again; returns the GitHub calls it made.
-  const refreshWith = async selector => {
+  const refreshWith = async (selector, target = page) => {
     const before = ghReads();
-    await page.locator(selector).click();
-    await page.waitForFunction(sel => { const b = document.querySelector(sel); return b && !b.disabled && b.getAttribute("aria-busy") !== "true"; }, selector, { timeout: 30000 });
+    await target.locator(selector).click();
+    await target.waitForFunction(sel => { const b = document.querySelector(sel); return b && !b.disabled && b.getAttribute("aria-busy") !== "true"; }, selector, { timeout: 30000 });
     await page.waitForTimeout(300);
     return readsSince(before);
   };
@@ -268,7 +269,8 @@ try {
   assert.equal(await page.evaluate(() => document.getElementById("gatelogRefreshBtn") !== window.__gatelogBtnBefore), true, "GATELOG re-rendered from the reloaded entries");
   assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA THREE/);
   assert.equal(await page.locator("#gatelogRefreshBtn").isVisible(), true, "GATELOG refresh icon still rendered after reload");
-  // GATELOG header: "HUB AUTHENTICATED AS" stays on one line with the name below and menu + home fully
+  // GATELOG header: "HUB AUTHENTICATED AS" and the name sit on one line under the WS PILOT wordmark (same
+  // place as R&M), clear of the title and the icons, and menu + home stay fully
   // inside the hero at every width; the header refresh icon only shows where it fits (above 600px),
   // otherwise REFRESH DATA is in the GATELOG main menu.
   for (const width of [320, 360, 390, 600, 760, 1440]) {
@@ -281,10 +283,10 @@ try {
       const shown = el => !!el && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0;
       const inside = el => { const r = el.getBoundingClientRect(); return r.left >= hero.left - 1 && r.right <= hero.right + 1; };
       const icons = [document.getElementById("gatelogRefreshBtn"), document.querySelector(".gatelog-main-menu-trigger"), document.getElementById("gatelogBack")].filter(shown);
-      return { lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size, nameBelow: strong.getBoundingClientRect().top >= range.getBoundingClientRect().bottom - 1, headerRefresh: shown(document.getElementById("gatelogRefreshBtn")), iconsInside: icons.every(inside), iconCount: icons.length, heroX: [Math.round(hero.left), Math.round(hero.right)], iconX: icons.map(el => [Math.round(el.getBoundingClientRect().left), Math.round(el.getBoundingClientRect().right)]), overflow: document.documentElement.scrollWidth - innerWidth };
+      return { lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size, nameUnderBrand: (() => { const st = strong.getBoundingClientRect(), tx = range.getBoundingClientRect(), lb = label.getBoundingClientRect(), brand = document.querySelector(".gatelog-brand-rule").getBoundingClientRect(), h1 = document.querySelector(".gatelog-hero-title h1"), tr = document.createRange(); tr.selectNodeContents(h1); const tt = tr.getBoundingClientRect(), fs = parseFloat(getComputedStyle(h1).fontSize), firstIcon = Math.min(...icons.map(el => el.getBoundingClientRect().left)); return { sameLine: Math.abs((st.top + st.bottom) / 2 - (tx.top + tx.bottom) / 2) <= 3 && st.left >= tx.right - 1, belowWordmark: lb.top >= brand.bottom - 1 && !!label.closest(".gatelog-brand"), clearOfTitle: lb.bottom <= tt.top + fs * 0.2, clearOfIcons: lb.right <= firstIcon - 4, oneLine: lb.height <= 16 }; })(), headerRefresh: shown(document.getElementById("gatelogRefreshBtn")), iconsInside: icons.every(inside), iconCount: icons.length, heroX: [Math.round(hero.left), Math.round(hero.right)], iconX: icons.map(el => [Math.round(el.getBoundingClientRect().left), Math.round(el.getBoundingClientRect().right)]), overflow: document.documentElement.scrollWidth - innerWidth };
     });
     assert.equal(head.lines, 1, width + "px: HUB AUTHENTICATED AS on one line " + JSON.stringify(head));
-    assert.equal(head.nameBelow, true, width + "px: user name below the label");
+    assert.deepEqual(head.nameUnderBrand, { sameLine: true, belowWordmark: true, clearOfTitle: true, clearOfIcons: true, oneLine: true }, width + "px: HUB AUTHENTICATED AS + name on one line under WS PILOT, clear of the title and icons " + JSON.stringify(head));
     assert.equal(head.iconsInside, true, width + "px: header icons inside the hero " + JSON.stringify(head));
     assert.equal(head.headerRefresh, width > 600, width + "px: header refresh icon only where it fits");
     assert.ok(head.overflow <= 1, width + "px: no sideways scroll");
@@ -304,7 +306,7 @@ try {
     return {
       font: getComputedStyle(label).fontFamily,
       lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size,
-      nameBelow: strong.getBoundingClientRect().top >= range.getBoundingClientRect().bottom - 1,
+      nameUnderBrand: (() => { const st = strong.getBoundingClientRect(), tx = range.getBoundingClientRect(), lb = label.getBoundingClientRect(), brand = document.querySelector(".gatelog-brand-rule").getBoundingClientRect(), h1 = document.querySelector(".gatelog-hero-title h1"), tr = document.createRange(); tr.selectNodeContents(h1); const tt = tr.getBoundingClientRect(), fs = parseFloat(getComputedStyle(h1).fontSize), firstIcon = Math.min(...icons.map(el => el.getBoundingClientRect().left)); return { sameLine: Math.abs((st.top + st.bottom) / 2 - (tx.top + tx.bottom) / 2) <= 3 && st.left >= tx.right - 1, belowWordmark: lb.top >= brand.bottom - 1 && !!label.closest(".gatelog-brand"), clearOfTitle: lb.bottom <= tt.top + fs * 0.2, clearOfIcons: lb.right <= firstIcon - 4, oneLine: lb.height <= 16 }; })(),
       iconsInside: icons.every(inside),
       iconSize: icons.map(el => Math.round(el.getBoundingClientRect().width)),
       overflow: document.documentElement.scrollWidth - innerWidth,
@@ -314,7 +316,7 @@ try {
   });
   assert.match(deja.font, /DejaVu Sans/, "320px fallback font is DejaVu Sans " + JSON.stringify(deja));
   assert.equal(deja.lines, 1, "320px DejaVu: HUB AUTHENTICATED AS on one line " + JSON.stringify(deja));
-  assert.equal(deja.nameBelow, true, "320px DejaVu: user name below the label");
+  assert.deepEqual(deja.nameUnderBrand, { sameLine: true, belowWordmark: true, clearOfTitle: true, clearOfIcons: true, oneLine: true }, "320px DejaVu: name on one line under WS PILOT, clear of the title and icons " + JSON.stringify(deja));
   assert.equal(deja.iconsInside, true, "320px DejaVu: header icons inside the hero " + JSON.stringify(deja));
   assert.ok(deja.iconSize.every(s => s >= 36), "320px DejaVu: icons stay at least 36px " + JSON.stringify(deja));
   assert.ok(deja.overflow <= 1, "320px DejaVu: no sideways scroll " + JSON.stringify(deja));
@@ -351,11 +353,10 @@ try {
   calls = await refreshWith("#yardHubRefreshBtn");
   assert.match(await page.evaluate(() => document.getElementById("areaPresetAdminList")?.textContent || ""), /REMOTE AREA FOUR/, "launcher REFRESH DATA loaded the remote change");
 
-  // R&M (own page): icon in hero actions reloads R&M from GitHub.
-  await page.click("#launchRepairMaintenanceBtn");
-  await page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 }); await page.waitForLoadState("networkidle"); await page.waitForTimeout(1500);
+  // R&M (opens in the page): icon in hero actions reloads R&M from GitHub.
+  const rmPage = await openRmInPage(page); await page.waitForTimeout(1500);
   remoteEditTable("repair_maintenance_assets", () => {}); remoteEditTable("yard_roles", () => {});
-  calls = await refreshWith("#rmRefreshBtn");
+  calls = await refreshWith("#rmRefreshBtn", rmPage);
   assert.ok(calls.some(c => /repair_maintenance|yard_role|downtime_central/.test(c)), "R&M icon reloads R&M data: " + calls.join(" | "));
 
   assert.deepEqual(external, [], "External requests: " + external.join(", "));

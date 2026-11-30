@@ -6,6 +6,7 @@
 // Env: DIST (default dist), SHOTS (default ci-screens/brand-headers),
 //      RECORD_ONLY=1 to take screenshots without failing (used for "before" shots).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame, frameView } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -102,6 +103,7 @@ try {
     await page.waitForTimeout(600);
     const toHub = async () => {
       await page.goto(base + "/index.html", { waitUntil: "networkidle" });
+      await signInAgainIfAsked(page);
       await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
       await page.waitForTimeout(400);
     };
@@ -117,14 +119,14 @@ try {
         header: ".gatelog-hero", mark: ".gatelog-brand-name", heroEl: ".gatelog-hero-title", hero: /\/\s*GATELOG/, tag: "CUSTOMER AND SITE ENTRY MANAGEMENT" },
       { key: "downtime", open: async () => { await page.click("#launchDowntimeBtn"); await page.locator("details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 }); },
         header: ".side.downtime-hero", mark: ".downtime-brand-name", heroEl: ".side .downtime-hero-title", hero: /\/\s*DOWNTIME/, tag: "PLANT DOWNTIME TRACKER" },
-      { key: "rm", open: async () => { await page.waitForFunction(() => document.getElementById("launchRepairMaintenanceBtn")?.disabled === false, null, { timeout: 60000 }); await page.click("#launchRepairMaintenanceBtn"); await page.waitForURL(/repair-maintenance\.html/, { timeout: 30000 }); await page.locator("header.hero .downtime-mark").waitFor({ state: "visible", timeout: 30000 }); await page.waitForLoadState("networkidle"); },
+      { key: "rm", open: async () => { await page.waitForFunction(() => document.getElementById("launchRepairMaintenanceBtn")?.disabled === false, null, { timeout: 60000 }); const view = frameView(page, await openRmInPage(page)); await view.locator("header.hero .downtime-mark").waitFor({ state: "visible", timeout: 30000 }); return view; },
         header: "header.hero", mark: "header.hero .downtime-mark", heroEl: "header.hero", hero: /\/\s*R\s*&\s*M/, tag: "REPAIRS & MAINTENANCE" }
     ];
     for (const mod of modules) {
       await toHub();
-      await mod.open();
+      const view = (await mod.open()) || page; // R&M runs in its own frame in the page
       await page.waitForTimeout(800);
-      const facts = await headerFacts(page, mod.header, mod.mark, mod.heroEl);
+      const facts = await headerFacts(view, mod.header, mod.mark, mod.heroEl);
       report.push({ label, module: mod.key, mark: facts.markText, hero: facts.heroText, sup: facts.markHasSup, rule: facts.ruleVisible, title: facts.title });
       check(facts.headerVisible, label + " " + mod.key + ": header visible");
       check(facts.markText === "WS PILOT", label + " " + mod.key + ": header wordmark is WS PILOT (got " + facts.markText + ")");
@@ -139,7 +141,7 @@ try {
         const name = await page.evaluate(() => (document.querySelector(".side.downtime-hero .brand .downtime-visually-hidden")?.textContent || "").trim());
         check(name === "WS PILOT — Worksite Pilot", label + " downtime: product mark accessible name is the product (got " + name + ")");
       }
-      await shoot(page, mod.key + "-" + label, mod.header);
+      await shoot(view, mod.key + "-" + label, mod.header);
     }
     await context.close();
   }

@@ -3,6 +3,7 @@
 // test user DEV on an in-memory fake GitHub. No real token, repository or live data.
 // Env: DIST (default dist), SHOTS (default ci-screens/uix-plain-language).
 import assert from "node:assert/strict";
+import { signInAgainIfAsked, openRmInPage, rmFrame } from "./support/hub-sign-in.mjs";
 import http from "node:http";
 import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
@@ -19,7 +20,8 @@ const check = (ok, message) => { if (!ok) failures.push(message); };
 for (const [file, ids] of Object.entries(baseline.ids)) {
   const html = await read("yardhub/runtime/" + file);
   const now = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
-  const missing = ids.filter(id => !now.has(id));
+  // Undo Last Action was removed from the DOWNTIME day screen on the owner's request.
+  const missing = ids.filter(id => !now.has(id) && !(file === "index.html" && id === "undoBtn"));
   check(missing.length === 0, file + ": control ids removed vs main: " + missing.join(", "));
 }
 const index = await read("yardhub/runtime/index.html");
@@ -44,10 +46,18 @@ check(clientAt(index) > 0 && clientAt(index) < bootAt(index), "index loads centr
 for (const section of ["dept-downtime", "dept-floor", "dept-checksheets", "dept-rm", "dept-yardhub"]) check(bank.includes('data-section="' + section + '"'), "CDB keeps section " + section);
 check(!/data foundation of DOWNTIME|DOWNTIME · CENTRAL DATA BANK|DOWNTIME <span>\/<\/span> CENTRAL DATA BANK|existing HUB Settings workflow/.test(bank), "CDB leftover DOWNTIME / HUB Settings wording replaced");
 // GATELOG unchanged, platform mode off, HUB SETTINGS and Plant On/Off still hidden, CDB still opens in a new tab.
-for (const [file, sha] of Object.entries(baseline.gatelogSha256)) {
-  const now = createHash("sha256").update(await readFile(new URL("../yardhub/runtime/" + file, import.meta.url))).digest("hex");
-  check(now === sha, file + " must be unchanged");
-}
+// GATELOG changes only in its header cluster (aligned with DOWNTIME and R&M on the owner's request):
+// gatelog-app.css is only appended to, and gatelog-app.js differs only by the REFRESH / MENU / HOME words
+// under the icons and the signed-in name moving under the WS PILOT wordmark.
+const sha256 = data => createHash("sha256").update(data).digest("hex");
+const gatelogCss = await readFile(new URL("../yardhub/runtime/gatelog-app.css", import.meta.url));
+check(sha256(gatelogCss.subarray(0, baseline.gatelogAppendOnlyBytes["gatelog-app.css"])) === baseline.gatelogSha256["gatelog-app.css"], "gatelog-app.css must only be appended to");
+const gatelogJs = (await read("yardhub/runtime/gatelog-app.js"))
+  .replace(/<span class="ws-head-word" aria-hidden="true">(?:REFRESH|MENU|HOME)<\/span>/g, "")
+  .replace('<div class="gatelog-brand-rule"></div><div class="gatelog-session-label ws-head-person">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—</strong></div></div>\n  <div class="gatelog-hero-actions">\n', '<div class="gatelog-brand-rule"></div></div>\n  <div class="gatelog-hero-actions">\n   <div class="gatelog-session-label">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—</strong></div>\n');
+check(sha256(gatelogJs) === baseline.gatelogSha256["gatelog-app.js"], "gatelog-app.js must change only in the header cluster");
+const gatelogCssText = gatelogCss.toString("utf8");
+check(gatelogCssText.includes(".gatelog-hero{overflow:visible}") && /\.gatelog-hero\{[^}]*overflow:hidden/.test(gatelogCssText), "GATELOG hero overflow pair kept");
 check(/enabled:\s*false/.test(await read("yardhub/runtime/platform-config.js")), "platform-config stays { enabled: false }");
 check(/<button class="yard-tile yard-tile-active" id="yardHubSettingsBtn"[^>]*\shidden>/.test(index), "HUB SETTINGS tile still hidden in HTML");
 check(settingsJs.includes("if(button){button.hidden=true;button.addEventListener('click',openSettings)}"), "HUB SETTINGS tile hidden logic unchanged");
@@ -123,11 +133,11 @@ try {
   check(/JOB ROLE \(SETS WHAT THEY CAN OPEN\)/.test(add.text) && /JOB ON THE PLANT/.test(add.text) && /Site Crew Picking Line \(SCPL\)/.test(add.text), "Add User plain labels shown");
   await page.click("#yardHubUserCancel");
   // DOWNTIME: Plant On/Off hidden, week note additive, both entry buttons kept.
-  await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
+  await page.goto(base + "/index.html", { waitUntil: "networkidle" }); await signInAgainIfAsked(page); await page.locator("#yardHub").waitFor({ state: "visible", timeout: 30000 });
   await page.click("#launchDowntimeBtn"); await page.locator("details.nav-menu > summary").waitFor({ state: "visible", timeout: 30000 }); await page.waitForTimeout(1500);
   const dt = await page.evaluate(() => ({ plantHidden: document.getElementById("plantStatusControls").hidden && document.getElementById("plantOperatorToggle").hidden, add: !!document.getElementById("addEntry"), undo: !!document.getElementById("undoBtn"), note: document.getElementById("uixWeekNote")?.hidden ? "" : document.getElementById("uixWeekNote")?.textContent || "", sunday: new Date().getDay() === 0 }));
   check(dt.plantHidden, "Plant On/Off still hidden");
-  check(dt.add && dt.undo, "ADD DOWNTIME ENTRY and UNDO kept");
+  check(dt.add && !dt.undo, "ADD DOWNTIME ENTRY kept; Undo Last Action removed (owner request)");
   check(dt.sunday ? /^No shift on Sundays\. Showing last week \(.+\)\.$/.test(dt.note) : /^THIS WEEK · /.test(dt.note), "week note matches the day: " + dt.note);
   await page.screenshot({ path: path.join(SHOTS, "downtime.png"), fullPage: true });
   // Central Data Bank opens past the connect form (client loaded).

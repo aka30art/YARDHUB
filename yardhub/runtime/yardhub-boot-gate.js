@@ -17,7 +17,7 @@
   var SAFETY_MS=22000,MODULE_MIN_MS=400;
   try{
     var scope=window.YARDHUB_STORAGE_SCOPE;
-    var company=scope&&scope.getBase(sessionStorage,"company-session:v1");
+    var company=scope&&(scope.getBase(localStorage,"company-session:v1")||scope.getBase(sessionStorage,"company-session:v1"));
     var connection=localStorage.getItem("yardhub:github-data-connection:v1");
     booting=Boolean(company||connection);
   }catch(error){booting=false}

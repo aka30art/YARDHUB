@@ -631,6 +631,7 @@ Deno.serve(async(req)=>{
      // The Management WORKSITE ROLE is not an editor for global application settings.
      nextAppData.areas=bank.appData?.areas||[];
      nextAppData.reasons=bank.appData?.reasons||[];
+     if(bank.appData&&"areaReasons" in bank.appData)nextAppData.areaReasons=bank.appData.areaReasons;else delete nextAppData.areaReasons;
      nextAppData.shiftSchedule=bank.appData?.shiftSchedule||{};
      nextAppData.shiftPresets=bank.appData?.shiftPresets||[];
      nextAppData.dailyTaskPresets=bank.appData?.dailyTaskPresets||[];
@@ -662,6 +663,8 @@ Deno.serve(async(req)=>{
      if("shiftSchedule" in (bank.appData||{}))nextAppData.shiftSchedule=bank.appData.shiftSchedule;else delete nextAppData.shiftSchedule;
      if("shiftPresets" in (bank.appData||{}))nextAppData.shiftPresets=bank.appData.shiftPresets;else delete nextAppData.shiftPresets;
      delete nextAppData.quickReasons;delete nextAppData.recentReasons;
+     // Per part/area reason presets change only through save-settings.
+     if(bank.appData&&"areaReasons" in bank.appData)nextAppData.areaReasons=bank.appData.areaReasons;else delete nextAppData.areaReasons;
      for(const field of ["reasons"]){
        if(!priv.canAddDowntimeReasons){if(field in (bank.appData||{}))nextAppData[field]=bank.appData[field];continue;}
        const existing=Array.isArray(bank.appData?.[field])?bank.appData[field]:[];
@@ -746,6 +749,25 @@ Deno.serve(async(req)=>{
      const existing=cleanList(bank.appData?.reasons||[],250,60),incomingReasons=cleanList(incoming.reasons||existing,250,60);
      const additions=incomingReasons.filter((value:string)=>!existing.some((old:string)=>old.toLowerCase()===value.toLowerCase()));
      nextAppData.reasons=[...existing,...additions].slice(0,250);
+   }
+   // Per part/area reason presets: { "<area>": ["reason", ...] }. Each area starts empty; the old
+   // flat appData.reasons list is left as stored and never copied into an area.
+   const cleanAreaReasons=(value:any)=>{const out:any={};if(!value||typeof value!=="object"||Array.isArray(value))return out;for(const [area,list] of Object.entries(value).slice(0,250)){const name=String(area||"").trim().slice(0,60);if(!name||!Array.isArray(list)||Object.keys(out).some(k=>k.toLowerCase()===name.toLowerCase()))continue;out[name]=cleanList(list,250,60);}return out;};
+   if(Object.prototype.hasOwnProperty.call(incoming,"areaReasons")){
+     if(!incoming.areaReasons||typeof incoming.areaReasons!=="object"||Array.isArray(incoming.areaReasons))return json({error:"Part / area reason presets must be an object"},400);
+     if(canManageReasons){
+       nextAppData.areaReasons=cleanAreaReasons(incoming.areaReasons);
+     }else if(canAddReasons){
+       const merged=cleanAreaReasons(bank.appData?.areaReasons);
+       for(const [area,list] of Object.entries(cleanAreaReasons(incoming.areaReasons)) as [string,string[]][]){
+         const key=Object.keys(merged).find(k=>k.toLowerCase()===area.toLowerCase());
+         const base:string[]=key!==undefined?merged[key]:[];
+         const additions=list.filter((value:string)=>!base.some((old:string)=>old.toLowerCase()===value.toLowerCase()));
+         if(key===undefined&&!additions.length)continue;
+         merged[key!==undefined?key:area]=[...base,...additions].slice(0,250);
+       }
+       nextAppData.areaReasons=merged;
+     }
    }
    if(canManageSchedule){
      if(!incoming.shiftSchedule||typeof incoming.shiftSchedule!=="object"||Array.isArray(incoming.shiftSchedule))return json({error:"Shift schedule must be an object"},400);

@@ -25,13 +25,12 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
  <header class="gatelog-hero">
  <div class="gatelog-hero-decor" aria-hidden="true"><div class="gatelog-hero-grid"></div><div class="gatelog-hero-stripe"></div></div>
  <div class="gatelog-hero-top">
-  <div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT</div><div class="gatelog-brand-rule"></div></div>
+  <div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT</div><div class="gatelog-brand-rule"></div><div class="gatelog-session-label ws-head-person">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—</strong></div></div>
   <div class="gatelog-hero-actions">
-   <div class="gatelog-session-label">HUB AUTHENTICATED AS<strong id="gatelogSessionUser">—</strong></div>
-   <button class="gatelog-hero-icon gatelog-refresh-icon" id="gatelogRefreshBtn" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button>
+   <button class="gatelog-hero-icon gatelog-refresh-icon" id="gatelogRefreshBtn" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>
    <details class="gatelog-main-menu" id="gatelogMainMenu">
     <summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open GATELOG main menu" title="GATELOG Main Menu">
-     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span>
     </summary>
     <nav class="gatelog-main-menu-panel" aria-label="GATELOG Main Menu">
      <button id="gatelogOpenCustomers" type="button">☷ &nbsp; CUSTOMER CATALOGUE</button>
@@ -40,7 +39,7 @@ function render(){const host=ensureWorkspace();if(!host)return;host.innerHTML=`
      <button id="gatelogRefreshMenuBtn" class="gatelog-menu-refresh" type="button" data-yardhub-refresh data-refresh-text="↻ &nbsp; REFRESH DATA">↻ &nbsp; REFRESH DATA</button>
     </nav>
    </details>
-   <button class="gatelog-hero-icon" id="gatelogBack" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></button>
+   <button class="gatelog-hero-icon" id="gatelogBack" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>
   </div>
  </div>
  <div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">GATE</span><span class="gatelog-title-light">LOG</span></h1><p>CUSTOMER AND SITE ENTRY MANAGEMENT</p></div>

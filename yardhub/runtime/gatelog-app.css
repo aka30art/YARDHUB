@@ -293,3 +293,15 @@ body.gatelog-modal-open{overflow:hidden}
  .gatelog-screen .gatelog-hero .gatelog-brand-name{font-size:14px;letter-spacing:-.6px}
  .gatelog-screen .gatelog-hero .gatelog-hero-icon,.gatelog-screen .gatelog-hero .gatelog-main-menu{flex:0 0 auto}
 }
+
+/* Header right cluster, same as DOWNTIME and R&M: same 46px / 40px buttons (sizes unchanged), the
+   word under each icon, icons centred, and HUB AUTHENTICATED AS + name on one line under the
+   WS PILOT wordmark, so the name never sits in or wraps into the icon row. The hero is unchanged. */
+.gatelog-screen .gatelog-hero-actions .gatelog-hero-icon{position:relative}
+.gatelog-screen .gatelog-hero-actions .ws-head-word{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:.5px;line-height:1;color:#9aafbd;white-space:nowrap;text-transform:uppercase;pointer-events:none}
+.gatelog-screen .gatelog-main-menu[open]>summary .ws-head-word{color:#ffc400}
+.gatelog-screen .gatelog-brand{position:relative;min-width:0}
+.gatelog-screen .gatelog-brand .ws-head-person{position:absolute;left:0;top:calc(100% + 5px);display:block;max-width:min(62vw,420px);padding:0;margin:0;font-size:9px;font-weight:850;letter-spacing:.6px;line-height:1;color:#9aafbd;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gatelog-screen .gatelog-brand .ws-head-person strong{display:inline;margin:0 0 0 5px;color:#ffc400;font-size:11px;letter-spacing:.4px;line-height:1;white-space:nowrap}
+@media(max-width:600px){.gatelog-screen .gatelog-brand .ws-head-person{top:calc(100% + 3px);font-size:8px;letter-spacing:.45px}.gatelog-screen .gatelog-brand .ws-head-person strong{font-size:10px}}
+@media(max-width:380px){.gatelog-screen .gatelog-hero-actions .ws-head-word{font-size:8px;letter-spacing:.3px}.gatelog-screen .gatelog-brand .ws-head-person{font-size:7px;letter-spacing:.3px}.gatelog-screen .gatelog-brand .ws-head-person strong{font-size:9px;margin-left:4px}}

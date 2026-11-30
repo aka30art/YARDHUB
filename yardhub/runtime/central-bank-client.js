@@ -1,18 +1,19 @@
 /* YARDHUB Central Bank browser adapter.
  * The GitHub data repository is the shared persistence layer. The app-level
  * USER/PIN session is separate from the per-device GitHub repository token.
+ * The USER/PIN session lives in page memory only: every refresh, new tab or new window
+ * asks for USER + PIN again (the company sign-in stays, see platform-session.js).
+ * A session remembered by an earlier version is removed on load.
  */
 (function(){
+  // R&M inside WS PILOT (repair-maintenance-embed.js): share the hub page's one USER session.
+  try{if(window.__YARDHUB_RM_EMBEDDED__===true&&window.parent!==window&&window.parent.DowntimeCentral){window.DowntimeCentral=window.parent.DowntimeCentral;return;}}catch{}
   const SESSION_KEY="yardhub:central-session:v1";
   let runtimeReady=false;
   let session=null;
   const staffPhotoUrls=new Map();
-  try{
-    const saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||localStorage.getItem(SESSION_KEY)||"null");
-    if(saved&&typeof saved.token==="string"&&saved.token){
-      session={authenticated:true,token:saved.token,expiresAt:saved.expiresAt||null,user:saved.user||null};
-    }
-  }catch{session=null}
+  try{sessionStorage.removeItem(SESSION_KEY)}catch{}
+  try{localStorage.removeItem(SESSION_KEY)}catch{}
 
   function isOfflineRuntime(){return window.YARDHUB_GITHUB_OFFLINE===true||globalThis.__YARDHUB_GITHUB_OFFLINE__===true;}
   function endpoint(){
@@ -41,17 +42,9 @@
     }
     return result;
   }
+  // The session stays in memory; nothing about the USER session is written to browser storage.
   function persistSession(){
-    try{
-      if(session?.token){
-        const value=JSON.stringify({authenticated:true,token:session.token,expiresAt:session.expiresAt||null,user:session.user||null});
-        sessionStorage.setItem(SESSION_KEY,value);
-        localStorage.setItem(SESSION_KEY,value);
-      }else{
-        sessionStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem(SESSION_KEY);
-      }
-    }catch{}
+    try{sessionStorage.removeItem(SESSION_KEY);localStorage.removeItem(SESSION_KEY)}catch{}
   }
   async function configureGitHubRuntime(runtime){
     if(!runtime||typeof runtime.handlers!=="object")throw new TypeError("A running GitHub-native WS PILOT service runtime is required.");
