@@ -4,6 +4,8 @@ import { YARDHUB_PLATFORM_CONFIG } from "./platform-config.js";
 import { createRepositoryGuardedFetch, isProtectedRepository } from "../../src/platform/platform-guard.js";
 
 const STORAGE_KEY="yardhub:github-data-connection:v1";
+// R&M shown inside WS PILOT uses the hub page's connection (repair-maintenance-embed.js): no second connect.
+const embeddedInHub=window.__YARDHUB_RM_EMBEDDED__===true;
 const nativeFetch=window.fetch.bind(window);
 const overlay=document.getElementById("yardhub-github-connect-overlay");
 const form=document.getElementById("yardhub-github-connect-form");
@@ -205,12 +207,15 @@ async function connectFromForm(){
 }
 form?.addEventListener("submit",event=>{event.preventDefault();void connectFromForm()});
 const scopeApi=window.YARDHUB_STORAGE_SCOPE;
-if(!platformConfig&&scopeApi?.activeCompany?.()){
+if(!embeddedInHub&&!platformConfig&&scopeApi?.activeCompany?.()){
   // Platform mode was switched off: drop the tab's company scope and start normally.
   scopeApi.clearActiveCompany();scopeApi.purgeCompanies();location.reload();
 }
-const saved=readSaved();
-if(saved){
+const saved=embeddedInHub?null:readSaved();
+if(embeddedInHub){
+  hideOverlay();
+  window.dispatchEvent(new Event(window.YARDHUB_GITHUB_OFFLINE?"yardhub:github-offline":"yardhub:github-connected"));
+}else if(saved){
   // An existing single-company connection keeps working even when platform mode is
   // enabled later, until this browser disconnects it.
   showOverlay();
@@ -237,8 +242,8 @@ if(saved){
   status("Connect your private WS PILOT data repository using its fine-grained token.");
   reveal("connect");
 }
-window.YARDHUB_GITHUB_READY=()=>Boolean(window.YARDHUB_GITHUB_CONNECTED);
-window.YARDHUB_GITHUB_REFRESH=async()=>{
+if(!embeddedInHub)window.YARDHUB_GITHUB_READY=()=>Boolean(window.YARDHUB_GITHUB_CONNECTED);
+if(!embeddedInHub)window.YARDHUB_GITHUB_REFRESH=async()=>{
   if(!activeStore)throw new Error("GitHub data repository is not connected.");
   if(window.YARDHUB_GITHUB_OFFLINE)throw new Error("Refresh is unavailable offline. Reconnect to GitHub first.");
   activeStore.expireHead?.();
