@@ -103,3 +103,12 @@ jobs:
           name: yardhub-five-approved-screens
           path: ci-screens/five-approved/
           if-no-files-found: ignore
+      - name: Phones never zoom (viewport meta on every page, no page wider than the phone at 320-414px, 16px form text, loading block pulses; in-memory fake GitHub)
+        run: npm run test:mobile-no-zoom
+      - name: Upload mobile no-zoom screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yardhub-mobile-no-zoom-screens
+          path: ci-screens/mobile-no-zoom/
+          if-no-files-found: ignore

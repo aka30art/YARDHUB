@@ -1,0 +1,19 @@
+/* Phones never zoom the app (owner request, November 2026). Loaded by every page right after the
+   viewport meta (width=device-width, initial-scale=1, maximum-scale=1).
+   Everything sits in one cascade layer so the plain (non-important) rules are the weakest in the
+   page and never override a screen's own layout, while the one !important rule (16px text in
+   form controls on phones) beats any smaller size set elsewhere: iOS Safari zooms the whole page
+   when a control under 16px is tapped, and does not zoom back out. Desktop is untouched. */
+@layer mobile-no-zoom{
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ @media (max-width:600px),(hover:none) and (pointer:coarse){
+  /* Backstop: nothing can make the page wider than the phone (no sideways drift or zoom-out). */
+  html,body{max-width:100%;overflow-x:clip}
+  input,select,textarea{box-sizing:border-box;max-width:100%}
+  img,video,canvas{max-width:100%}
+  /* The PIN sign-in USER list and PIN box are already larger (17px / 19-22px) and keep their size. */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]):not(#teamPin):not(#centralUsername),
+  select:not(#centralUsername),
+  textarea{font-size:16px!important}
+ }
+}

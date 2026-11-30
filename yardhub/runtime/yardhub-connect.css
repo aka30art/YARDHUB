@@ -45,3 +45,8 @@ html.yardhub-booting body>:not(#yardhubBootSplash),html.yardhub-connect-pending 
 html.yardhub-booting body>#yardhubBootSplash{position:fixed;inset:0;z-index:1000000;display:grid;place-items:center;padding:24px;visibility:visible!important;background:radial-gradient(ellipse at 50% -18%,#1b3547 0,#07131c 58%);color:#f3f6f8;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
 #yardhubBootSplash .yardhub-boot-splash-inner{width:min(420px,100%)}
 #yardhubBootSplash .yardhub-boot-splash-text{margin:0;color:#9aafbd;font-size:12px;font-weight:850;letter-spacing:1.5px;text-align:center;text-transform:uppercase}
+/* Loading screen: the yellow block under the wordmark gently widens and returns (transform only,
+   only while the splash is shown, off for reduced motion) so it is clear the app is working. */
+@keyframes yardhub-boot-pulse{0%,100%{transform:skew(-25deg) scaleX(1)}50%{transform:skew(-25deg) scaleX(1.12)}}
+html.yardhub-booting #yardhubBootSplash .yardhub-github-connect-divider i{transform-origin:center;animation:yardhub-boot-pulse 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){html.yardhub-booting #yardhubBootSplash .yardhub-github-connect-divider i{animation:none}}
