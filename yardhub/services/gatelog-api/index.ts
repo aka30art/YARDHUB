@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
   if(resolvedYardRole){
     if(["customer-arrival","customer-save","vehicle-save","arrival"].includes(action)&&!canInputTraffic)return json({error:"Traffic ENTER permission is required."},403);
     if(["departure","visit-update"].includes(action)&&!canEditTraffic)return json({error:"Traffic EDIT permission is required."},403);
-    if(["gateman-save","gateman-lock","report-save","customer-update","customer-archive","waste-type-create","waste-type-update","visit-delete"].includes(action)&&!canManageGateman)return json({error:"Traffic MANAGE permission is required."},403);
+    if(["gateman-save","gateman-lock","report-save","customer-update","customer-archive","waste-type-create","waste-type-update","waste-type-delete","visit-delete"].includes(action)&&!canManageGateman)return json({error:"Traffic MANAGE permission is required."},403);
   }
     // Gateman duty is assigned to operational STAFF, never to a USER account.
   const rawStaffRoster=Array.isArray(bank.payload.staff?.roster)?bank.payload.staff.roster:(Array.isArray(bank.payload.appData?.staffRoster)?bank.payload.appData.staffRoster:[]);
@@ -180,7 +180,7 @@ Deno.serve(async (req: Request) => {
   if(action==="report-save"){
     if(!canManageGateman)return json({error:"Traffic MANAGE permission is required to archive reports."},403);
     const period=clean(body.period,10),from=clean(body.from,10),to=clean(body.to,10);
-    if(!["daily","weekly","monthly"].includes(period)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(from)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)||!Array.isArray(body.visits)||body.visits.length>10000)return json({error:"Invalid report snapshot."},400);
+    if(!["daily","weekly","monthly"].includes(period)||!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||!Array.isArray(body.visits)||body.visits.length>10000)return json({error:"Invalid report snapshot."},400);
     const snapshot={period,from,to,visits:body.visits,assignments:Array.isArray(body.assignments)?body.assignments:[]};
     const {data,error}=await db.from("gatelog_report_archive").insert({period,date_from:from,date_to:to,report_data:snapshot,created_by:actor}).select("id,period,date_from,date_to,created_by,created_at").single();
     if(error)return fail(error);return json({report:data});
@@ -212,9 +212,42 @@ Deno.serve(async (req: Request) => {
   if(action==="waste-type-update"){
     if(!canManageGateman)return json({error:"Traffic MANAGE permission is required."},403);
     const id=clean(body.wasteTypeId,60),label=clean(body.label,80),active=body.active===true;
-    if(!id||!label)return json({error:"Waste type and label are required."},400);
-    const {data,error}=await db.from("gatelog_waste_types").update({label,active}).eq("id",id).select("id,label,active").single();
+    if(!label)return json({error:"Waste type and label are required."},400);
+    // Resolve by id when the row has one; legacy rows created from Settings
+    // before upserts generated ids are matched by label instead, and are
+    // repaired with an id by this update so later actions can use the id.
+    let row:any=null;
+    if(id){const found=await db.from("gatelog_waste_types").select("id,label,active").eq("id",id).maybeSingle();if(found.error)return fail(found.error);row=found.data;}
+    if(!row){const found=await db.from("gatelog_waste_types").select("id,label,active").ilike("label",label).maybeSingle();if(found.error)return fail(found.error);row=found.data;}
+    if(!row)return json({error:"Waste type was not found."},404);
+    const values:any={label,active};
+    if(!row.id)values.id=crypto.randomUUID();
+    const {data,error}=await db.from("gatelog_waste_types").update(values).eq(row.id?"id":"label",row.id||row.label).select("id,label,active").single();
     if(error)return fail(error);return json({wasteType:data});
+  }
+  if(action==="waste-type-delete"){
+    if(!canManageGateman)return json({error:"Traffic MANAGE permission is required."},403);
+    const id=clean(body.wasteTypeId,60),label=clean(body.label,80);
+    if(!id&&!label)return json({error:"Waste type is required."},400);
+    // Same resolve as waste-type-update: by id, else by label for legacy rows.
+    let row:any=null;
+    if(id){const found=await db.from("gatelog_waste_types").select("id,label,active").eq("id",id).maybeSingle();if(found.error)return fail(found.error);row=found.data;}
+    if(!row){const found=await db.from("gatelog_waste_types").select("id,label,active").ilike("label",label).maybeSingle();if(found.error)return fail(found.error);row=found.data;}
+    if(!row)return json({error:"Waste type was not found."},404);
+    // The typed confirmation is enforced here, not just in the client: the
+    // label the user typed must match the stored label exactly.
+    if(label&&label!==row.label)return json({error:"Type the waste type name exactly to remove it."},400);
+    // Permanent removal, no archiving. Blocked while any visit references
+    // the type: past visits keep their historical waste type, which is
+    // stored only as a link to this row. Legacy rows without an id cannot
+    // be attributed reliably, so any link with no waste_type_id also blocks.
+    const inUse=await (row.id?db.from("gatelog_visit_waste_types").select("visit_id").eq("waste_type_id",row.id):db.from("gatelog_visit_waste_types").select("visit_id").is("waste_type_id",null));
+    if(inUse.error)return fail(inUse.error);
+    const inUseCount=(inUse.data||[]).length;
+    if(inUseCount>0)return json({error:"\""+row.label+"\" is used by "+inUseCount+" visit"+(inUseCount===1?"":"s")+". Disable it instead \u2014 past visits keep their historical waste type."},409);
+    const removed=row.id?await db.from("gatelog_waste_types").delete().eq("id",row.id):await db.from("gatelog_waste_types").delete().eq("label",row.label);
+    if(removed.error)return fail(removed.error);
+    return json({deleted:true,wasteType:{id:row.id||null,label:row.label}});
   }
   if(action==="customer-arrival"){
     const name=clean(body.customerName,120),registration=clean(body.registration,20).toUpperCase();
@@ -265,7 +298,7 @@ Deno.serve(async (req: Request) => {
     const timeInRaw=String(body.timeIn||""),timeOutRaw=String(body.timeOut||"");
     const timeIn=new Date(timeInRaw),timeOut=timeOutRaw?new Date(timeOutRaw):null;
     const wasteTypes=Array.isArray(body.wasteTypes)?[...new Set(body.wasteTypes.map((x:any)=>clean(x,80)).filter(Boolean))].slice(0,12):[];
-    if(!visitId||!customerId||!registration||!/^\\d{4}-\\d{2}-\\d{2}$/.test(visitDate)||!timeInRaw||!Number.isFinite(timeIn.getTime())||(timeOutRaw&&!Number.isFinite(timeOut?.getTime()))||!wasteTypes.length)return json({error:"Enter a customer, registration, valid visit date and time, and at least one waste type."},400);
+    if(!visitId||!customerId||!registration||!/^\d{4}-\d{2}-\d{2}$/.test(visitDate)||!timeInRaw||!Number.isFinite(timeIn.getTime())||(timeOutRaw&&!Number.isFinite(timeOut?.getTime()))||!wasteTypes.length)return json({error:"Enter a customer, registration, valid visit date and time, and at least one waste type."},400);
     if(timeOut&&timeOut.getTime()<timeIn.getTime())return json({error:"Time Out cannot be earlier than Time In."},400);
     const {data,error}=await db.rpc("gatelog_update_visit",{p_visit_id:visitId,p_customer_id:customerId,p_registration:registration,p_visit_date:visitDate,p_time_in:timeIn.toISOString(),p_time_out:timeOut?timeOut.toISOString():null,p_waste_types:wasteTypes,p_actor:actor});
     if(error)return fail(error);
