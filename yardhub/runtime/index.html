@@ -20,6 +20,8 @@ button:hover{filter:brightness(1.18);border-color:#648398}button:active{transfor
 main{padding:24px;max-width:1700px;width:100%;margin:auto}
 .top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:17px}.top h1{font-size:25px;margin:0;font-weight:900;letter-spacing:-.5px}.muted{color:var(--muted)}
 .weekbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.weeklabel{font-weight:800;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.day-weekbar{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;margin:0 0 10px}
+.day-weekbar .weeklabel{min-width:0;text-align:center;white-space:nowrap;overflow:hidden}
 .weeklyKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 15px}.kpi{padding:14px 16px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;box-shadow:var(--shadow)}.kpi span{display:block;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.5px}.kpi strong{display:block;font-size:25px;font-weight:900;margin-top:4px}.kpi.blue{background:linear-gradient(145deg,#0c3760,#102638);border-color:#2163a3}.kpi.blue strong{color:#4aa3ff}.kpi.run-green,.stat.run-green{background:linear-gradient(145deg,#14532d,#0b2e18);border-color:#22c55e}.kpi.run-green strong,.stat.run-green strong{color:#4ade80}.kpi.run-yellow,.stat.run-yellow{background:linear-gradient(145deg,#3a2f10,#221c0b);border-color:#eab308}.kpi.run-yellow strong,.stat.run-yellow strong{color:#ffd21b}.kpi.run-orange,.stat.run-orange{background:linear-gradient(145deg,#431407,#220b05);border-color:#f97316}.kpi.run-orange strong,.stat.run-orange strong{color:#fb923c}.kpi.run-red,.stat.run-red{background:linear-gradient(145deg,#450a0a,#220505);border-color:#ef4444}.kpi.run-red strong,.stat.run-red strong{color:#f87171}
 .days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:15px 0 18px}
 .day{padding:14px 8px;text-align:center;min-height:100px;background:linear-gradient(145deg,#172b3a,#0d1b26);border:1px solid #3a5264;border-radius:12px;box-shadow:0 5px 14px #0002}.day.selected{background:linear-gradient(145deg,#ffd21b,#f0b700);color:#101820;border-color:#ffda33;box-shadow:0 5px 20px #ffc40025}.day small{display:block;font-weight:700;opacity:.82}
@@ -637,14 +639,14 @@ body.overview-overlay-open{overflow:hidden}
 .bulletin-screen{max-width:1480px}
 .bulletin-stats .gatelog-kpis{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 100%}
 .bulletin-stat{border-left:6px solid #63768a}
-.bulletin-stat--idea{border-left-color:#ffd21a}
+.bulletin-stat--idea{border-color:#ffd21a;border-left-color:#ffd21a;background:linear-gradient(145deg,#ffd21a26,#ffd21a12);background-color:#0d1b26}
 .bulletin-stat--idea strong{color:#ffd21a}
-.bulletin-stat--reminder{border-left-color:#ff725e}
-.bulletin-stat--reminder strong{color:#ff9b8e}
-.bulletin-stat--message{border-left-color:#1687f8}
-.bulletin-stat--message strong{color:#7db8f8}
-.bulletin-stat--purchase{border-left-color:#3ecf6e}
-.bulletin-stat--purchase strong{color:#7fe3a5}
+.bulletin-stat--reminder{border-color:#ff725e;border-left-color:#ff725e;background:linear-gradient(145deg,#ff725e26,#ff725e12);background-color:#0d1b26}
+.bulletin-stat--reminder strong{color:#ff725e}
+.bulletin-stat--message{border-color:#1687f8;border-left-color:#1687f8;background:linear-gradient(145deg,#1687f826,#1687f812);background-color:#0d1b26}
+.bulletin-stat--message strong{color:#1687f8}
+.bulletin-stat--purchase{border-color:#3ecf6e;border-left-color:#3ecf6e;background:linear-gradient(145deg,#3ecf6e26,#3ecf6e12);background-color:#0d1b26}
+.bulletin-stat--purchase strong{color:#3ecf6e}
 @media(max-width:760px){.bulletin-stats .gatelog-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bulletin-new-note-row{justify-content:stretch}
 .bulletin-new-note-row .gatelog-action{flex:1 1 auto;width:100%;min-width:0}
@@ -1042,6 +1044,11 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div>
 <div class="panel day-setup-panel">
 <div class="operator-duty-row"><span class="operator-duty-inline"><span id="dailyOperatorStatus" class="operator-duty-status">NOT ASSIGNED</span><button id="openDailyOperator" type="button" class="operator-duty-button">SET OPERATOR ON DUTY</button></span></div>
+<div class="weekbar day-weekbar" role="group" aria-label="Change week">
+<button id="prevWeekDay" type="button" aria-label="Previous week">‹</button>
+<div class="weeklabel" id="dayWeekLabel"></div>
+<button id="nextWeekDay" type="button" aria-label="Next week">›</button>
+</div>
 <details class="day-setup">
 <summary>
 <span class="day-setup-label">DAY TO DAY</span>
@@ -1633,7 +1640,7 @@ function pct(n){return n.toFixed(1)+'%'}
  function runBandClass(value){const n=Number(value)||0;return n>=88?'run-green':n>=65?'run-yellow':n>=51?'run-orange':'run-red'}
  function paintRunPctTile(elementId,value){const el=$(elementId);if(!el)return;const tile=el.closest('.kpi,.stat');if(!tile)return;tile.classList.remove('run-green','run-yellow','run-orange','run-red');tile.classList.add(runBandClass(value))}
 function prettyDate(v){if(!v)return '—';let [y,m,d]=v.split('-');return d+'/'+m+'/'+y}
-function weekLabel(){let a=weekStart,b=plus(a,5);let f=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});$('weekLabel').textContent=f(a)+' – '+f(b)}
+function weekLabel(){let a=weekStart,b=plus(a,5);let f=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});const label=f(a)+' – '+f(b);$('weekLabel').textContent=label;const dayLabel=$('dayWeekLabel');if(dayLabel)dayLabel.textContent=label}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderActiveAccountIndicator(){const box=$('menuAccount'),name=$('menuAccountName');if(!box||!name)return;const username=String(activeOperator||centralUser?.username||'').trim();box.hidden=!username;if(username)name.textContent=username;}
 // PLANT ON/OFF is disabled and hidden on request: no permission can show it and it never changes plant
@@ -1770,7 +1777,10 @@ function photoDetails(e){const box=$('detailPhotoBox'),content=$('detailPhotoCon
 $('saveEntry').onclick=()=>{if(editing<0?!canEnterManagementRecord():!canEditManagementRecord())return;let area=$('areaManual').value.trim(),reason=$('reasonManual').value.trim(),h=Number($('durationHours').value),m=Number($('durationMinutes').value);if(!area||!reason){alert('Enter or select both a plant area and a downtime reason.');return}if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||m<0||m>59||h>999){alert('Enter a valid duration in hours and minutes.');return}if(photoUploading){alert('Wait for the photo upload to finish, or remove the photo before saving.');return}let previous=editing>=0?day().entries[editing]:null;let item={area,reason,hours:h,minutes:m,recordId:photoRecordId||previous?.recordId||photoId()};if(previous?.entryKey)item.entryKey=previous.entryKey;if(photoDraft){item.attachmentId=photoDraft.attachmentId;item.photoExpiresAt=photoDraft.expiresAt;item.photoEntryKey=photoDraft.entryKey}else if(photoExisting){item.attachmentId=photoExisting.attachmentId;item.photoExpiresAt=photoExisting.expiresAt;item.photoEntryKey=photoEntryKey||previous?.photoEntryKey}else if(previous?.attachmentId&&!photoRemoved){item.attachmentId=previous.attachmentId;item.photoExpiresAt=previous.photoExpiresAt;item.photoEntryKey=previous.photoEntryKey}state.areas=Array.isArray(state.areas)?state.areas:[];if(!state.areas.some(existing=>String(existing).trim().toLowerCase()===area.toLowerCase()))state.areas.push(area);let entries=day().entries;captureUndo();if(editing<0)entries.push(item);else entries[editing]=item;if(photoPendingDelete)pendingPhotoDeletes.push(photoPendingDelete);persist();closeEntry();photoReset();render()};
 
 /* Daily setup (date / plant start / plant finish / lock) is no longer edited on Day to Day: new days take their times from the Settings shift schedule (blankDay); stored day values and locks are kept as they are. */
-$('prevWeek').onclick=()=>{weekStart=plus(weekStart,-7);selected=0;render()};$('nextWeek').onclick=()=>{weekStart=plus(weekStart,7);selected=0;render()};
+/* Week navigation, mirroring GATELOG's weekbar (gatelog-day-management.js shiftWeek): ±7 days, no bounds, and the selected day becomes Monday of the shown week. The day-to-day weekbar and the Week-at-a-glance weekbar move the same weekStart, so the day tiles, week table, KPIs, weekly intelligence and locked-operator loading all follow the shown week. */
+function shiftWeek(days){weekStart=plus(weekStart,days);selected=0;render()}
+$('prevWeek').onclick=()=>shiftWeek(-7);$('nextWeek').onclick=()=>shiftWeek(7);
+$('prevWeekDay').onclick=()=>shiftWeek(-7);$('nextWeekDay').onclick=()=>shiftWeek(7);
 const overviewOverlay=$('overviewOverlay'),overviewFrame=$('overviewFrame'),overviewLink=document.querySelector('.overview-link');
 function closePlantOverview(){
  if(!overviewOverlay||overviewOverlay.hidden)return;
