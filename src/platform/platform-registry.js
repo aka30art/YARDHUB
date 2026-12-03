@@ -179,11 +179,26 @@ async function writeJson(fetchImpl, token, platform, path, value, sha, message) 
   return result.json?.content?.sha || null;
 }
 
+const PLATFORM_MODULES = Object.freeze(["GATELOG", "DOWNTIME", "DAILY", "R&M", "STAFF"]);
+function normaliseDisabledModules(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  const next = [];
+  for (const item of value) {
+    const key = String(item || "").trim().toUpperCase();
+    if (!PLATFORM_MODULES.includes(key) || seen.has(key)) continue;
+    seen.add(key);
+    next.push(key);
+  }
+  return next;
+}
+
 function publicCompany(record) {
   return Object.freeze({
     id: record.id, name: record.name, slug: record.slug,
     owner: record.repository.owner, repo: record.repository.repo,
-    username: record.username, status: record.status, createdAt: record.createdAt
+    username: record.username, status: record.status, createdAt: record.createdAt,
+    disabledModules: normaliseDisabledModules(record.disabledModules)
   });
 }
 
@@ -368,6 +383,7 @@ export function createPlatformRegistry({
         password: await hashSecret(password, kdf),
         repositoryToken: await encryptSecret(companyToken, password, companyTokenAad(id, owner, repo), kdf),
         status: "active",
+        disabledModules: [],
         createdAt: new Date().toISOString()
       };
       companyToken = "";
@@ -388,6 +404,40 @@ export function createPlatformRegistry({
     async function setCompanyStatus(id, nextStatus) {
       if (!["active", "disabled"].includes(nextStatus)) throw new PlatformError("Invalid company status.", "YARDHUB_INVALID_STATUS", 400);
       return updateCompany(id, company => { company.status = nextStatus; company.statusChangedAt = new Date().toISOString(); }, "YARDHUB platform: company " + nextStatus);
+    }
+
+    // Disable / enable modules for a company. STAFF MANAGEMENT can never be
+    // disabled: it is needed to administer the company, and disabling it
+    // company-wide would lock the company's own owner out of administration.
+    // DAILY is not built yet; recording it here has no visible effect until
+    // DAILY ships. The toggle takes effect on the company's next sign-in.
+    async function setCompanyModules(id, disabledModules) {
+      const next = normaliseDisabledModules(disabledModules);
+      if (next.includes("STAFF")) throw new PlatformError("STAFF MANAGEMENT cannot be disabled — it is needed to administer the company.", "YARDHUB_INVALID_MODULES", 400);
+      return updateCompany(id, company => { company.disabledModules = next; company.modulesChangedAt = new Date().toISOString(); }, "YARDHUB platform: update company modules");
+    }
+
+    // REMOVE straight away — no 30-day restore window, no scheduler, no
+    // "removed" status (user decision, 3 Dec 2026). The registry record is
+    // removed, so the company can no longer sign in. The company's private
+    // data repository is NOT deleted or archived by this method: no token
+    // available to DEV ROOT has repository-administration rights on it, so
+    // deleting it would have to be faked. The repository stays on GitHub
+    // (owner/YARDHUB-C-<SLUG>) and DEV must delete or archive it manually
+    // on GitHub if the data should go too. Users already signed in stay
+    // signed in until they log out.
+    async function removeCompany(id, confirmName) {
+      const { companies, sha } = await readCompanies(token());
+      const index = companies.findIndex(c => c.id === id);
+      if (index < 0) throw new PlatformError("Company not found.", "YARDHUB_COMPANY_NOT_FOUND", 404);
+      const company = companies[index];
+      if (String(confirmName || "").trim() !== String(company.name || "").trim()) {
+        throw new PlatformError("Type the company name exactly to remove it.", "YARDHUB_CONFIRM_MISMATCH", 400);
+      }
+      const removed = { id: company.id, name: company.name, slug: company.slug, owner: company.repository.owner, repo: company.repository.repo, removedAt: new Date().toISOString(), removedBy: record.username };
+      const next = companies.filter(c => c.id !== id);
+      await writeJson(fetchImpl, token(), platform, COMPANIES_PATH, { schema: 1, companies: next }, sha, "YARDHUB platform: remove company " + company.slug);
+      return removed;
     }
 
     // The company token is encrypted with the company password, never with the DEV
@@ -416,7 +466,7 @@ export function createPlatformRegistry({
       username: record.username,
       canCreateRepositories: Boolean(getCreatorToken()),
       platform,
-      listCompanies, createCompanyRepository, registerCompany, setCompanyStatus, resetCompanyPassword, logout,
+      listCompanies, createCompanyRepository, registerCompany, setCompanyStatus, setCompanyModules, removeCompany, resetCompanyPassword, logout,
       get active() { return active; }
     });
   }
@@ -438,7 +488,7 @@ export function createPlatformRegistry({
       otherRepositories: companies.filter(c => c.id !== company.id).map(c => c.repository),
       fetchImpl, requireWrite: false
     });
-    return { companyId: company.id, name: company.name, owner: o, repo: r, branch: b || verified.defaultBranch, token };
+    return { companyId: company.id, name: company.name, owner: o, repo: r, branch: b || verified.defaultBranch, token, disabledModules: normaliseDisabledModules(company.disabledModules) };
   }
 
   // Re-check a restored tab session: company still exists, active and on the same repository.
@@ -450,7 +500,7 @@ export function createPlatformRegistry({
     if (repositoryKey(company.repository.owner, company.repository.repo) !== repositoryKey(o, r)) throw new PlatformError("Company repository changed. Sign in again.", "YARDHUB_REPOSITORY_MISMATCH", 403);
     // Lighter re-check on reload: platform registry and private-repository listing.
     await verifyCompanyTokenIsolation({ token, owner: o, repo: r, platform, otherRepositories: [], fetchImpl, requireWrite: false });
-    return { companyId, name: company.name, owner: o, repo: r, branch: company.repository.branch || "main", token };
+    return { companyId, name: company.name, owner: o, repo: r, branch: company.repository.branch || "main", token, disabledModules: normaliseDisabledModules(company.disabledModules) };
   }
 
   return Object.freeze({ platform, status, setupDevRoot, loginDev, loginCompany, confirmCompanySession, readCompanies: () => readCompanies().then(r => r.companies.map(publicCompany)) });
