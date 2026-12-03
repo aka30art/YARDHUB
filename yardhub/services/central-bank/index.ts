@@ -228,6 +228,14 @@ Deno.serve(async(req)=>{
  const currentUsername=String(currentUser.username||"").trim().toUpperCase();
  const isDevRoot=rootsAuthority==="DEV";
  const isRootAuthority=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"");
+ // Permanent staff/user removal: any ROOTS authority (DEV, DEV1, ADMIN),
+ // plus the DEV root account by tier when no ROOTS assignment resolves in
+ // this session — OWNER is held only by the root, DEVACC is DEV-controlled
+ // and root-equivalent, and the DEV username is protected. A legacy ADMIN
+ // tier alone does NOT confer this, and a Yard Role (however senior) never
+ // does. isDevRoot is deliberately left untouched: identity-reset,
+ // identity-diagnostics and the DEVACC-account protection stay DEV-only.
+ const isPermanentDeleteRoot=isRootAuthority||String(currentUser.username||"").trim().toUpperCase()==="DEV"||["OWNER","DEVACC"].includes(String(tier||"").toUpperCase());
  let resolvedYardRole:any=null;
  let moduleRights:any=null;
  const hasCanonicalIdentity=Boolean(currentUser.userId||currentUser.staffId);
@@ -352,8 +360,8 @@ Deno.serve(async(req)=>{
  }
  if(action==="user-staff-remove"){
    // Permanent removal of one USER is a destructive identity lifecycle action: like the
-   // existing user-delete and identity-reset it is limited to the immutable DEV.
-   if(!isDevRoot)return json({error:"Only the immutable DEV may permanently remove a USER."},403);
+   // existing user-delete it is limited to ROOTS authority (DEV, DEV1 or ADMIN).
+   if(!isPermanentDeleteRoot)return json({error:"Only a ROOTS authority (DEV, DEV1 or ADMIN) may permanently remove a USER."},403);
    const userId=String(body.userId||"");
    if(!/^[0-9a-f-]{36}$/i.test(userId))return json({error:"Immutable USER ID required."},400);
    if(!row||!Number.isInteger(Number(row.version)))return json({error:"Central USER directory version is unavailable."},503);
@@ -390,11 +398,11 @@ Deno.serve(async(req)=>{
    return json({ok:true,version:Number(commit.version),username:removal.user.username,userId:removal.user.userId,staffName:removal.staffName,staffOutcome:removal.staffOutcome,staffPhotoObjectRemoved:staffPhotos.bucketObjectsRemoved,staffGithubOriginalDeleted:staffPhotos.githubOriginalDeleted,revokedSessions:Number(commit.revokedSessions||0),revokedRoleAssignments:Number(commit.revokedRoleAssignments||0)});
  }
   if(action==="staff-remove"){
-    // Permanent deletion of one STAFF profile: DEV-only, no archiving.
+    // Permanent deletion of one STAFF profile: ROOTS-only (DEV, DEV1 or ADMIN), no archiving.
     // The linked-USER, station-lock and typed-confirmation guards live in
     // buildStaffRemoval; the locked-daily-operator guard needs the register,
     // so it is checked here before the payload is built.
-    if(!isDevRoot)return json({error:"Only the immutable DEV may permanently delete a STAFF profile."},403);
+    if(!isPermanentDeleteRoot)return json({error:"Only a ROOTS authority (DEV, DEV1 or ADMIN) may permanently delete a STAFF profile."},403);
     const staffName=String(body.staffName||"").trim();
     if(!staffName)return json({error:"STAFF name is required."},400);
     if(!row||!Number.isInteger(Number(row.version)))return json({error:"Central STAFF directory version is unavailable."},503);
@@ -1072,7 +1080,7 @@ Deno.serve(async(req)=>{
    return json({ok:true,version:(row?.version||0)+1});
  }
  if(action==="user-delete"){
-   if(!isDevRoot)return json({error:"Only immutable DEV may perform USER lifecycle operations."},403);
+   if(!isPermanentDeleteRoot)return json({error:"Only a ROOTS authority (DEV, DEV1 or ADMIN) may perform USER lifecycle operations."},403);
    const target=String(body.username||"").trim();
    if(!target)return json({error:"Username required"},400);
    if(target.toUpperCase()==="DEV"||bank.users.some((u:any)=>u.username.toLowerCase()===target.toLowerCase()&&u.tier==="OWNER"))return json({error:"The DEV root OWNER account cannot be deleted or removed."},403);
