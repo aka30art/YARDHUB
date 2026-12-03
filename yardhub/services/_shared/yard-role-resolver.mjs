@@ -66,6 +66,15 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
   }
   const missing = YARD_ROLE_DEPARTMENTS.filter((department) => !seen.has(department.toLocaleLowerCase("en-GB")));
   if (missing.length) throw new Error("WORKSITE ROLE must define exactly one access-level record for each approved department: " + missing.join(", "));
+  // Main Operator supervises DOWNTIME: a Worksite Role named "Main Operator" always
+  // carries SCPL MANAGE, even when its stored permission matrix still says INPUT.
+  // User decision 3 Dec 2026: Main Operator needs edit + manage Downtime access.
+  // The preset in yard-hub-settings-api seeds new roles with MANAGE; this override
+  // is what makes it apply to the existing LCTEST role, whose matrix is stored
+  // data and is not rewritten by the preset.
+  if (roleName.toLocaleLowerCase("en-GB") === "main operator") {
+    departments.SCPL = Object.freeze({ view: true, enter: true, edit: true, manage: true, level: "MANAGE" });
+  }
   return Object.freeze({ yardRoleId: role.id, name: roleName, departments: Object.freeze({ ...departments }) });
 }
 
