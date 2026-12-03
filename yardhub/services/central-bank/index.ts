@@ -428,14 +428,23 @@ Deno.serve(async(req)=>{
     let staffPhotos;
     try{staffPhotos=await deleteStaffPhotoObjects(db,removal.photo)}
     catch(error){return json({error:error instanceof Error?error.message:"Staff photo could not be deleted. STAFF profile was not deleted."},503)}
-    // Audit event in the same shape as the proven save-settings caller (lines
-    // ~986-992): details carry staffName plus before/after snapshots (after is
-    // null for a deletion), not a nested copy of the whole audit event. The
-    // save-settings commit is the only other caller of this RPC and it works
-    // live; staff-remove was the only caller whose details lacked before/after.
+    // Audit event in the same shape AND vocabulary as the proven save-settings
+    // caller (lines ~986-992): details carry staffName plus before/after
+    // snapshots (after is null for a deletion), not a nested copy of the whole
+    // audit event, and the action is one of the five actions save-settings
+    // ever sends (staff-created / staff-archived / staff-restored /
+    // staff-updated / staff-roles-updated). The RPC validates the action and
+    // rejects anything else with "Staff audit event action is invalid":
+    // buildStaffRemoval's STAFF_PERMANENTLY_REMOVED is not in that set, which
+    // is why the 3 Dec 2026 live delete failed after PR #25 fixed the details
+    // shape. Save-settings itself encodes a removed profile (before set,
+    // after null) as "staff-updated", so that is the action a permanent
+    // deletion must use here. The builder's own action is left untouched — it
+    // is a domain event, not this RPC's vocabulary — only the value sent to
+    // this RPC changes.
     const removedProfile=bank.staff.profiles[removal.staffName]||{};
     const removedBefore={onSiteRole:String(removedProfile.onSiteRole||""),status:String(removedProfile.status||"ACTIVE"),onSite:removedProfile.onSite!==false,station:String(removedProfile.station??removedProfile.assignedStation??""),stationLocked:removedProfile.stationLocked===true};
-    const {data:commit,error:commitError}=await db.rpc("downtime_commit_central_bank",{p_expected_version:Number(body.version),p_payload:removal.payload,p_username:currentUser.username,p_audit_details:{staff:true},p_staff_audit_events:[{action:removal.auditEvent.action,details:{staffName:removal.staffName,before:removedBefore,after:null,actorUserId:removal.auditEvent.actorUserId,actorUsername:removal.auditEvent.actorUsername}}]});
+    const {data:commit,error:commitError}=await db.rpc("downtime_commit_central_bank",{p_expected_version:Number(body.version),p_payload:removal.payload,p_username:currentUser.username,p_audit_details:{staff:true},p_staff_audit_events:[{action:"staff-updated",details:{staffName:removal.staffName,before:removedBefore,after:null,actorUserId:removal.auditEvent.actorUserId,actorUsername:removal.auditEvent.actorUsername}}]});
     // Surface the real RPC error instead of discarding it: user-staff-remove
     // already does this (commitError?.message || "USER removal commit failed."),
     // and the generic text hid the reason this commit failed.
