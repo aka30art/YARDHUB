@@ -23,6 +23,13 @@ const headers = {
 // stored data and are not rewritten by this preset; see the Main Operator override in
 // yard-role-resolver.mjs, which applies SCPL MANAGE to the existing role as well.
 const worksiteRoleDepartments = ["SCPL", "R&M", "Management", "SCFL", "Traffic"] as const;
+// Bulletin Board (optional sixth access row): Manager gets MANAGE, which also
+// approves purchase requests; every other preset gets INPUT (view and add).
+// Existing roles are stored data and are not rewritten by this preset.
+const bulletinPresetRow = (name: string) => {
+  const isManager = name === "Manager";
+  return { department: "Bulletin", can_view: true, can_enter: true, can_edit: isManager, can_manage: isManager };
+};
 const worksiteRolePresets = ([
   ["Manager", "Management"],
   ["Mechanic", "R&M"],
@@ -33,11 +40,11 @@ const worksiteRolePresets = ([
 ] as const).map(([name, home]) => ({
   name,
   description: "Preset Worksite Role · " + home,
-  permissions: worksiteRoleDepartments.map(department => {
+  permissions: [...worksiteRoleDepartments.map(department => {
     const on = department === home;
     const isMainOperator = name === "Main Operator";
     return { department, can_view: on, can_enter: on, can_edit: on && isMainOperator, can_manage: on && isMainOperator };
-  }),
+  }), bulletinPresetRow(name)],
 }));
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
@@ -386,7 +393,7 @@ Deno.serve(async (req: Request) => {
     const status = String(body.status || "DRAFT").toUpperCase();
     const permissions = Array.isArray(body.permissions) ? body.permissions : null;
     if (!name || name.length > 80 || description.length > 500 || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !permissions) {
-      return json({ error: "WORKSITE ROLE name, description, status and five-department permission matrix are required." }, 400);
+      return json({ error: "WORKSITE ROLE name, description, status and department permission matrix are required." }, 400);
     }
     const { data: saved, error: saveError } = await db.rpc("yard_role_save_definition", {
       p_role_id: roleId,
