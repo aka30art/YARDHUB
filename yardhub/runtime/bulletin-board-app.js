@@ -85,9 +85,9 @@ function pinCard(pin){
 function render(){
   const host=ensureWorkspace();if(!host)return;
   const canAdd=can('canAddBulletin');
-  const pinnedCount=pins.filter(pin=>pin.pinned===true).length;
+  const typeCounts={IDEA:0,REMINDER:0,MESSAGE:0,PURCHASE:0};
+  pins.forEach(pin=>{const key=String(pin.type||'').toUpperCase();if(key in typeCounts)typeCounts[key]++});
   const shown=sortedPins().filter(pin=>filter==='ALL'||String(pin.type||'').toUpperCase()===filter);
-  const purchaseCount=pins.filter(pin=>String(pin.type||'').toUpperCase()==='PURCHASE').length;
   const today=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
   host.innerHTML='<div class="gatelog-screen bulletin-screen">'
     +'<header class="gatelog-hero">'
@@ -102,7 +102,7 @@ function render(){
     +'</div></div>'
     +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BUL</span><span class="gatelog-title-light">LETIN</span></h1><p>NOTICEBOARD · IDEAS, REMINDERS, MESSAGES AND PURCHASE REQUESTS</p></div>'
     +'</header>'
-    +'<div class="gatelog-toolbar bulletin-stats"><div class="gatelog-kpis"><div class="gatelog-kpi"><strong>'+pins.length+'</strong><span>TOTAL PINS</span></div><div class="gatelog-kpi"><strong>'+pinnedCount+'</strong><span>PINNED</span></div><div class="gatelog-kpi"><strong>'+purchaseCount+'</strong><span>PURCHASE REQUESTS</span></div></div></div>'
+    +'<div class="gatelog-toolbar bulletin-stats"><div class="gatelog-kpis"><div class="gatelog-kpi bulletin-stat bulletin-stat--idea"><strong>'+typeCounts.IDEA+'</strong><span>IDEAS</span></div><div class="gatelog-kpi bulletin-stat bulletin-stat--reminder"><strong>'+typeCounts.REMINDER+'</strong><span>REMINDERS</span></div><div class="gatelog-kpi bulletin-stat bulletin-stat--message"><strong>'+typeCounts.MESSAGE+'</strong><span>MESSAGES</span></div><div class="gatelog-kpi bulletin-stat bulletin-stat--purchase"><strong>'+typeCounts.PURCHASE+'</strong><span>PURCHASE REQUESTS</span></div></div></div>'
     +(canAdd?'<div class="gatelog-toolbar-actions gatelog-new-visit-row bulletin-new-note-row"><button type="button" class="gatelog-action gatelog-action-primary" id="bulletinAddToggle">＋ ADD NOTE</button></div>':'')
     +'<div id="bulletinMessage" class="bulletin-message" role="status"></div>'
     +(canAdd&&addOpen?'<div class="bulletin-add"><h2>ADD A PIN</h2>'
