@@ -48,7 +48,10 @@ export function resolveYardRoleModulePermissions(resolvedRole) {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-function resolveAccessLevel(permissions) {
+// Exported for server-side save validation (yard-hub-settings-api
+// yard-role-save): a matrix that cannot map to a level here must
+// never reach the yard_role_save_definition RPC.
+export function resolveAccessLevel(permissions) {
   const { view, enter, edit, manage } = permissions;
   if (!view && !enter && !edit && !manage) return "OFF";
   if (view && !enter && !edit && !manage) return "READ ONLY";
