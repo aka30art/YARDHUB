@@ -7,10 +7,10 @@
   const roleLabels={OWNER:'OWNER · ROOT',DEVACC:'DEVACC',ADMIN:'ADMIN',MANAGER:'MANAGER',SUPERVISOR:'SUPERVISOR',MECHANIC:'MECHANIC',USER:'USER',SPECTATOR:'SPECTATOR'};
   const sections=[{key:'floor',label:'STAFF MANAGEMENT'},{key:'checkSheets',label:'DAILY'},{key:'repairMaintenance',label:'REPAIRS & MAINTENANCE'},{key:'repairMaintenanceMachinery',label:'R&M MACHINERY'}];
   const modes=['NONE','READ','INPUT','EDIT'];
-  const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic'];
+  const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic','Bulletin'];
   const yardPermissionLevels=['OFF','READ ONLY','INPUT','MANAGE'];
   // Visible names only: the stored department code stays the value everywhere.
-  const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic'};
+  const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic',Bulletin:'Bulletin Board (Bulletin)'};
   const yardDepartmentName=code=>yardDepartmentNames[code]||code;
   const yardLevelWords={'OFF':'no access','READ ONLY':'view only','INPUT':'view and add','MANAGE':'full access'};
   const staffDepartmentRules={SCPL:{roles:['Main Operator','Picking Line Crew']},'R&M':{role:'Mechanic'},Management:{role:'Manager'},SCFL:{role:'Floor Crew'},Traffic:{role:'Gateman'}};
@@ -719,7 +719,7 @@
     const host=$('yardHubRoleCards');if(!host||!state)return;
     host.replaceChildren();
     const catalogue=Array.isArray(state.roleCatalogue)?state.roleCatalogue:[];
-    if(!catalogue.length){host.appendChild(element('p','yard-hub-empty','No WORKSITE ROLES have been created. Create the first role and configure its five-department permission matrix.'));return}
+    if(!catalogue.length){host.appendChild(element('p','yard-hub-empty','No WORKSITE ROLES have been created. Create the first role and configure its department permission matrix.'));return}
     catalogue.forEach(role=>{
       const card=element('article','yard-hub-role-card');
       const head=element('header','yard-hub-role-card-head');
@@ -790,7 +790,7 @@
     if(saving||!isProtectedRoot())return;
     const name=String($('yardHubRoleName').value||'').trim(),description=String($('yardHubRoleDescription').value||'').trim(),status=String($('yardHubRoleStatus').value||'DRAFT');
     if(!name||name.length>80||description.length>500){setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
-    if(workingYardRolePermissions.length!==5||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setStatus('All five departments require a permission record.','error');return}
+    if(workingYardRolePermissions.length!==6||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setStatus('All six departments require a permission record.','error');return}
     if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setStatus('Choose one valid OFF, READ ONLY, INPUT or MANAGE level for every department.','error');return}
     setBusy(true);setStatus('SAVING WORKSITE ROLE…');
     try{
@@ -803,7 +803,7 @@
         throw new Error('GitHub accepted the WORKSITE ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. WORKSITE ROLE is NOT confirmed as saved.');
       }
       $('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
-      setStatus('WORKSITE ROLE AND FIVE-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('WORKSITE ROLE AND SIX-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
       setStatus(error.message||'Unable to save WORKSITE ROLE.','error');
       if(error.status===409){try{await loadState()}catch{}}
