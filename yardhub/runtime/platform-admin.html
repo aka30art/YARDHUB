@@ -83,11 +83,39 @@
 
       <div class="yardhub-platform-section">
         <h2>Companies</h2>
-        <table class="yardhub-platform-table" id="companyTable">
-          <thead><tr><th>Company</th><th>Login</th><th>Repository</th><th>Status</th><th></th></tr></thead>
-          <tbody id="companyRows"></tbody>
-        </table>
+        <div class="yardhub-platform-grid" id="companyTiles"></div>
         <p class="yardhub-platform-empty" id="companyEmpty" hidden>No companies yet.</p>
+        <p class="yardhub-platform-message" id="listMessage" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Company sub-menu: one company, its actions (no company data is opened here) -->
+    <section id="viewCompany" hidden>
+      <div class="yardhub-platform-topbar">
+        <button class="yardhub-platform-button secondary small" type="button" id="companyBackBtn">&lsaquo; BACK TO COMPANIES</button>
+        <button class="yardhub-platform-button secondary small" type="button" id="companyLogoutBtn">LOG OUT</button>
+      </div>
+      <div class="yardhub-platform-section">
+        <h2 id="companySubTitle">Company</h2>
+        <dl class="yardhub-platform-detail">
+          <div><dt>Company login</dt><dd id="companyDetailLogin">—</dd></div>
+          <div><dt>Data repository</dt><dd><span class="yardhub-platform-repo" id="companyDetailRepo">—</span></dd></div>
+          <div><dt>Status</dt><dd><span class="yardhub-platform-status active" id="companyDetailStatus">—</span></dd></div>
+          <div><dt>Created</dt><dd id="companyDetailCreated">—</dd></div>
+        </dl>
+      </div>
+      <div class="yardhub-platform-section">
+        <h2>Company access</h2>
+        <p class="yardhub-platform-note" style="margin:0 0 12px">Disabling a company stops it signing in. Users already signed in stay signed in until they log out.</p>
+        <button class="yardhub-platform-button danger" type="button" id="companyToggleBtn">DISABLE COMPANY</button>
+      </div>
+      <div class="yardhub-platform-section">
+        <h2>Modules</h2>
+        <p class="yardhub-platform-note" style="margin:0 0 6px">Disabled modules are locked on the company&rsquo;s WS PILOT menu from its next sign-in. STAFF MANAGEMENT cannot be disabled — it is needed to administer the company. DAILY is not built yet, so turning it off has no visible effect until DAILY ships.</p>
+        <div id="companyModules"></div>
+      </div>
+      <div class="yardhub-platform-section">
+        <h2>Reset password</h2>
         <form id="resetForm" class="yardhub-platform-form yardhub-platform-reset" autocomplete="off" hidden>
           <p class="wide" style="margin:0">Reset password for <strong id="resetName"></strong>. The company token is encrypted with the company password, so paste that company&rsquo;s repository token again (DEV cannot decrypt it).</p>
           <label>New company password<input name="newPassword" type="password" autocomplete="new-password" required minlength="12"></label>
@@ -96,8 +124,19 @@
           <button class="yardhub-platform-button" type="submit">SAVE NEW PASSWORD</button>
           <button class="yardhub-platform-button secondary" type="button" id="resetCancel">CANCEL</button>
         </form>
-        <p class="yardhub-platform-message" id="listMessage" role="status" aria-live="polite"></p>
+        <button class="yardhub-platform-button secondary" type="button" id="resetShowBtn">RESET PASSWORD</button>
       </div>
+      <div class="yardhub-platform-section">
+        <h2>Remove company</h2>
+        <p class="yardhub-platform-note" style="margin:0 0 12px">Removes the company straight away — there is no restore. The company can no longer sign in. Its private data repository is <strong>not</strong> deleted by this action; delete or archive it manually on GitHub if the data should go too.</p>
+        <button class="yardhub-platform-button danger" type="button" id="companyRemoveBtn">REMOVE COMPANY</button>
+        <form id="removeForm" class="yardhub-platform-form yardhub-platform-reset" autocomplete="off" hidden>
+          <label class="wide">Type the company name exactly to remove it<input name="confirmName" autocomplete="off" required></label>
+          <button class="yardhub-platform-button danger" type="submit">REMOVE <span id="removeCompanyName"></span></button>
+          <button class="yardhub-platform-button secondary" type="button" id="removeCancel">CANCEL</button>
+        </form>
+      </div>
+      <p class="yardhub-platform-message" id="companyMessage" role="status" aria-live="polite"></p>
     </section>
   </div>
 </div>
