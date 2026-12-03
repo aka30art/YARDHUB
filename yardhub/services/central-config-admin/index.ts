@@ -243,6 +243,7 @@ const yardHubDepartmentDefaults = [
   { id: "check-sheets", kind: "check-sheets", title: "DAILY", description: "INSPECTIONS & COMPLIANCE", enabled: true, order: 2, protected: false, submenus: [] },
   { id: "repairs-maintenance", kind: "repairs-maintenance", title: "R&M", description: "REPAIRS & MAINTENANCE", enabled: true, order: 3, protected: false, submenus: [] },
   { id: "hub-settings", kind: "hub-settings", title: "HUB SETTINGS", description: "WS PILOT CONFIGURATION & ACCESS CONTROL", enabled: true, order: 4, protected: true, submenus: [] },
+  { id: "bulletin", kind: "bulletin", title: "BULLETIN", description: "NOTICEBOARD · IDEAS, REMINDERS AND REQUESTS", enabled: true, order: 6, protected: true, submenus: [] },
 ];
 // Menus published by earlier releases can still carry the old product name in a saved
 // description. Show the current product name instead (display text only; ids, routes and
