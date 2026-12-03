@@ -179,7 +179,7 @@ async function writeJson(fetchImpl, token, platform, path, value, sha, message) 
   return result.json?.content?.sha || null;
 }
 
-const PLATFORM_MODULES = Object.freeze(["GATELOG", "DOWNTIME", "DAILY", "R&M", "STAFF"]);
+const PLATFORM_MODULES = Object.freeze(["GATELOG", "DOWNTIME", "DAILY", "R&M", "BULLETIN", "STAFF"]);
 function normaliseDisabledModules(value) {
   if (!Array.isArray(value)) return [];
   const seen = new Set();
