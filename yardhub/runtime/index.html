@@ -1318,10 +1318,26 @@ function syncPlatformModuleAccess(){
 }
 window.syncPlatformModuleAccess=syncPlatformModuleAccess;
 function syncDowntimeModuleAccess(){const tile=$('launchDowntimeBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('DOWNTIME');const allowed=canAccessDowntimeModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
+function canManageUsersRoot(){
+ // Permanent staff/user removal is a ROOTS action: any ROOTS authority
+ // (DEV, DEV1, ADMIN) may do it. Plus the DEV root account by tier, for a
+ // session whose rootsAuthority() is empty: OWNER is held only by the root,
+ // DEVACC is DEV-controlled and root-equivalent, and the DEV username is
+ // protected. A legacy ADMIN tier alone does NOT confer this, and a Yard
+ // Role (however senior) never does. Offline is refused before this is
+ // reached, by the first line of permission().
+ const root=rootsAuthority();
+ if(['DEV','DEV1','ADMIN'].includes(root))return true;
+ const tier=String(centralUser?.tier||privilegeFor(activeOperator)||'').toUpperCase();
+ const username=String(centralUser?.username||activeOperator||'').trim().toUpperCase();
+ if(username==='DEV')return true;
+ return ['OWNER','DEVACC'].includes(tier);
+}
 function permission(name){
  if(window.YARDHUB_GITHUB_OFFLINE===true&&/^(canManage|canEnter|canEdit|canDelete|canCreate|canAssign|canUnlock|canReset|canPublish|canControl|canUpload|canWipe)/.test(name))return false;
  const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management;
- if(name==='canManageUsers'||name==='canViewUsers')return root==='DEV';
+ if(name==='canManageUsers'||name==='canViewUsers')return canManageUsersRoot();
+
  if(['DEV','DEV1','ADMIN'].includes(root)){
   if(['canAccessYardHub','canAccessDowntime','canAccessRepairMaintenance'].includes(name))return true;
   if(['canManageUsers','canViewUsers','canManageAccessRights'].includes(name))return root==='DEV';
