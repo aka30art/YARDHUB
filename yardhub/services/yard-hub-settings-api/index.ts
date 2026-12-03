@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { resolveYardRoleModulePermissions, resolveYardRolePermissions } from "./_shared/yard-role-resolver.mjs";
+import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS } from "./_shared/yard-role-resolver.mjs";
 import { canAssignYardRoleToTarget, canInteractWithRootsTarget, resolveRootsAuthority, rootsCapabilities } from "./_shared/roots-authority.mjs";
 
 const allowedOrigin = "https://aka30art.github.io";
@@ -415,6 +415,30 @@ Deno.serve(async (req: Request) => {
     if (!name || name.length > 80 || description.length > 500 || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !permissions) {
       return json({ error: "WORKSITE ROLE name, description, status and department permission matrix are required." }, 400);
     }
+    // Validate the matrix with the resolver's own level rule before calling
+    // the RPC: only the five levels (OFF, READ ONLY, INPUT, EDIT, MANAGE) on
+    // the five departments plus the optional Bulletin row may be stored.
+    // A matrix that cannot resolve here can never resolve on read, so it is
+    // refused with the exact department named instead of the RPC's generic
+    // rejection. This does not weaken validation: EDIT and Bulletin remain
+    // valid — if the RPC rejects those, the translated error below says so.
+    {
+      const seenDepartments = new Set<string>();
+      for (const row of permissions as any[]) {
+        const department = String(row?.department || "").trim();
+        if (!YARD_ROLE_DEPARTMENTS.includes(department as any) && department !== YARD_ROLE_BULLETIN_DEPARTMENT) return json({ error: "WORKSITE ROLE department is not in the approved department catalogue." }, 400);
+        const departmentKey = department.toLocaleLowerCase("en-GB");
+        if (seenDepartments.has(departmentKey)) return json({ error: "A WORKSITE ROLE can have only one permission record per department." }, 400);
+        seenDepartments.add(departmentKey);
+        for (const permission of ["can_view", "can_enter", "can_edit", "can_manage"] as const) {
+          if (typeof row?.[permission] !== "boolean") return json({ error: "WORKSITE ROLE " + department + " permission must be an explicit boolean." }, 400);
+        }
+        try { resolveAccessLevel({ view: row.can_view, enter: row.can_enter, edit: row.can_edit, manage: row.can_manage }); }
+        catch { return json({ error: "WORKSITE ROLE " + department + " permissions must map to OFF, READ ONLY, INPUT, EDIT or MANAGE." }, 400); }
+      }
+      const missingDepartments = (YARD_ROLE_DEPARTMENTS as readonly string[]).filter((department) => !seenDepartments.has(department.toLocaleLowerCase("en-GB")));
+      if (missingDepartments.length) return json({ error: "WORKSITE ROLE must define exactly one access-level record for each approved department: " + missingDepartments.join(", ") }, 400);
+    }
     const { data: saved, error: saveError } = await db.rpc("yard_role_save_definition", {
       p_role_id: roleId,
       p_expected_version: expectedVersion,
@@ -426,7 +450,20 @@ Deno.serve(async (req: Request) => {
       p_actor_username: String(user.username),
       p_actor_display_name: String(user.displayName || user.username),
     });
-    if (saveError || !saved) return json({ error: saveError?.message?.includes("YARD_ROLE_VERSION_CONFLICT") ? "WORKSITE ROLE changed elsewhere. Refresh and try again." : saveError?.message || "WORKSITE ROLE definition could not be saved." }, 409);
+    if (saveError || !saved) {
+      if (saveError?.message?.includes("YARD_ROLE_VERSION_CONFLICT")) return json({ error: "WORKSITE ROLE changed elsewhere. Refresh and try again." }, 409);
+      // The database role-definition check (Supabase RPC yard_role_save_definition,
+      // outside this repo) rejects the request with its own generic message.
+      // Preserve that message verbatim and say what to try: the EDIT level and
+      // the Bulletin row are valid in this app but may not be accepted by the
+      // database check yet. A save with every department on OFF, READ ONLY,
+      // INPUT or MANAGE (no EDIT) distinguishes the two — if that saves, the
+      // check rejects EDIT; if it still fails, the check rejects the Bulletin
+      // row and only a Supabase RPC update can fix it.
+      const rpcMessage = saveError?.message || "WORKSITE ROLE definition could not be saved.";
+      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Database role-definition check rejected this save: " + rpcMessage + " This app supports the EDIT level and the Bulletin row, but the database check may only accept the older levels (OFF, READ ONLY, INPUT, MANAGE) and five departments. Try saving again with every department on OFF, READ ONLY, INPUT or MANAGE (no EDIT). If that still fails, the database check needs updating — Supabase function yard_role_save_definition must accept the Bulletin department row (and the EDIT level)." }, 409);
+      return json({ error: rpcMessage }, 409);
+    }
     return json({ ok: true, role: saved });
   }
 
