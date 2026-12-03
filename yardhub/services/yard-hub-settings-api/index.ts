@@ -18,6 +18,10 @@ const headers = {
 // The six fixed STAFF operational roles are preset as canonical Worksite Roles so they can be
 // assigned without being created first. Each preset gets INPUT on its own department and OFF
 // elsewhere; protected ROOTS can change the matrix afterwards in ACCESS AND RIGHTS.
+// Exception (user decision 3 Dec 2026): Main Operator supervises DOWNTIME, so its preset
+// gets SCPL MANAGE (view + enter + edit + manage) instead of INPUT. Existing roles are
+// stored data and are not rewritten by this preset; see the Main Operator override in
+// yard-role-resolver.mjs, which applies SCPL MANAGE to the existing role as well.
 const worksiteRoleDepartments = ["SCPL", "R&M", "Management", "SCFL", "Traffic"] as const;
 const worksiteRolePresets = ([
   ["Manager", "Management"],
@@ -31,7 +35,8 @@ const worksiteRolePresets = ([
   description: "Preset Worksite Role · " + home,
   permissions: worksiteRoleDepartments.map(department => {
     const on = department === home;
-    return { department, can_view: on, can_enter: on, can_edit: false, can_manage: false };
+    const isMainOperator = name === "Main Operator";
+    return { department, can_view: on, can_enter: on, can_edit: on && isMainOperator, can_manage: on && isMainOperator };
   }),
 }));
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
