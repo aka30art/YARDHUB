@@ -16,12 +16,19 @@ const headers = {
   "Content-Type": "application/json",
 };
 // The six fixed STAFF operational roles are preset as canonical Worksite Roles so they can be
-// assigned without being created first. Each preset gets INPUT on its own department and OFF
-// elsewhere; protected ROOTS can change the matrix afterwards in ACCESS AND RIGHTS.
-// Exception (user decision 3 Dec 2026): Main Operator supervises DOWNTIME, so its preset
-// gets SCPL MANAGE (view + enter + edit + manage) instead of INPUT. Existing roles are
+// assigned without being created first. Each preset gets its home-department level below and
+// OFF elsewhere; protected ROOTS can change the matrix afterwards in ACCESS AND RIGHTS.
+// Home levels (user decision 3 Dec 2026 — presets are seed-only, existing roles are
 // stored data and are not rewritten by this preset; see the Main Operator override in
-// yard-role-resolver.mjs, which applies SCPL MANAGE to the existing role as well.
+// yard-role-resolver.mjs, which applies SCPL MANAGE to the existing role as well):
+// Manager: Management MANAGE — edits staff profiles, manages the staff directory and
+// assigns Yard Roles (assign-user-role requires Management MANAGE, EDIT cannot cover it).
+// Gateman: Traffic EDIT — DEPARTs vehicles and edits visits; cannot delete visits or
+// manage customers/waste types (MANAGE-only). Mechanic: R&M EDIT — updates faults, adds
+// notes, attaches evidence and marks SOLVED; cannot delete faults or manage presets
+// (MANAGE-only). Main Operator: SCPL MANAGE (unchanged). Picking Line Crew: SCPL INPUT
+// (unchanged). Floor Crew: SCFL INPUT (unchanged) — SCFL has no connected module, so
+// this role still opens no module; no module was invented for it.
 const worksiteRoleDepartments = ["SCPL", "R&M", "Management", "SCFL", "Traffic"] as const;
 // Bulletin Board (optional sixth access row): Manager gets MANAGE, which also
 // approves purchase requests; every other preset gets INPUT (view and add).
@@ -30,6 +37,20 @@ const bulletinPresetRow = (name: string) => {
   const isManager = name === "Manager";
   return { department: "Bulletin", can_view: true, can_enter: true, can_edit: isManager, can_manage: isManager };
 };
+const worksiteRoleHomeLevels: Record<string, "INPUT" | "EDIT" | "MANAGE"> = {
+  "Manager": "MANAGE",
+  "Mechanic": "EDIT",
+  "Picking Line Crew": "INPUT",
+  "Floor Crew": "INPUT",
+  "Gateman": "EDIT",
+  "Main Operator": "MANAGE",
+};
+const levelFlags = (level: string) => ({
+  can_view: level !== "OFF",
+  can_enter: ["INPUT", "EDIT", "MANAGE"].includes(level),
+  can_edit: ["EDIT", "MANAGE"].includes(level),
+  can_manage: level === "MANAGE",
+});
 const worksiteRolePresets = ([
   ["Manager", "Management"],
   ["Mechanic", "R&M"],
@@ -41,9 +62,8 @@ const worksiteRolePresets = ([
   name,
   description: "Preset Worksite Role · " + home,
   permissions: [...worksiteRoleDepartments.map(department => {
-    const on = department === home;
-    const isMainOperator = name === "Main Operator";
-    return { department, can_view: on, can_enter: on, can_edit: on && isMainOperator, can_manage: on && isMainOperator };
+    const level = department === home ? worksiteRoleHomeLevels[name] : "OFF";
+    return { department, ...levelFlags(level) };
   }), bulletinPresetRow(name)],
 }));
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });

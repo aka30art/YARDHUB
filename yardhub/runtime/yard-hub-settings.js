@@ -8,11 +8,11 @@
   const sections=[{key:'floor',label:'STAFF MANAGEMENT'},{key:'checkSheets',label:'DAILY'},{key:'repairMaintenance',label:'REPAIRS & MAINTENANCE'},{key:'repairMaintenanceMachinery',label:'R&M MACHINERY'}];
   const modes=['NONE','READ','INPUT','EDIT'];
   const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic','Bulletin'];
-  const yardPermissionLevels=['OFF','READ ONLY','INPUT','MANAGE'];
+  const yardPermissionLevels=['OFF','READ ONLY','INPUT','EDIT','MANAGE'];
   // Visible names only: the stored department code stays the value everywhere.
   const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic',Bulletin:'Bulletin Board (Bulletin)'};
   const yardDepartmentName=code=>yardDepartmentNames[code]||code;
-  const yardLevelWords={'OFF':'no access','READ ONLY':'view only','INPUT':'view and add','MANAGE':'full access'};
+  const yardLevelWords={'OFF':'no access','READ ONLY':'view only','INPUT':'view and add','EDIT':'view, add and edit','MANAGE':'full access'};
   const staffDepartmentRules={SCPL:{roles:['Main Operator','Picking Line Crew']},'R&M':{role:'Mechanic'},Management:{role:'Manager'},SCFL:{role:'Floor Crew'},Traffic:{role:'Gateman'}};
   const allRoles=()=>[...roles.filter(role=>!(workingPayload?.retiredTiers||[]).includes(role)),...(Array.isArray(workingPayload?.customTiers)?workingPayload.customTiers:[])];
   let state=null,workingPayload=null,editingUsername=null,saving=false,myHubTier=null,myCanManageSettings=false,accessRefresh=null;
@@ -702,6 +702,7 @@
     if(!v&&!e&&!d&&!m)return 'OFF';
     if(v&&!e&&!d&&!m)return 'READ ONLY';
     if(v&&e&&!d&&!m)return 'INPUT';
+    if(v&&e&&d&&!m)return 'EDIT';
     if(v&&e&&d&&m)return 'MANAGE';
     return 'INVALID · REVIEW';
   }
@@ -710,6 +711,7 @@
       'OFF':{can_view:false,can_enter:false,can_edit:false,can_manage:false},
       'READ ONLY':{can_view:true,can_enter:false,can_edit:false,can_manage:false},
       'INPUT':{can_view:true,can_enter:true,can_edit:false,can_manage:false},
+      'EDIT':{can_view:true,can_enter:true,can_edit:true,can_manage:false},
       'MANAGE':{can_view:true,can_enter:true,can_edit:true,can_manage:true}
     }[level];
     if(!flags)throw new Error('Select one valid WORKSITE ROLE access level.');
@@ -794,7 +796,7 @@
     const name=String($('yardHubRoleName').value||'').trim(),description=String($('yardHubRoleDescription').value||'').trim(),status=String($('yardHubRoleStatus').value||'DRAFT');
     if(!name||name.length>80||description.length>500){setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
     if(workingYardRolePermissions.length!==6||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setStatus('All six departments require a permission record.','error');return}
-    if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setStatus('Choose one valid OFF, READ ONLY, INPUT or MANAGE level for every department.','error');return}
+    if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setStatus('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.','error');return}
     setBusy(true);setStatus('SAVING WORKSITE ROLE…');
     try{
       const saved=await callApi('yard-role-save',{roleId:editingYardRoleId||undefined,version:editingYardRoleVersion,name,description,status,permissions:workingYardRolePermissions});
