@@ -79,8 +79,13 @@ Deno.serve(async (req: Request) => {
   // canManageGateman above. Non-canonical users keep the legacy tier rule.
   const canManageDailyGateman=isProtectedRoot||(resolvedYardRole?canTrafficEdit:bank.payload.tiers?.[legacyTier]?.canManageAssignments===true);
   const canExportReports=isProtectedRoot||(resolvedYardRole?canTrafficView:bank.payload.tiers?.[legacyTier]?.canExportReports===true);
-  const canInputTraffic=isProtectedRoot||(resolvedYardRole?canTrafficInput:true);
-  const canEditTraffic=isProtectedRoot||(resolvedYardRole?canTrafficEdit:true);
+  // Non-canonical (legacy-tier) users have no canonical Traffic row, so they
+  // must not default to ENTER/EDIT: there is no legacy tier mapping that
+  // confers Traffic access, and both default to false until such a mapping is
+  // explicitly decided. ROOTS keep full access above; canonical users keep
+  // exactly what their resolved role grants.
+  const canInputTraffic=isProtectedRoot||(resolvedYardRole?canTrafficInput:false);
+  const canEditTraffic=isProtectedRoot||(resolvedYardRole?canTrafficEdit:false);
   if(resolvedYardRole){
     if(["customer-arrival","customer-save","vehicle-save","arrival"].includes(action)&&!canInputTraffic)return json({error:"Traffic ENTER permission is required."},403);
     if(["departure","visit-update"].includes(action)&&!canEditTraffic)return json({error:"Traffic EDIT permission is required."},403);
