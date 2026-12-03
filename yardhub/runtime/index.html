@@ -20,7 +20,7 @@ button:hover{filter:brightness(1.18);border-color:#648398}button:active{transfor
 main{padding:24px;max-width:1700px;width:100%;margin:auto}
 .top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:17px}.top h1{font-size:25px;margin:0;font-weight:900;letter-spacing:-.5px}.muted{color:var(--muted)}
 .weekbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.weeklabel{font-weight:800;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
-.weeklyKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 15px}.kpi{padding:14px 16px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;box-shadow:var(--shadow)}.kpi span{display:block;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.5px}.kpi strong{display:block;font-size:25px;font-weight:900;margin-top:4px}.kpi.blue{background:linear-gradient(145deg,#0c3760,#102638);border-color:#2163a3}.kpi.blue strong{color:#4aa3ff}
+.weeklyKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 15px}.kpi{padding:14px 16px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;box-shadow:var(--shadow)}.kpi span{display:block;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.5px}.kpi strong{display:block;font-size:25px;font-weight:900;margin-top:4px}.kpi.blue{background:linear-gradient(145deg,#0c3760,#102638);border-color:#2163a3}.kpi.blue strong{color:#4aa3ff}.kpi.run-green,.stat.run-green{background:linear-gradient(145deg,#14532d,#0b2e18);border-color:#22c55e}.kpi.run-green strong,.stat.run-green strong{color:#4ade80}.kpi.run-yellow,.stat.run-yellow{background:linear-gradient(145deg,#3a2f10,#221c0b);border-color:#eab308}.kpi.run-yellow strong,.stat.run-yellow strong{color:#ffd21b}.kpi.run-orange,.stat.run-orange{background:linear-gradient(145deg,#431407,#220b05);border-color:#f97316}.kpi.run-orange strong,.stat.run-orange strong{color:#fb923c}.kpi.run-red,.stat.run-red{background:linear-gradient(145deg,#450a0a,#220505);border-color:#ef4444}.kpi.run-red strong,.stat.run-red strong{color:#f87171}
 .days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:15px 0 18px}
 .day{padding:14px 8px;text-align:center;min-height:100px;background:linear-gradient(145deg,#172b3a,#0d1b26);border:1px solid #3a5264;border-radius:12px;box-shadow:0 5px 14px #0002}.day.selected{background:linear-gradient(145deg,#ffd21b,#f0b700);color:#101820;border-color:#ffda33;box-shadow:0 5px 20px #ffc40025}.day small{display:block;font-weight:700;opacity:.82}
 .layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,.8fr);gap:14px}
@@ -1016,8 +1016,8 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <h2 id="dailyStatsHeading" class="daily-stats-heading">DAY AT A GLANCE</h2>
 <div class="weeklyKpis">
 <div class="kpi"><span>DOWNTIME</span><strong id="topWeekDown">00h 00m</strong></div>
-<div class="kpi blue"><span>DOWNTIME %</span><strong id="topWeekPct">0.0%</strong></div>
-<div class="kpi blue"><span>RUNNING %</span><strong id="topWeekRunPct">0.0%</strong></div>
+<div class="kpi"><span>DOWNTIME %</span><strong id="topWeekPct">0.0%</strong></div>
+<div class="kpi run-red"><span>RUNNING %</span><strong id="topWeekRunPct">0.0%</strong></div>
 </div>
 </section>
 <div id="plantStatusControls" class="plant-status-row" style="display:none" hidden aria-hidden="true">
@@ -1060,8 +1060,8 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div class="stat"><small>Net available time</small><strong id="net">—</strong></div>
 <div class="stat highlight"><small>Total downtime</small><strong id="downtime">00h 00m</strong></div>
 <div class="stat"><small>Actual running time</small><strong id="running">—</strong></div>
-<div class="stat"><small>Downtime %</small><strong id="downPct">0.0%</strong></div>
-<div class="stat"><small>Running %</small><strong id="runPct">0.0%</strong></div>
+<div class="stat highlight"><small>Downtime %</small><strong id="downPct">0.0%</strong></div>
+<div class="stat run-red"><small>Running %</small><strong id="runPct">0.0%</strong></div>
 </div></div>
 </aside>
 <div class="panel weekly wide unified-weekly-panel">
@@ -1091,9 +1091,9 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <h3>Weekly total</h3>
 <div class="stats">
 <div class="stat highlight"><small>Overall downtime</small><strong id="weekDown">00h 00m</strong></div>
-<div class="stat"><small>Overall downtime %</small><strong id="weekPct">0.0%</strong></div>
+<div class="stat highlight"><small>Overall downtime %</small><strong id="weekPct">0.0%</strong></div>
 <div class="stat"><small>Net available time</small><strong id="weekNet">00h 00m</strong></div>
-<div class="stat"><small>Overall running %</small><strong id="weekRunPct">0.0%</strong></div>
+<div class="stat run-red"><small>Overall running %</small><strong id="weekRunPct">0.0%</strong></div>
 </div>
 </div>
 </div>
@@ -1607,6 +1607,12 @@ function calc(d){const ms=mins(d.machineStart),s=ms===null?mins(d.start):ms,e=mi
 function configuredBreakMinutes(dayName){const cfg=state.shiftSchedule?.[dayName]||STANDARD_SHIFT[dayName];return cfg?Math.max(0,(Number(cfg.break1)||0)+(Number(cfg.break2)||0)):0}
 function fmt(n){n=Math.max(0,Math.round(n));return String(Math.floor(n/60)).padStart(2,'0')+'h '+String(n%60).padStart(2,'0')+'m'}
 function pct(n){return n.toFixed(1)+'%'}
+ // Running % tile colour bands (user decision 3 Dec 2026). The stated bands
+ // leave gaps (88–87.9, 65–64.4, 51–50.9), so they are read as continuous
+ // ranges honouring the stated boundaries: >=88 green, >=65 yellow,
+ // >=51 orange, below 51 red.
+ function runBandClass(value){const n=Number(value)||0;return n>=88?'run-green':n>=65?'run-yellow':n>=51?'run-orange':'run-red'}
+ function paintRunPctTile(elementId,value){const el=$(elementId);if(!el)return;const tile=el.closest('.kpi,.stat');if(!tile)return;tile.classList.remove('run-green','run-yellow','run-orange','run-red');tile.classList.add(runBandClass(value))}
 function prettyDate(v){if(!v)return '—';let [y,m,d]=v.split('-');return d+'/'+m+'/'+y}
 function weekLabel(){let a=weekStart,b=plus(a,5);let f=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});$('weekLabel').textContent=f(a)+' – '+f(b)}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1671,13 +1677,13 @@ $('unlockDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyO
 $('dailyOperatorModal')?.addEventListener('click',event=>{if(event.target===$('dailyOperatorModal'))$('dailyOperatorModal').classList.remove('show')});
 function render(){renderActiveAccountIndicator();renderDailyOperatorSummary();renderPlantOperatorControl();renderCrewSwitchboardTrigger();weekLabel();$('dayTabs').innerHTML=DAYS.map((n,i)=>{let d=week().days[i],c=calc(d);return '<button class="day '+(i===selected?'selected':'')+'" data-day="'+i+'">'+n.slice(0,3).toUpperCase()+'<small>'+prettyDate(d.date)+'</small><small>'+fmt(c.down)+'</small></button>'}).join('');
 document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.day);render()});
-let d=day(),c=calc(d);if(centralReady&&!dailyOperatorFetched.has(d.date))loadDailyOperatorRange(d.date,d.date);$('dayHeading').textContent=DAYS[selected].toUpperCase()+' · '+prettyDate(d.date);const duty=$('onDuty');if(duty){const todayRecord=dailyOperatorRecords[iso(today)],todayOperator=todayRecord?.operator_name||'';duty.textContent='OPERATOR ON DUTY TODAY · '+(todayOperator?todayOperator.toUpperCase()+(todayRecord.is_locked?' · LOCKED':' · UNLOCKED'):'NOT ASSIGNED');duty.style.color=todayOperator?'#ffd21b':'#f2a7a0';}
+let d=day(),c=calc(d);if(centralReady){const weekFrom=iso(weekStart),weekTo=iso(plus(weekStart,5)),weekDates=[];for(let time=Date.parse(weekFrom+'T00:00:00Z');time<=Date.parse(weekTo+'T00:00:00Z');time+=86400000)weekDates.push(new Date(time).toISOString().slice(0,10));if(!weekDates.every(date=>dailyOperatorFetched.has(date)))loadDailyOperatorRange(weekFrom,weekTo);}$('dayHeading').textContent=DAYS[selected].toUpperCase()+' · '+prettyDate(d.date);const duty=$('onDuty');if(duty){const todayRecord=dailyOperatorRecords[iso(today)],todayOperator=todayRecord?.operator_name||'';duty.textContent='OPERATOR ON DUTY TODAY · '+(todayOperator?todayOperator.toUpperCase()+(todayRecord.is_locked?' · LOCKED':' · UNLOCKED'):'NOT ASSIGNED');duty.style.color=todayOperator?'#ffd21b':'#f2a7a0';}
 $('entriesBody').innerHTML=d.entries.length?d.entries.map((e,i)=>'<tr class="entrycompact"><td colspan="5"><button class="entrytile" data-detail="'+i+'"><span class="entrynumber">#'+String(i+1).padStart(2,'02')+'</span><span class="entrymain"><b>'+safe(e.area)+'</b><small>'+safe(e.reason)+'</small></span><span class="entryduration">'+String(e.hours||0).padStart(2,'0')+':'+String(e.minutes||0).padStart(2,'0')+'</span><span class="entrychevron">›</span></button></td></tr>').join(''):'<tr><td colspan="5" class="empty">No downtime entries recorded for this day.</td></tr>';
 document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openDetails(Number(b.dataset.detail)));
-$('scheduled').textContent=fmt(c.scheduled);$('breakExcludedStat').textContent=fmt(c.breakDeduction);$('net').textContent=fmt(c.net);$('downtime').textContent=fmt(c.down);$('running').textContent=fmt(c.run);$('downPct').textContent=pct(c.downPct);$('runPct').textContent=pct(c.runPct);$('dayFootnote').textContent=c.over?'Warning: recorded downtime exceeds net available plant time. Check the entries.':'Changes sync automatically when the central connection is available.';$('dayFootnote').hidden=!c.over;
+$('scheduled').textContent=fmt(c.scheduled);$('breakExcludedStat').textContent=fmt(c.breakDeduction);$('net').textContent=fmt(c.net);$('downtime').textContent=fmt(c.down);$('running').textContent=fmt(c.run);$('downPct').textContent=pct(c.downPct);$('runPct').textContent=pct(c.runPct);paintRunPctTile('runPct',c.runPct);$('dayFootnote').textContent=c.over?'Warning: recorded downtime exceeds net available plant time. Check the entries.':'Changes sync automatically when the central connection is available.';$('dayFootnote').hidden=!c.over;
 let totals=week().days.map(calc),totalNet=totals.reduce((a,x)=>a+x.net,0),totalDown=totals.reduce((a,x)=>a+x.down,0),totalRun=Math.max(0,totalNet-totalDown);renderWeeklyIntelligence();if($("undoBtn"))$("undoBtn").disabled=!state.undoAction;$("dayHeading").textContent=DAYS[selected].toUpperCase();
-$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];return '<tr class="'+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.machineStart||x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+safe(dailyOperatorRecords[x.date]?.operator_name||x.operator||'—')+'</td></tr>'}).join('');
-$('topWeekDown').textContent=fmt(c.down);$('topWeekPct').textContent=pct(c.downPct);$('topWeekRunPct').textContent=pct(c.runPct);$('weekDown').textContent=fmt(totalDown);$('weekNet').textContent=fmt(totalNet);$('weekPct').textContent=pct(totalNet?totalDown/totalNet*100:0);$('weekRunPct').textContent=pct(totalNet?totalRun/totalNet*100:0);
+$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];return '<tr class="'+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.machineStart||x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+safe(dailyOperatorRecords[x.date]?.operator_name||'NOT ASSIGNED')+'</td></tr>'}).join('');
+$('topWeekDown').textContent=fmt(c.down);$('topWeekPct').textContent=pct(c.downPct);$('topWeekRunPct').textContent=pct(c.runPct);$('weekDown').textContent=fmt(totalDown);$('weekNet').textContent=fmt(totalNet);$('weekPct').textContent=pct(totalNet?totalDown/totalNet*100:0);$('weekRunPct').textContent=pct(totalNet?totalRun/totalNet*100:0);paintRunPctTile('topWeekRunPct',c.runPct);paintRunPctTile('weekRunPct',totalNet?totalRun/totalNet*100:0);
 enforceOperatorMode();
 }
 let detailIndex=-1;
@@ -1789,7 +1795,7 @@ $('returnMainMenu')?.addEventListener('click',()=>{if(document.querySelector('.s
 document.querySelectorAll('.nav').forEach(b=>b.onclick=e=>{if(b.classList.contains('overview-link')){e.preventDefault();openPlantOverview();return;}document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view));if(b.dataset.view==='settings'){showSettingsHub();renderSettingsHub();$('subtitle').textContent='Settings hub · Administration and configuration'}else $('subtitle').textContent=b.dataset.view==='weekly'?'Weekly recording sheet · Monday–Saturday':b.dataset.view==='reports'?'Weekly reports archive':b.dataset.view==='settings'?'Manage users and settings':'Manage users and settings';if(b.dataset.view==='reports')renderArchive();if(b.dataset.view==='settings'){renderOperatorRosterAdmin();renderReasonPresetSettings();renderShiftSchedule();renderDailyTaskSettings();enforceOperatorMode();renderSettingsHub()}});
 
 
-function reportData(){let w=week(),days=w.days.map((d,i)=>({name:DAYS[i],...d,operator:dailyOperatorRecords[d.date]?.operator_name||d.operator||'Not assigned',calc:calc(d)})),net=days.reduce((a,d)=>a+d.calc.net,0),down=days.reduce((a,d)=>a+d.calc.down,0),causes={};days.forEach(d=>d.entries.forEach(e=>{causes[e.reason]=(causes[e.reason]||0)+durationMinutes(e)}));let top=Object.entries(causes).sort((a,b)=>b[1]-a[1]),prev=state.weeks[iso(plus(weekStart,-7))],prevDown=prev?prev.days.reduce((a,d)=>a+calc(d).down,0):null;return {week:key(),created:new Date().toISOString(),days,totalNet:net,totalDown:down,totalPct:net?down/net*100:0,totalRun:Math.max(0,net-down),totalRunPct:net?Math.max(0,net-down)/net*100:0,topCauses:top,prevDown,weekDelta:prevDown===null?null:down-prevDown}}
+function reportData(){let w=week(),days=w.days.map((d,i)=>({name:DAYS[i],...d,operator:dailyOperatorRecords[d.date]?.operator_name||'Not assigned',calc:calc(d)})),net=days.reduce((a,d)=>a+d.calc.net,0),down=days.reduce((a,d)=>a+d.calc.down,0),causes={};days.forEach(d=>d.entries.forEach(e=>{causes[e.reason]=(causes[e.reason]||0)+durationMinutes(e)}));let top=Object.entries(causes).sort((a,b)=>b[1]-a[1]),prev=state.weeks[iso(plus(weekStart,-7))],prevDown=prev?prev.days.reduce((a,d)=>a+calc(d).down,0):null;return {week:key(),created:new Date().toISOString(),days,totalNet:net,totalDown:down,totalPct:net?down/net*100:0,totalRun:Math.max(0,net-down),totalRunPct:net?Math.max(0,net-down)/net*100:0,topCauses:top,prevDown,weekDelta:prevDown===null?null:down-prevDown}}
 let pdfLibrariesPromise=null;
 function loadPdfScript(src){
  return new Promise((resolve,reject)=>{
