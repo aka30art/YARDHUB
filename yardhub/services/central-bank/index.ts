@@ -299,6 +299,11 @@ Deno.serve(async(req)=>{
    Object.assign(priv,{canManageStaff:true,canEnterStaff:true,canEditStaff:true,canViewStaff:true,canManageAssignments:true,canViewAssignments:true});
    Object.assign(priv,{canViewBulletin:true,canAddBulletin:true,canManageBulletin:true,canApproveBulletin:true});
  }
+ // Bulletin Board is a ROOTS action too (PR #24 rule): the DEV root account
+ // by tier/username may add, pin, remove and approve even when no ROOTS
+ // assignment resolves in this session. isPermanentDeleteRoot already
+ // encodes that rule; the canonical Bulletin row is checked above.
+ if(isPermanentDeleteRoot)Object.assign(priv,{canViewBulletin:true,canAddBulletin:true,canManageBulletin:true,canApproveBulletin:true});
  // Ordinary USER directory operations follow Staff Management MANAGE; protected control-plane governance remains immutable DEV-only.
  priv.canManageUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&moduleRights["Staff & Management"]?.manage===true);priv.canViewUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&(moduleRights["Staff & Management"]?.view===true||moduleRights["Staff & Management"]?.manage===true));
  const isCentralAdmin=isDevRoot;
