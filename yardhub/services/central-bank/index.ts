@@ -108,6 +108,7 @@ function normalizeBank(p:any){
  b.tiers=Object.fromEntries(tiers.map(tier=>[tier,{...tierDefault[tier],...(storedTiers[tier]||{})}]));
  for(const [tier,permissions] of Object.entries(lockedRolePrivileges))Object.assign(b.tiers[tier],permissions);
  b.staff=b.staff||{roster:[],profiles:{}};
+ b.bulletin=b.bulletin&&Array.isArray(b.bulletin.pins)?{pins:b.bulletin.pins.filter((pin:any)=>pin&&typeof pin==="object")}:{pins:[]};
  b.statsSource=b.statsSource||{weeks:b.appData.weeks||{}};
  return b;
 }
@@ -282,6 +283,10 @@ Deno.serve(async(req)=>{
      canViewDailyTasks:downtime.view,canManageDailyTasks:downtime.manage===true,
      canAddDowntimeReasons:downtime.manage===true,
    });
+   // Bulletin Board: optional sixth access row. MANAGE on Bulletin also
+   // approves purchase requests (there is no separate approve flag).
+   const bulletinRights=moduleRights["Bulletin Board"]||{};
+   Object.assign(priv,{canViewBulletin:bulletinRights.view===true,canAddBulletin:bulletinRights.enter===true,canManageBulletin:bulletinRights.manage===true,canApproveBulletin:bulletinRights.manage===true});
  }
  if(isRootAuthority){
    Object.assign(priv,{
@@ -292,6 +297,7 @@ Deno.serve(async(req)=>{
      Object.assign(priv,{canManageSettings:true,canManageAccessRights:false});
    }
    Object.assign(priv,{canManageStaff:true,canEnterStaff:true,canEditStaff:true,canViewStaff:true,canManageAssignments:true,canViewAssignments:true});
+   Object.assign(priv,{canViewBulletin:true,canAddBulletin:true,canManageBulletin:true,canApproveBulletin:true});
  }
  // Ordinary USER directory operations follow Staff Management MANAGE; protected control-plane governance remains immutable DEV-only.
  priv.canManageUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&moduleRights["Staff & Management"]?.manage===true);priv.canViewUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&(moduleRights["Staff & Management"]?.view===true||moduleRights["Staff & Management"]?.manage===true));
@@ -431,6 +437,66 @@ Deno.serve(async(req)=>{
     if(commitError||!commit)return json({error:commitError?.message?.includes("VERSION_CONFLICT")?"Central STAFF directory changed. Refresh and retry the removal.":commitError?.message||"STAFF removal commit failed."},409);
     return json({ok:true,version:Number(commit.version),staffName:removal.staffName,staffId:removal.staffId,staffPhotoObjectRemoved:staffPhotos.bucketObjectsRemoved,staffGithubOriginalDeleted:staffPhotos.githubOriginalDeleted});
   }
+
+ // Bulletin Board pins (company-bound, top-level bank.bulletin.pins).
+ // Commit via direct conditional update, as staff-save does: the
+ // downtime_commit_central_bank RPC carries staff-shaped audit events only.
+ const bulletinPins=():any[]=>Array.isArray(bank.bulletin?.pins)?bank.bulletin.pins.slice():[];
+ const bulletinPinShape=(pin:any)=>({id:String(pin?.id||""),type:String(pin?.type||""),title:String(pin?.title||""),body:String(pin?.body||""),author:String(pin?.author||""),authorUserId:String(pin?.authorUserId||""),createdAt:String(pin?.createdAt||""),pinned:pin?.pinned===true,status:String(pin?.status||"OPEN"),approvedBy:pin?.approvedBy?String(pin.approvedBy):null,approvedAt:pin?.approvedAt?String(pin.approvedAt):null});
+ const commitBulletinPins=async(pins:any[],actionName:string,details:any)=>{
+   bank.bulletin={pins:pins.map(bulletinPinShape)};
+   const {data:write,error}=await db.from("downtime_central_bank").update({payload:bank,version:(row?.version||0)+1,updated_at:new Date().toISOString()}).eq("id",1).eq("version",Number(body.version)).select("id").maybeSingle();
+   if(error||!write)return json({error:"Bulletin changed in another session. Refresh and try again."},409);
+   await db.from("downtime_central_audit").insert({username:currentUser.username,action:actionName,details});
+   return json({ok:true,version:(row?.version||0)+1,pins:bank.bulletin.pins});
+ };
+ const bulletinVersionCheck=()=>{
+   if(!row||!Number.isInteger(Number(row.version)))return json({error:"Central data bank version is unavailable."},503);
+   if(!Number.isInteger(Number(body.version))||Number(body.version)!==Number(row.version))return json({error:"Bulletin changed in another session. Refresh and try again."},409);
+   return null;
+ };
+ if(action==="bulletin-add"){
+   if(!priv.canAddBulletin)return json({error:"Bulletin Board INPUT permission is required to add a pin."},403);
+   const type=String(body.type||"").toUpperCase();
+   if(!["IDEA","REMINDER","MESSAGE","PURCHASE"].includes(type))return json({error:"Pin type must be IDEA, REMINDER, MESSAGE or PURCHASE."},400);
+   const title=String(body.title||"").trim(),pinBody=String(body.body||"").trim();
+   if(!title||title.length>80||!pinBody||pinBody.length>500)return json({error:"Pin title (1-80 characters) and message (1-500 characters) are required."},400);
+   const versionError=bulletinVersionCheck();if(versionError)return versionError;
+   const pins=bulletinPins();
+   if(pins.length>=200)return json({error:"The bulletin board is full (200 pins). Remove a pin before adding another."},409);
+   const pin={id:crypto.randomUUID(),type,title,body:pinBody,author:String(currentUser.displayName||currentUser.username||""),authorUserId:String(currentUser.userId||""),createdAt:new Date().toISOString(),pinned:false,status:type==="PURCHASE"?"PENDING":"OPEN",approvedBy:null,approvedAt:null};
+   pins.push(pin);
+   return commitBulletinPins(pins,"bulletin-add",{pinId:pin.id,type,title});
+ }
+ if(action==="bulletin-pin"){
+   if(!priv.canManageBulletin)return json({error:"Bulletin Board MANAGE permission is required to pin or unpin."},403);
+   const pinId=String(body.pinId||"");
+   const pins=bulletinPins();const pin=pins.find((p:any)=>String(p?.id)===pinId);
+   if(!pin)return json({error:"Pin not found. Refresh and try again."},404);
+   const versionError=bulletinVersionCheck();if(versionError)return versionError;
+   pin.pinned=body.pinned===true;
+   return commitBulletinPins(pins,"bulletin-pin",{pinId,pinned:pin.pinned});
+ }
+ if(action==="bulletin-remove"){
+   if(!priv.canManageBulletin)return json({error:"Bulletin Board MANAGE permission is required to remove a pin."},403);
+   const pinId=String(body.pinId||"");
+   const pins=bulletinPins();const index=pins.findIndex((p:any)=>String(p?.id)===pinId);
+   if(index<0)return json({error:"Pin not found. Refresh and try again."},404);
+   const versionError=bulletinVersionCheck();if(versionError)return versionError;
+   const removed=pins.splice(index,1)[0];
+   return commitBulletinPins(pins,"bulletin-remove",{pinId, title:String(removed?.title||"")});
+ }
+ if(action==="bulletin-approve"){
+   if(!priv.canApproveBulletin)return json({error:"Bulletin Board MANAGE permission is required to approve a purchase request."},403);
+   const pinId=String(body.pinId||"");
+   const pins=bulletinPins();const pin=pins.find((p:any)=>String(p?.id)===pinId);
+   if(!pin)return json({error:"Pin not found. Refresh and try again."},404);
+   if(String(pin.type||"").toUpperCase()!=="PURCHASE")return json({error:"Only purchase requests can be approved."},400);
+   if(String(pin.status||"").toUpperCase()!=="PENDING")return json({error:"This purchase request has already been approved."},409);
+   const versionError=bulletinVersionCheck();if(versionError)return versionError;
+   pin.status="APPROVED";pin.approvedBy=String(currentUser.displayName||currentUser.username||"");pin.approvedAt=new Date().toISOString();
+   return commitBulletinPins(pins,"bulletin-approve",{pinId, title:String(pin.title||"")});
+ }
  if(action==="identity-reset"){
    if(!isDevRoot)return json({error:"Only the currently authenticated immutable DEV may perform the one-time identity reset."},403);
    if(String(body.confirmation||"")!=="KEEP DEV - CLEAR USERS STAFF PHOTOS")return json({error:"Type KEEP DEV - CLEAR USERS STAFF PHOTOS exactly to confirm the permanent reset."},400);
@@ -648,7 +714,8 @@ Deno.serve(async(req)=>{
    const centralVersion=await bumpCentralVersion();
    return json({ok:true,dutyDate,isLocked:false,updatedBy:currentUser.username,updatedAt:now,centralVersion});
  }
- if(action==="get-state"){const publicBank={...bank,users:priv.canManageUsers||priv.canViewUsers?bank.users.map(safeUser):[safeUser(currentUser)]};const restrictedData={...(publicBank.appData||{})};if(!priv.canDeleteRecords&&priv.canViewDashboards)restrictedData.weeks=addStableRecordIds(restrictedData.weeks||{});if(!priv.canViewStaff&&!priv.canManageStaff&&!priv.canManageAssignments){publicBank.staff={roster:[],profiles:{}};delete restrictedData.staffRoster;delete restrictedData.operatorProfiles;}else if(!priv.canViewStaff&&!priv.canManageStaff&&priv.canManageAssignments){const assignmentProfiles=publicBank.staff?.profiles||{};const minimalProfiles=Object.fromEntries(Object.entries(assignmentProfiles).map(([name,profile]:any)=>[name,{name,onSite:profile?.onSite!==false,station:String(profile?.station||profile?.assignedStation||"").slice(0,100)}]));publicBank.staff={roster:publicBank.staff?.roster||[],profiles:minimalProfiles};restrictedData.staffRoster=publicBank.staff.roster;restrictedData.operatorProfiles=minimalProfiles;}if(!priv.canViewAssignments&&!priv.canManageAssignments){delete restrictedData.assignments;if(restrictedData.weeks){for(const weekData of Object.values(restrictedData.weeks) as any[]){for(const dayData of (weekData?.days||[])){delete dayData.operator;}}}if(priv.canViewStaff||priv.canManageStaff){const hideAssignments=(profiles:any)=>Object.fromEntries(Object.entries(profiles||{}).map(([name,profile]:any)=>{const clean={...profile};delete clean.station;delete clean.assignedStation;return [name,clean]}));publicBank.staff={...publicBank.staff,profiles:hideAssignments(publicBank.staff?.profiles)};restrictedData.operatorProfiles=hideAssignments(restrictedData.operatorProfiles);}}if(!priv.canViewDashboards){delete restrictedData.weeks;delete restrictedData.quickReasons;delete restrictedData.archive;}if(!(priv.canViewAreaPresets||priv.canManageAreaPresets||priv.canManageSettings))delete restrictedData.areas;if(!(priv.canViewReasonPresets||priv.canManageReasonPresets||priv.canAddDowntimeReasons||priv.canManageSettings))delete restrictedData.reasons;if(!(priv.canViewShiftSchedule||priv.canManageShiftSchedule||priv.canManageSettings)){delete restrictedData.shiftSchedule;delete restrictedData.shiftPresets;}if(!(priv.canViewDailyTasks||priv.canManageDailyTasks||priv.canManageSettings))delete restrictedData.dailyTaskPresets;if(!(priv.canViewStations||priv.canViewAssignments||priv.canManageAssignments||priv.canManageSettings))delete restrictedData.stationConfig;if(!priv.canViewReports)delete restrictedData.archive;if(hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view){const staffOnly:any={};for(const field of ["staffRoster","operatorProfiles","staffRoles","stationConfig"])if(Object.prototype.hasOwnProperty.call(restrictedData,field))staffOnly[field]=restrictedData[field];for(const field of Object.keys(restrictedData))delete restrictedData[field];Object.assign(restrictedData,staffOnly);}publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDashboards?(restrictedData.weeks||{}):{}};const {data:dailyOperators,error:dailyOperatorError}=await db.from("downtime_daily_operator_assignments").select("duty_date,operator_name,is_locked,assigned_by,assigned_at,locked_by,locked_at,updated_by,updated_at").order("duty_date",{ascending:false}).limit(400);if(dailyOperatorError)return json({error:"Daily operator register is unavailable"},503);const scopedDailyOperators=hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view?[]:(dailyOperators||[]);publicBank.dailyOperators=scopedDailyOperators;return json({payload:publicBank,dailyOperators:scopedDailyOperators,user:safeUser({...currentUser,rootsAuthority,yardRolePermissions:resolvedYardRole?.departments||null}),version:row?.version||0,updatedAt:row?.updated_at});}
+ if(action==="get-state"){const publicBank={...bank,users:priv.canManageUsers||priv.canViewUsers?bank.users.map(safeUser):[safeUser(currentUser)]};const restrictedData={...(publicBank.appData||{})};if(!priv.canDeleteRecords&&priv.canViewDashboards)restrictedData.weeks=addStableRecordIds(restrictedData.weeks||{});if(!priv.canViewStaff&&!priv.canManageStaff&&!priv.canManageAssignments){publicBank.staff={roster:[],profiles:{}};delete restrictedData.staffRoster;delete restrictedData.operatorProfiles;}else if(!priv.canViewStaff&&!priv.canManageStaff&&priv.canManageAssignments){const assignmentProfiles=publicBank.staff?.profiles||{};const minimalProfiles=Object.fromEntries(Object.entries(assignmentProfiles).map(([name,profile]:any)=>[name,{name,onSite:profile?.onSite!==false,station:String(profile?.station||profile?.assignedStation||"").slice(0,100)}]));publicBank.staff={roster:publicBank.staff?.roster||[],profiles:minimalProfiles};restrictedData.staffRoster=publicBank.staff.roster;restrictedData.operatorProfiles=minimalProfiles;}if(!priv.canViewAssignments&&!priv.canManageAssignments){delete restrictedData.assignments;if(restrictedData.weeks){for(const weekData of Object.values(restrictedData.weeks) as any[]){for(const dayData of (weekData?.days||[])){delete dayData.operator;}}}if(priv.canViewStaff||priv.canManageStaff){const hideAssignments=(profiles:any)=>Object.fromEntries(Object.entries(profiles||{}).map(([name,profile]:any)=>{const clean={...profile};delete clean.station;delete clean.assignedStation;return [name,clean]}));publicBank.staff={...publicBank.staff,profiles:hideAssignments(publicBank.staff?.profiles)};restrictedData.operatorProfiles=hideAssignments(restrictedData.operatorProfiles);}}if(!priv.canViewDashboards){delete restrictedData.weeks;delete restrictedData.quickReasons;delete restrictedData.archive;}if(!(priv.canViewAreaPresets||priv.canManageAreaPresets||priv.canManageSettings))delete restrictedData.areas;if(!(priv.canViewReasonPresets||priv.canManageReasonPresets||priv.canAddDowntimeReasons||priv.canManageSettings))delete restrictedData.reasons;if(!(priv.canViewShiftSchedule||priv.canManageShiftSchedule||priv.canManageSettings)){delete restrictedData.shiftSchedule;delete restrictedData.shiftPresets;}if(!(priv.canViewDailyTasks||priv.canManageDailyTasks||priv.canManageSettings))delete restrictedData.dailyTaskPresets;if(!(priv.canViewStations||priv.canViewAssignments||priv.canManageAssignments||priv.canManageSettings))delete restrictedData.stationConfig;if(!priv.canViewReports)delete restrictedData.archive;if(hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view){const staffOnly:any={};for(const field of ["staffRoster","operatorProfiles","staffRoles","stationConfig"])if(Object.prototype.hasOwnProperty.call(restrictedData,field))staffOnly[field]=restrictedData[field];for(const field of Object.keys(restrictedData))delete restrictedData[field];Object.assign(restrictedData,staffOnly);}if(!priv.canViewBulletin)delete publicBank.bulletin;
+publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDashboards?(restrictedData.weeks||{}):{}};const {data:dailyOperators,error:dailyOperatorError}=await db.from("downtime_daily_operator_assignments").select("duty_date,operator_name,is_locked,assigned_by,assigned_at,locked_by,locked_at,updated_by,updated_at").order("duty_date",{ascending:false}).limit(400);if(dailyOperatorError)return json({error:"Daily operator register is unavailable"},503);const scopedDailyOperators=hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view?[]:(dailyOperators||[]);publicBank.dailyOperators=scopedDailyOperators;return json({payload:publicBank,dailyOperators:scopedDailyOperators,user:safeUser({...currentUser,rootsAuthority,yardRolePermissions:resolvedYardRole?.departments||null}),version:row?.version||0,updatedAt:row?.updated_at});}
  if(action==="save-state"){
    if(!priv.canEditTracker)return json({error:"Permission denied"},403);
    const incoming=body?.appData;if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))return json({error:"appData required"},400);
