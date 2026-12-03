@@ -408,6 +408,7 @@
     $('yardHubUserRemoveName').textContent=(user.displayName||user.username)+' · '+user.username;
     $('yardHubUserRemoveConfirmLabel').firstChild.textContent='TYPE '+user.username+' TO CONFIRM';
     const input=$('yardHubUserRemoveConfirm');input.value='';input.placeholder=user.username;
+    const staffInput=$('yardHubUserRemoveStaffConfirm');if(staffInput)staffInput.value='';
     $('yardHubUserRemoveExecute').disabled=true;$('yardHubUserRemoveHint').textContent='';
     $('yardHubUserRemoveModal').hidden=false;input.focus();
   }
@@ -421,17 +422,20 @@
     if(saving||!state||!user||!rootDev())return;
     const typed=String($('yardHubUserRemoveConfirm').value||'');
     if(typed!==user.username){$('yardHubUserRemoveHint').textContent='Type '+user.username+' exactly to confirm.';return}
+    const staffConfirmation=String($('yardHubUserRemoveStaffConfirm')?.value||'');
     const remove=window.removeDowntimeCentralUserFromYardHub;
     if(typeof remove!=='function'){$('yardHubUserRemoveHint').textContent='USER removal bridge is unavailable. Refresh and try again.';return}
     setBusy(true);$('yardHubUserRemoveExecute').disabled=true;setStatus('REMOVING '+user.username+'…');
     try{
-      const result=await remove(user.userId,user.username,typed);
+      const result=await remove(user.userId,user.username,typed,staffConfirmation);
       state.centralVersion=Number(result.version||state.centralVersion+1);
       await loadState();
       if(state.users.some(item=>String(item.userId||'').toLowerCase()===String(user.userId).toLowerCase()))throw new Error('GitHub accepted the removal, but a fresh private-repository read still lists the USER. Removal is NOT confirmed.');
+      if(result.staffName){try{if(typeof window.deleteOperatorOriginalPhoto==='function')await window.deleteOperatorOriginalPhoto(result.staffName)}catch{}}
       closeRemoveUserModal();
-      const staffNote=result.staffOutcome==='ARCHIVED_UNLINKED'?' STAFF profile '+result.staffName+' archived and kept with its history.':result.staffOutcome==='DELETED_PENDING_PAIR'?' Pending STAFF profile '+result.staffName+' deleted.':'';
-      setStatus('USER '+user.username+' PERMANENTLY REMOVED. Sessions revoked. Verified from the private GitHub repository.'+staffNote,'ok');
+      const staffNote=result.staffOutcome==='DELETED_WITH_USER'?' Linked STAFF profile '+result.staffName+' permanently deleted.':result.staffOutcome==='DELETED_PENDING_PAIR'?' Pending STAFF profile '+result.staffName+' deleted.':'';
+      const photoNote=(result.staffPhotoObjectRemoved?' Staff photo deleted.':'')+(result.staffGithubOriginalDeleted?' GitHub original photo deleted.':'');
+      setStatus('USER '+user.username+' PERMANENTLY REMOVED. Sessions revoked. Verified from the private GitHub repository.'+staffNote+photoNote,'ok');
     }catch(error){
       $('yardHubUserRemoveHint').textContent=error.message||'Unable to remove the USER.';
       setStatus(error.message||'Unable to remove the USER.','error');
