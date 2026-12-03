@@ -22,7 +22,15 @@ function wasteIds(tables, visitId, labels, now) {
     if (!type) {
       type = { id: id(), label, active: true, created_at: now().toISOString() };
       waste.push(type);
-    } else type.active = true;
+    } else {
+      type.active = true;
+      // Repair a legacy waste type stored without an id (created from
+      // Settings before upserts generated one): without an id every link
+      // is stored with waste_type_id undefined and every visit reads back
+      // as the first waste type in the table. Give it an id in this same
+      // transaction, before linking, so the new link carries a real id.
+      if (type.id == null) type.id = id();
+    }
     if (!links.some(x => x.visit_id === visitId && x.waste_type_id === type.id)) {
       links.push({ visit_id: visitId, waste_type_id: type.id });
     }
