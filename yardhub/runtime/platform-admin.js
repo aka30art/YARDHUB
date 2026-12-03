@@ -10,9 +10,18 @@ let registry = null;
 let dev = null;
 let resetTarget = null;
 let createdRepository = null;
+let companiesCache = [];
+let currentCompany = null;
+const PLATFORM_MODULES = [
+  { key: "GATELOG", label: "GATELOG", note: "Customer & site entry management" },
+  { key: "DOWNTIME", label: "DOWNTIME", note: "Plant downtime & operations" },
+  { key: "DAILY", label: "DAILY", note: "Inspections & compliance — not built yet" },
+  { key: "R&M", label: "R&M", note: "Repairs & maintenance" },
+  { key: "STAFF", label: "STAFF MANAGEMENT", note: "People, accounts and access — always on" }
+];
 
 function show(view, title) {
-  for (const id of ["viewDisabled", "viewSetup", "viewLogin", "viewHome"]) $(id).hidden = id !== view;
+  for (const id of ["viewDisabled", "viewSetup", "viewLogin", "viewHome", "viewCompany"]) $(id).hidden = id !== view;
   $("platformTitle").textContent = title;
 }
 function message(id, text, state = "info") { const node = $(id); node.textContent = text; node.dataset.state = state; }
@@ -111,59 +120,160 @@ $("createForm").addEventListener("submit", async event => {
 });
 
 async function renderCompanies() {
-  const rows = $("companyRows");
-  rows.replaceChildren();
+  const grid = $("companyTiles");
+  grid.replaceChildren();
   let companies = [];
   try { companies = await dev.listCompanies(); }
   catch (error) { message("listMessage", error?.message || "Companies could not be loaded.", "error"); }
+  companiesCache = companies;
   $("companyEmpty").hidden = companies.length > 0;
-  $("companyTable").hidden = companies.length === 0;
+  const createTile = document.createElement("button");
+  createTile.type = "button";
+  createTile.className = "yardhub-platform-tile create";
+  createTile.innerHTML = "<strong>＋ CREATE COMPANY</strong><small>Open the create company form</small>";
+  createTile.addEventListener("click", () => { $("createSection").scrollIntoView({ behavior: "smooth" }); field($("createForm"), "name").focus(); });
+  grid.appendChild(createTile);
   for (const company of companies) {
-    const tr = document.createElement("tr");
-    tr.dataset.companyId = company.id;
-    const cell = (text, className) => { const td = document.createElement("td"); if (className) td.className = className; td.textContent = text; return td; };
-    const statusCell = document.createElement("td");
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "yardhub-platform-tile";
+    tile.dataset.companyId = company.id;
+    const name = document.createElement("strong"); name.textContent = company.name;
+    const login = document.createElement("small"); login.textContent = "LOGIN · " + company.username;
+    const repo = document.createElement("small"); repo.className = "yardhub-platform-repo"; repo.textContent = company.owner + "/" + company.repo;
     const pill = document.createElement("span");
     pill.className = "yardhub-platform-status " + company.status;
     pill.textContent = company.status.toUpperCase();
-    statusCell.appendChild(pill);
-    const actions = document.createElement("td");
-    const wrap = document.createElement("div"); wrap.className = "actions";
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "yardhub-platform-button small " + (company.status === "active" ? "danger" : "secondary");
-    toggle.textContent = company.status === "active" ? "DISABLE" : "ENABLE";
-    toggle.addEventListener("click", async () => {
-      toggle.disabled = true;
-      try { await dev.setCompanyStatus(company.id, company.status === "active" ? "disabled" : "active"); message("listMessage", company.name + " is now " + (company.status === "active" ? "disabled" : "active") + ".", "ok"); }
-      catch (error) { message("listMessage", error?.message || "Status change failed.", "error"); }
-      await renderCompanies();
-    });
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "yardhub-platform-button small secondary";
-    reset.textContent = "RESET PASSWORD";
-    reset.addEventListener("click", () => { resetTarget = company; $("resetName").textContent = company.name; $("resetForm").hidden = false; field($("resetForm"), "newPassword").focus(); });
-    wrap.append(toggle, reset);
-    actions.appendChild(wrap);
-    tr.append(cell(company.name), cell(company.username), cell(company.owner + "/" + company.repo, "yardhub-platform-repo"), statusCell, actions);
-    rows.appendChild(tr);
+    const modules = document.createElement("span");
+    modules.className = "yardhub-platform-modules";
+    const off = Array.isArray(company.disabledModules) ? company.disabledModules : [];
+    modules.textContent = off.length ? "MODULES OFF · " + off.join(" · ") : "ALL MODULES ON";
+    tile.append(name, login, repo, pill, modules);
+    tile.addEventListener("click", () => openCompany(company.id));
+    grid.appendChild(tile);
   }
 }
 
-$("resetCancel").addEventListener("click", () => { $("resetForm").reset(); $("resetForm").hidden = true; resetTarget = null; });
+function openCompany(id) {
+  const company = companiesCache.find(c => c.id === id);
+  if (!company) { renderCompanies(); return; }
+  currentCompany = company;
+  resetTarget = company;
+  $("companySubTitle").textContent = company.name;
+  $("companyDetailLogin").textContent = company.username;
+  $("companyDetailRepo").textContent = company.owner + "/" + company.repo;
+  const status = $("companyDetailStatus");
+  status.className = "yardhub-platform-status " + company.status;
+  status.textContent = company.status.toUpperCase();
+  $("companyDetailCreated").textContent = company.createdAt ? new Date(company.createdAt).toLocaleDateString("en-GB") : "—";
+  $("resetName").textContent = company.name;
+  $("resetForm").hidden = true;
+  $("removeForm").hidden = true;
+  $("removeCompanyName").textContent = company.name.toUpperCase();
+  message("companyMessage", "");
+  renderCompanyModules();
+  renderCompanyToggle();
+  show("viewCompany", "Company · " + company.name);
+}
+
+function renderCompanyToggle() {
+  const button = $("companyToggleBtn");
+  if (!currentCompany) return;
+  const active = currentCompany.status === "active";
+  button.textContent = active ? "DISABLE COMPANY" : "ENABLE COMPANY";
+  button.className = "yardhub-platform-button " + (active ? "danger" : "");
+}
+
+function renderCompanyModules() {
+  const host = $("companyModules");
+  host.replaceChildren();
+  if (!currentCompany) return;
+  const off = new Set(Array.isArray(currentCompany.disabledModules) ? currentCompany.disabledModules : []);
+  for (const module of PLATFORM_MODULES) {
+    const row = document.createElement("div");
+    row.className = "yardhub-platform-module-row";
+    const copy = document.createElement("div");
+    const label = document.createElement("strong"); label.textContent = module.label;
+    const note = document.createElement("small"); note.textContent = module.note;
+    copy.append(label, note);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "yardhub-platform-button small " + (module.key === "STAFF" ? "secondary" : (off.has(module.key) ? "danger" : "secondary"));
+    if (module.key === "STAFF") {
+      toggle.textContent = "ALWAYS ON";
+      toggle.disabled = true;
+      toggle.title = "STAFF MANAGEMENT cannot be disabled — it is needed to administer the company.";
+    } else {
+      toggle.textContent = off.has(module.key) ? "DISABLED" : "ENABLED";
+      toggle.addEventListener("click", async () => {
+        toggle.disabled = true;
+        const next = off.has(module.key) ? [...off].filter(k => k !== module.key) : [...off, module.key];
+        try {
+          const updated = await dev.setCompanyModules(currentCompany.id, next);
+          currentCompany = { ...currentCompany, disabledModules: updated.disabledModules };
+          companiesCache = companiesCache.map(c => c.id === currentCompany.id ? currentCompany : c);
+          message("companyMessage", module.label + " is now " + (off.has(module.key) ? "enabled" : "disabled") + " for " + currentCompany.name + ". It takes effect on the company's next sign-in.", "ok");
+        } catch (error) { message("companyMessage", error?.message || "Module change failed.", "error"); }
+        renderCompanyModules();
+        renderCompanies();
+      });
+    }
+    row.append(copy, toggle);
+    host.appendChild(row);
+  }
+}
+
+$("companyBackBtn").addEventListener("click", async () => { currentCompany = null; await openHome(); });
+$("companyLogoutBtn").addEventListener("click", () => {
+  dev?.logout(); dev = null;
+  location.replace("platform-admin.html");
+});
+$("companyToggleBtn").addEventListener("click", async () => {
+  if (!currentCompany) return;
+  const button = $("companyToggleBtn");
+  const next = currentCompany.status === "active" ? "disabled" : "active";
+  button.disabled = true;
+  try {
+    const updated = await dev.setCompanyStatus(currentCompany.id, next);
+    currentCompany = { ...currentCompany, status: updated.status };
+    companiesCache = companiesCache.map(c => c.id === currentCompany.id ? currentCompany : c);
+    message("companyMessage", currentCompany.name + " is now " + next + ". " + (next === "disabled" ? "It cannot sign in. Users already signed in stay signed in until they log out." : "It can sign in again."), "ok");
+    openCompany(currentCompany.id);
+    renderCompanies();
+  } catch (error) { message("companyMessage", error?.message || "Status change failed.", "error"); }
+  finally { button.disabled = false; }
+});
+$("resetShowBtn").addEventListener("click", () => { $("resetForm").hidden = false; field($("resetForm"), "newPassword").focus(); });
+$("resetCancel").addEventListener("click", () => { $("resetForm").reset(); $("resetForm").hidden = true; });
 $("resetForm").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
-  busy(form, true); message("listMessage", "Verifying the company token and saving the new password…");
+  busy(form, true); message("companyMessage", "Verifying the company token and saving the new password…");
   try {
     await dev.resetCompanyPassword({ id: resetTarget.id, ...values });
     form.reset(); form.hidden = true;
-    message("listMessage", "Password reset for " + resetTarget.name + ".", "ok");
-    resetTarget = null;
-  } catch (error) { message("listMessage", error?.message || "Password reset failed.", "error"); }
+    message("companyMessage", "Password reset for " + resetTarget.name + ".", "ok");
+  } catch (error) { message("companyMessage", error?.message || "Password reset failed.", "error"); }
   finally { busy(form, false); field(form, "companyToken").value = ""; }
+});
+$("companyRemoveBtn").addEventListener("click", () => { $("removeForm").hidden = false; field($("removeForm"), "confirmName").focus(); });
+$("removeCancel").addEventListener("click", () => { $("removeForm").reset(); $("removeForm").hidden = true; });
+$("removeForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form));
+  const button = form.querySelector('[type="submit"]');
+  button.disabled = true;
+  message("companyMessage", "Removing " + currentCompany.name + "…");
+  try {
+    const removed = await dev.removeCompany(currentCompany.id, values.confirmName);
+    form.reset(); form.hidden = true;
+    currentCompany = null;
+    await openHome();
+    message("listMessage", removed.name + " was removed straight away and can no longer sign in. Its data repository " + removed.owner + "/" + removed.repo + " was NOT deleted — delete or archive it manually on GitHub if the data should go too.", "ok");
+  } catch (error) { message("companyMessage", error?.message || "Company could not be removed.", "error"); }
+  finally { button.disabled = false; }
 });
 
 $("logoutBtn").addEventListener("click", () => {
