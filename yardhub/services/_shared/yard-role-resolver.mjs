@@ -1,10 +1,13 @@
 /**
  * Canonical ordinary WORKSITE ROLE access resolver.
- * Each department receives exactly one of four hierarchical access levels.
+ * Each department receives exactly one of five hierarchical access levels:
+ * OFF, READ ONLY, INPUT, EDIT or MANAGE. EDIT grants view + enter + edit
+ * (edit existing records) without manage (no deleting records, no managing
+ * presets/settings, no assigning roles or the daily operator, no approving).
  * ROOTS classifications are handled by a separate authorization layer.
  */
 export const YARD_ROLE_PERMISSION_KEYS = Object.freeze(["view", "enter", "edit", "manage"]);
-export const YARD_ROLE_ACCESS_LEVELS = Object.freeze(["OFF", "READ ONLY", "INPUT", "MANAGE"]);
+export const YARD_ROLE_ACCESS_LEVELS = Object.freeze(["OFF", "READ ONLY", "INPUT", "EDIT", "MANAGE"]);
 export const YARD_ROLE_DEPARTMENTS = Object.freeze(["SCPL", "R&M", "Management", "SCFL", "Traffic"]);
 /** Bulletin Board is an optional sixth access row. It is never required, so
  * existing roles with only the five department rows keep resolving. Its level
@@ -50,8 +53,9 @@ function resolveAccessLevel(permissions) {
   if (!view && !enter && !edit && !manage) return "OFF";
   if (view && !enter && !edit && !manage) return "READ ONLY";
   if (view && enter && !edit && !manage) return "INPUT";
+  if (view && enter && edit && !manage) return "EDIT";
   if (view && enter && edit && manage) return "MANAGE";
-  throw new Error("WORKSITE ROLE department permissions must map to OFF, READ ONLY, INPUT or MANAGE.");
+  throw new Error("WORKSITE ROLE department permissions must map to OFF, READ ONLY, INPUT, EDIT or MANAGE.");
 }
 
 export function resolveYardRolePermissions(role, permissionRows = []) {
