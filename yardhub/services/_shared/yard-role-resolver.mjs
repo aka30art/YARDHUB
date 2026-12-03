@@ -6,6 +6,11 @@
 export const YARD_ROLE_PERMISSION_KEYS = Object.freeze(["view", "enter", "edit", "manage"]);
 export const YARD_ROLE_ACCESS_LEVELS = Object.freeze(["OFF", "READ ONLY", "INPUT", "MANAGE"]);
 export const YARD_ROLE_DEPARTMENTS = Object.freeze(["SCPL", "R&M", "Management", "SCFL", "Traffic"]);
+/** Bulletin Board is an optional sixth access row. It is never required, so
+ * existing roles with only the five department rows keep resolving. Its level
+ * uses the same four flags; MANAGE on Bulletin also approves purchase
+ * requests (there is no separate approve flag in this model). */
+export const YARD_ROLE_BULLETIN_DEPARTMENT = "Bulletin";
 /** Department-to-application mapping. A null value means no module is connected. */
 export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   SCPL: "DOWNTIME",
@@ -13,6 +18,7 @@ export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   Management: "Staff & Management",
   SCFL: null,
   Traffic: "GATELOG",
+  Bulletin: "Bulletin Board",
 });
 
 /** Project department permissions onto connected modules without crossing access domains. */
@@ -24,7 +30,12 @@ export function resolveYardRoleModulePermissions(resolvedRole) {
   for (const [department, module] of Object.entries(YARD_ROLE_DEPARTMENT_MODULES)) {
     if (!module) continue;
     const permissions = resolvedRole.departments[department];
-    if (!isObject(permissions)) throw new Error("WORKSITE ROLE module mapping is missing its " + department + " department permissions.");
+    if (!isObject(permissions)) {
+      // Bulletin is optional: a role without a Bulletin row simply has no
+      // Bulletin Board module rights, instead of failing the whole lookup.
+      if (department === "Bulletin") continue;
+      throw new Error("WORKSITE ROLE module mapping is missing its " + department + " department permissions.");
+    }
     modules[module] = permissions;
   }
   return Object.freeze(modules);
@@ -53,7 +64,7 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
     if (!isObject(row)) throw new Error("WORKSITE ROLE department permission record is invalid.");
     if (String(row.yard_role_id || row.yardRoleId || "").toLowerCase() !== String(role.id).toLowerCase()) continue;
     const department = String(row.department || "").trim(), key = department.toLocaleLowerCase("en-GB");
-    if (!YARD_ROLE_DEPARTMENTS.includes(department)) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
+    if (!YARD_ROLE_DEPARTMENTS.includes(department) && department !== YARD_ROLE_BULLETIN_DEPARTMENT) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
     if (seen.has(key)) throw new Error("A WORKSITE ROLE can have only one permission record per department.");
     const permissions = {};
     for (const permission of YARD_ROLE_PERMISSION_KEYS) {
@@ -88,5 +99,8 @@ export function canYardRolePerform(resolvedRole, department, action) {
   if (["ADD", "ENTER", "CREATE", "SUBMIT"].includes(a)) return p.enter === true;
   if (["EDIT", "UPDATE"].includes(a)) return p.edit === true;
   if (["REMOVE", "DELETE", "MANAGE"].includes(a)) return p.manage === true;
+  // APPROVE has no separate flag in this model: approving a purchase request
+  // is a MANAGE action on the Bulletin Board.
+  if (["APPROVE"].includes(a)) return p.manage === true;
   return false;
 }

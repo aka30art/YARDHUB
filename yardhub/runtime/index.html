@@ -634,6 +634,38 @@ body.overview-overlay-open{overflow:hidden}
 .yard-tile-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#ffd21a;box-shadow:0 0 10px #ffd21a99}
 .yard-tile-locked .yard-tile-status{color:#91a1b2}
 .yard-tile-locked .yard-tile-status:before{background:#8291a0;box-shadow:none}
+.bulletin-screen{max-width:980px;margin:0 auto;padding:18px 14px 40px}
+.bulletin-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bulletin-hero h1{font-size:30px;letter-spacing:.5px;margin:6px 0 2px}
+.bulletin-hero p{color:#9eafbe;font-size:12px;margin:0}
+.bulletin-filters{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0 12px}
+.bulletin-filter{border:1px solid #334b5c;background:#0d1b26;color:#f3f6f8;border-radius:999px;padding:8px 13px;font-weight:800;font-size:11px;letter-spacing:.6px;cursor:pointer}
+.bulletin-filter.is-active{border-color:#ffd21a;background:#3b3217;color:#ffd21a}
+.bulletin-add{background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #344d60;border-radius:14px;padding:16px;margin-bottom:16px}
+.bulletin-add h2{font-size:16px;margin:0 0 10px}
+.bulletin-add .field{margin-bottom:10px}
+.bulletin-list{display:grid;gap:12px}
+.bulletin-pin{border:1px solid #344d60;border-left:6px solid #63768a;border-radius:14px;padding:14px 16px;background:linear-gradient(145deg,#142735,#0d1b26)}
+.bulletin-pin--idea{border-left-color:#ffd21a}
+.bulletin-pin--reminder{border-left-color:#ff725e}
+.bulletin-pin--message{border-left-color:#1687f8}
+.bulletin-pin--purchase{border-left-color:#3ecf6e}
+.bulletin-pin--pinned{border-color:#856d1d;box-shadow:0 0 0 1px #ffd21a55}
+.bulletin-pin-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.bulletin-pin-icon{font-size:19px;line-height:1}
+.bulletin-pin-type{font-size:10px;font-weight:950;letter-spacing:1px;color:#ffdf42}
+.bulletin-pin-status{font-size:10px;font-weight:950;letter-spacing:1px;padding:3px 8px;border-radius:999px;border:1px solid #63768a;color:#c7d3de}
+.bulletin-pin-status--pending{border-color:#ff725e;color:#ff9b8e}
+.bulletin-pin-status--approved{border-color:#3ecf6e;color:#7fe3a5}
+.bulletin-pin-pinned{font-size:10px;font-weight:950;letter-spacing:1px;color:#ffd21a}
+.bulletin-pin h3{margin:9px 0 4px;font-size:17px}
+.bulletin-pin p{margin:0 0 8px;color:#dbe4ea;white-space:pre-wrap;overflow-wrap:anywhere}
+.bulletin-pin-meta{font-size:11px;color:#9eafbe}
+.bulletin-pin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bulletin-pin-actions button{padding:8px 12px;font-size:12px}
+.bulletin-empty{color:#9eafbe;padding:18px 4px}
+.bulletin-message{min-height:20px;margin:8px 0;color:#9eafbe;font-size:12px}
+.bulletin-message.error{color:#ff9b8e}
 .yard-hub-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:23px;padding:12px 3px;border-top:1px solid #2a4155;color:#8295a7;font-size:10px;letter-spacing:.5px}
 .yard-return-button{width:100%;margin:0 0 10px;text-align:left;border-color:#856d1d;color:#ffd21a;background:#1c2b35}
 @media(max-width:760px){.yard-hero{align-items:flex-start;flex-direction:column;min-height:0;padding:27px 22px}.yard-session{align-self:stretch;justify-content:space-between}.yard-hero:before{inset:0 0 0 40%}.yard-grid{gap:12px}.yard-tile{min-height:200px;padding:26px 18px;grid-template-columns:minmax(90px,.75fr) 1fr;gap:12px}.yard-tile-icon svg{height:82px}.yard-tile-divider{left:39%;height:90px}.yard-tile-copy{padding-left:5px}.yard-tile-copy strong{font-size:clamp(19px,3.2vw,26px)}}
@@ -729,6 +761,11 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         <span class="yard-tile-divider" aria-hidden="true"></span>
         <span class="yard-tile-copy"><strong>R&amp;M</strong><small>REPAIRS &amp; MAINTENANCE</small><span class="yard-tile-status" id="yardRepairStatus">CHECKING ACCESS</span></span>
       </button>
+      <button class="yard-tile yard-tile-active" id="launchBulletinBtn" data-app="bulletin" type="button" aria-describedby="yardBulletinStatus" aria-label="Open Bulletin Board">
+        <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="12" y="14" width="76" height="72" rx="8"/><circle class="accent" cx="32" cy="34" r="7"/><circle class="accent" cx="66" cy="30" r="7"/><circle class="accent" cx="48" cy="62" r="7"/><path d="M32 41v12M66 37v12M48 69v9"/></svg></span>
+        <span class="yard-tile-divider" aria-hidden="true"></span>
+        <span class="yard-tile-copy"><strong>BULLETIN</strong><small>NOTICEBOARD · IDEAS, REMINDERS &amp; REQUESTS</small><span class="yard-tile-status" id="yardBulletinStatus">CHECKING ACCESS</span></span>
+      </button>
       <button class="yard-tile yard-tile-locked" id="launchStaffManagementBtn" data-app="staff-management" type="button" aria-describedby="yardFloorStatus" aria-label="Open Staff Management">
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8 28 50 7l42 21-42 22Z"/><path class="accent" d="m12 48 38 20 38-20M12 66l38 20 38-20"/></svg></span>
         <span class="yard-tile-divider" aria-hidden="true"></span>
@@ -819,7 +856,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
           <label>WORKSITE ROLE NAME<input id="yardHubRoleName" required maxlength="80" autocomplete="off"></label>
           <label>DESCRIPTION<textarea id="yardHubRoleDescription" maxlength="500" rows="2"></textarea></label>
           <label>STATUS<select id="yardHubRoleStatus"><option value="DRAFT">DRAFT</option><option value="ACTIVE">ACTIVE</option><option value="RETIRED">RETIRED</option></select></label>
-          <div class="yard-hub-role-permission-head"><strong>DEPARTMENT ACCESS LEVELS</strong><span>Select exactly one level per department. INPUT includes viewing and adding; MANAGE includes full access.</span></div>
+          <div class="yard-hub-role-permission-head"><strong>DEPARTMENT ACCESS LEVELS</strong><span>Select exactly one level per department. INPUT includes viewing and adding; MANAGE includes full access. For the Bulletin Board, MANAGE also approves purchase requests.</span></div>
           <div id="yardHubRolePermissions" class="yard-hub-role-permissions"></div>
           <div class="yard-hub-user-modal-actions">
             <button id="yardHubRoleSave" type="submit" class="yard-hub-primary">SAVE WORKSITE ROLE</button>
@@ -1304,7 +1341,7 @@ function canAccessDowntimeModule(){const canonical=Boolean(centralUser?.userId||
 function platformDisabledModules(){const list=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;return Array.isArray(list)?list.map(v=>String(v).toUpperCase()):[]}
 function isPlatformModuleDisabled(module){return platformDisabledModules().includes(String(module).toUpperCase())}
 function syncPlatformModuleAccess(){
-  const tiles={GATELOG:'launchGatelogBtn',DOWNTIME:'launchDowntimeBtn','R&M':'launchRepairMaintenanceBtn'};
+  const tiles={GATELOG:'launchGatelogBtn',DOWNTIME:'launchDowntimeBtn','R&M':'launchRepairMaintenanceBtn',BULLETIN:'launchBulletinBtn'};
   for(const [module,id] of Object.entries(tiles)){
     const tile=$(id);if(!tile)continue;
     if(!isPlatformModuleDisabled(module))continue;
@@ -1318,6 +1355,8 @@ function syncPlatformModuleAccess(){
 }
 window.syncPlatformModuleAccess=syncPlatformModuleAccess;
 function syncDowntimeModuleAccess(){const tile=$('launchDowntimeBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('DOWNTIME');const allowed=canAccessDowntimeModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
+function canAccessBulletinModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthority()))return true;if(canManageUsersRoot())return true;return hasAnyDepartmentPermission('Bulletin')}
+function syncBulletinModuleAccess(){const tile=$('launchBulletinBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('BULLETIN');const allowed=canAccessBulletinModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
 function canManageUsersRoot(){
  // Permanent staff/user removal is a ROOTS action: any ROOTS authority
  // (DEV, DEV1, ADMIN) may do it. Plus the DEV root account by tier, for a
@@ -1335,14 +1374,14 @@ function canManageUsersRoot(){
 }
 function permission(name){
  if(window.YARDHUB_GITHUB_OFFLINE===true&&/^(canManage|canEnter|canEdit|canDelete|canCreate|canAssign|canUnlock|canReset|canPublish|canControl|canUpload|canWipe)/.test(name))return false;
- const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management;
+ const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management,bulletin=departments.Bulletin;
  if(name==='canManageUsers'||name==='canViewUsers')return canManageUsersRoot();
 
  if(['DEV','DEV1','ADMIN'].includes(root)){
   if(['canAccessYardHub','canAccessDowntime','canAccessRepairMaintenance'].includes(name))return true;
   if(['canManageUsers','canViewUsers','canManageAccessRights'].includes(name))return root==='DEV';
   if(name==='canManageSettings')return true;
-  if(['canManageStaff','canViewStaff','canEnterStaff','canEditStaff','canManageAssignments','canViewAssignments','canManageStaffUsers','canViewStaffUsers'].includes(name))return true;
+  if(['canManageStaff','canViewStaff','canEnterStaff','canEditStaff','canManageAssignments','canViewAssignments','canManageStaffUsers','canViewStaffUsers','canViewBulletin','canAddBulletin','canManageBulletin','canApproveBulletin'].includes(name))return true;
   if(['canEditTracker','canDeleteRecords','canExportReports','canViewPlantOverview','canViewDashboards','canViewReports','canControlPlantPower'].includes(name))return true;
  }
  if(centralUser?.userId||centralUser?.staffId){
@@ -1367,6 +1406,10 @@ function permission(name){
    case 'canEditStaff':return management?.edit===true;
    case 'canManageStaff':case 'canManageAssignments':return management?.manage===true;
    case 'canViewStaff':case 'canViewAssignments':return management?.view===true;
+   case 'canViewBulletin':return bulletin?.view===true;
+   case 'canAddBulletin':return bulletin?.enter===true;
+   case 'canManageBulletin':return bulletin?.manage===true;
+   case 'canApproveBulletin':return bulletin?.manage===true;
    case 'canManageUsers':case 'canViewUsers':case 'canManageAccessRights':return false;
    default:return false;
   }
@@ -2450,14 +2493,14 @@ async function legacyCloudClient(){const client=await loadSupabaseClient();if(!c
 function isStaffModuleAutoAccess(){const tier=String(centralUser?.tier||'').trim().toUpperCase(),canonical=Boolean(centralUser?.userId||centralUser?.staffId);return ['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(!canonical&&(['DEVACC','ADMIN'].includes(tier)))}
 function syncStaffModuleAccess(){const tile=$('launchStaffManagementBtn'),status=$('yardFloorStatus');if(!tile)return;const allowed=isStaffModuleAutoAccess()||permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff');tile.hidden=false;tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=allowed?'LIVE APPLICATION':'RESTRICTED ACCESS'}
 window.syncStaffModuleAccess=syncStaffModuleAccess;
-window.addEventListener('yard-hub:shown',()=>{syncPlatformModuleAccess()});
-function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();syncPlatformModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='WS PILOT ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
+window.addEventListener('yard-hub:shown',()=>{syncPlatformModuleAccess();syncBulletinModuleAccess()});
+function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();syncBulletinModuleAccess();syncPlatformModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='WS PILOT ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
 function launchDowntime(){if(!centralUser?.username||!canAccessDowntimeModule()||isPlatformModuleDisabled('DOWNTIME'))return;const openDowntime=()=>{document.querySelector('.shell')?.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='weekly'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='weekly'));$('subtitle').textContent='Weekly recording sheet · Monday–Saturday';selected=(today.getDay()+6)%7;if(selected>5)selected=0;render();enforceOperatorMode();applyTierVisibility()};/* Same WS PILOT splash as a full app load while DOWNTIME is laid out (yardhub-boot-gate.js). */if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('downtime',openDowntime).catch(error=>console.warn('DOWNTIME could not open.',error));else openDowntime()}
 function launchStaffManagement(){if(isStaffModuleAutoAccess()&&typeof window.openYardHubStaffManagement==='function'){window.openYardHubStaffManagement();return}if(permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff')||isStaffModuleAutoAccess())launchStaffWorkspace()}
 $('launchStaffManagementBtn')?.addEventListener('click',launchStaffManagement);window.launchStaffManagement=launchStaffManagement;
 function launchStaffWorkspace(){if(!isStaffModuleAutoAccess()&&!permission('canManageStaff')&&!permission('canEnterStaff')&&!permission('canEditStaff')&&!permission('canManageAssignments')&&!permission('canViewStaff'))return;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view==='settings'));document.querySelectorAll('.view').forEach(view=>view.classList.toggle('active',view.id==='settings'));const settings=document.querySelector('#settings');if(!settings)return;settings.style.display='block';const userButton=$('openStaffUserAccounts');if(userButton)userButton.hidden=!permission('canViewStaffUsers');renderOperatorRosterAdmin();openSettingsPanel('staff')}
 window.launchStaffWorkspace=launchStaffWorkspace;
-function returnToYardHub(){const shell=document.querySelector('.shell');if(shell)shell.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);window.closeYardHubStaffManagement?.();if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block';['.yard-hero','.yard-grid','.yard-modules-heading','footer.yard-hub-footer'].forEach(selector=>{const node=hub.querySelector(selector);if(node)node.hidden=false});const screen=$('yardHubSettingsScreen');if(screen)screen.hidden=true}syncStaffModuleAccess();syncDowntimeModuleAccess();syncPlatformModuleAccess();window.dispatchEvent(new Event('yard-hub:shown'))}
+function returnToYardHub(){const shell=document.querySelector('.shell');if(shell)shell.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);window.closeYardHubStaffManagement?.();if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block';['.yard-hero','.yard-grid','.yard-modules-heading','footer.yard-hub-footer'].forEach(selector=>{const node=hub.querySelector(selector);if(node)node.hidden=false});const screen=$('yardHubSettingsScreen');if(screen)screen.hidden=true}syncStaffModuleAccess();syncDowntimeModuleAccess();syncBulletinModuleAccess();syncPlatformModuleAccess();window.dispatchEvent(new Event('yard-hub:shown'))}
 window.returnToYardHub=returnToYardHub;
 async function unlockTracker(){const pin=$('teamPin').value,username=$('centralUsername').value;if(Date.now()<centralPinLockUntil){$('authMsg').textContent='Too many attempts. Try again in 30 seconds.';return}if(!username||!centralUsers.some(user=>user.username.toLocaleLowerCase('en-GB')===username.toLocaleLowerCase('en-GB'))||!pin){$('authMsg').textContent='Select a USER and enter your PIN.';return}if(pin.length<4||pin.length>8||!/^[0-9]{4,8}$/.test(pin)){$('authMsg').textContent='PIN must contain 4–8 digits.';return}$('unlockBtn').disabled=true;$('authMsg').textContent='Verifying central account…';try{centralUser=await window.DowntimeCentral.login(username,pin);activeOperator=centralUser.username;await cloudInit();if(!centralReady)throw new Error('Central state could not be loaded.');centralPinAttempts=0;$('teamPin').value='';showCentralApp();cloudStatus('CENTRAL · connected');legacyCloudClient().catch(()=>null)}catch(error){centralPinAttempts++;$('teamPin').value='';$('authMsg').textContent=error.message||'Central sign-in failed.';if(centralPinAttempts>=5){centralPinLockUntil=Date.now()+30000;centralPinAttempts=0;$('authMsg').textContent='Too many sign-in attempts. Locked for 30 seconds.'}}finally{$('unlockBtn').disabled=centralUsers.length===0}}
 let resumeLoadingUsers=false;
@@ -2482,6 +2525,8 @@ async function logoutCentralSession(){try{window.YARDHUB_RM_HOST?.reset?.()}catc
 $('logoutBtn')?.addEventListener('click',logoutCentralSession);
 $('yardHubLogoutBtn')?.addEventListener('click',logoutCentralSession);
 $('launchDowntimeBtn')?.addEventListener('click',launchDowntime);
+function launchBulletin(){if(!centralUser?.username||!canAccessBulletinModule()||isPlatformModuleDisabled('BULLETIN'))return;if(window.YARDHUB_GITHUB_OFFLINE===true){alert('OFFLINE · Bulletin Board is read only while offline.');return}const openBulletin=()=>{if(window.BULLETIN&&typeof window.BULLETIN.open==='function')window.BULLETIN.open()};if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('bulletin',openBulletin).catch(error=>console.warn('BULLETIN could not open.',error));else openBulletin()}
+$('launchBulletinBtn')?.addEventListener('click',launchBulletin);
 $('launchStaffManagementBtn')?.addEventListener('click',launchStaffManagement);
 $('backToYardHub')?.addEventListener('click',returnToYardHub);$('staffBackToYardHub')?.addEventListener('click',returnToYardHub);
 function managementRole(){return permission('canEditTracker')||permission('canManageSettings')}
@@ -2899,6 +2944,7 @@ window.addEventListener('yardhub:github-connected',()=>{
 <link rel="stylesheet" href="gatelog-app.css?v=20261129-3">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
 <script src="gatelog-app.js?v=20261129-4"></script>
+<script src="bulletin-board-app.js?v=20261203-1"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">

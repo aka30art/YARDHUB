@@ -17,6 +17,7 @@ const PLATFORM_MODULES = [
   { key: "DOWNTIME", label: "DOWNTIME", note: "Plant downtime & operations" },
   { key: "DAILY", label: "DAILY", note: "Inspections & compliance — not built yet" },
   { key: "R&M", label: "R&M", note: "Repairs & maintenance" },
+  { key: "BULLETIN", label: "BULLETIN BOARD", note: "Ideas, reminders, messages and purchase requests" },
   { key: "STAFF", label: "STAFF MANAGEMENT", note: "People, accounts and access — always on" }
 ];
 
