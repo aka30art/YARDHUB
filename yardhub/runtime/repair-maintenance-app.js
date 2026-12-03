@@ -11,7 +11,7 @@
     {key:'OTHER_EQUIPMENT',label:'OTHER EQUIPMENT',sub:'ADDITIONAL MACHINERY',icon:'assets/rm-icons/other_equipment.svg'}
   ];
   const PRIORITIES=['HIGH','MEDIUM','LOW'];
-  const STATUSES=['OPEN','PERM. FIX'];
+  const STATUSES=['OPEN','PERM. FIX','SOLVED'];
   const $=id=>document.getElementById(id);
   let access=null,currentMachine=null,currentAsset=null,currentFault=null,allEquipmentMode=false,faults=[],machinePresets=[],machineModels=[],machineSettings={model_dropdown_enabled:true,asset_selector_enabled:true,registration_enabled:true},modelDropdownDraft=true,assetSelectorDraft=true,registrationDraft=true,assets=[],settingsAssets=[],settingsSelectedAssetId='',unassignedCount=0,unassignedMode=false,editingAssetId=null,editingAssetRecord=null,assetEditorFromSettings=false,assetEditorDashboardVisible=false,busy=false,exportOffset=0,exportsLoading=false;
   const sessionToken=()=>window.DowntimeCentral?.session?.token||'';
@@ -334,7 +334,8 @@
     if(!host.children.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='No registered machines have been added for this category yet.';host.appendChild(empty)}
   }
   async function deleteRegisteredMachine(asset){
-    if(!currentMachine||!asset||access?.canDeleteRepairMaintenance!==true)return;
+    if(!currentMachine||!asset){say('Select a machinery category and machine before deleting.','machineSettingsModalStatus','error');return}
+    if(access?.canDeleteRepairMaintenance!==true){say('You do not have MANAGE access to permanently delete R&M Machinery.','machineSettingsModalStatus','error');return}
     const name=asset.make_model||asset.name||'this machine';
     if(!window.confirm('Permanently delete “'+name+'” from '+currentMachine.label+'? This is only allowed when the machine has no linked fault history. Machines with history must be archived instead.'))return;
     try{
@@ -667,7 +668,7 @@
       renderDetailPriority();renderEvidence(result.attachments||[]);renderNotes(result.notes||[]);
       const editable=access.canEditRepairMaintenance===true;
       ['detailStatus','detailPriority','updateFault','toggleNoteComposer','detailAddNote','attachFile','addPhoto'].forEach(id=>{const e=$(id);if(e)e.disabled=!editable});
-      $('deleteFault').hidden=access.canDeleteRepairMaintenance!==true;
+      $('deleteFault').hidden=access.canEditRepairMaintenance!==true;
       showOverlay('detailsOverlay');
     }catch(error){say(error.message,'dashboardStatus','error')}
   }
@@ -683,7 +684,7 @@
   function startNote(){if(!currentFault)return;$('noteComposer').classList.add('open');$('noteText').focus()}
   async function saveNote(){const note=$('noteText').value.trim();if(!currentFault||!note)return;const button=$('saveNote');button.disabled=true;try{await api('note-add',{faultId:currentFault.id,note});$('noteText').value='';$('noteComposer').classList.remove('open');await refreshDetails()}catch(error){say(error.message,'dashboardStatus','error')}finally{button.disabled=false}}
   async function doUpload(file,kind){if(!currentFault||!file)return;const button=kind==='PHOTO'?$('addPhoto'):$('attachFile');button.disabled=true;try{await uploadFile(currentFault.id,file,kind);await refreshDetails();say(`${kind==='PHOTO'?'Photo':'File'} attached successfully.`,'dashboardStatus','ok')}catch(error){say(error.message,'dashboardStatus','error')}finally{button.disabled=false;$('photoInput').value='';$('fileInput').value=''}}
-  async function deleteFault(){if(!currentFault||busy)return;if(!window.confirm(`Mark “${currentFault.fault_name}” as solved and permanently delete it? Its fault record, notes, photos and attached files will be deleted. This action cannot be undone.`))return;const button=$('deleteFault');button.disabled=true;button.textContent='DELETING…';try{const result=await api('delete',{faultId:currentFault.id});if(result?.ok!==true)throw new Error('The R&M service did not confirm that the fault was deleted.');closeOverlay('detailsOverlay');await reloadCurrentRegister();say('Fault / defect solved and permanently deleted, including its notes and attachments.','dashboardStatus','ok')}catch(error){say(error.message,'dashboardStatus','error')}finally{button.disabled=false;button.textContent='✓ SOLVED'}}
+  async function solveFault(){if(!currentFault||busy)return;const button=$('deleteFault');button.disabled=true;try{$('detailStatus').value='SOLVED';await updateFault()}finally{button.disabled=false}}
   async function populateAssetFilter(typeId,assetId,includeUnassigned=false){
     const typeSelect=$(typeId),assetSelect=$(assetId);if(!typeSelect||!assetSelect)return;
     const machineType=typeSelect.value||'';
@@ -726,7 +727,7 @@
     ['updateFault','toggleNoteComposer','detailAddNote','attachFile','addPhoto'].forEach(id=>{const e=$(id);if(e)e.disabled=!edit});
     const canCreate=(access.canCreateRepairMaintenance===true||edit)&&!unassignedMode&&currentAsset?.status==='ACTIVE';
     $('openCreateFault').hidden=!canCreate;$('openCreateFault').disabled=!canCreate;
-    $('deleteFault').hidden=!del;$('openReports').hidden=!exp;$('exportReportButton').hidden=!exp;$('pdfExportsButton').hidden=!exp;
+    $('deleteFault').hidden=!edit;$('openReports').hidden=!exp;$('exportReportButton').hidden=!exp;$('pdfExportsButton').hidden=!exp;
     $('openRmsSettingsShortcut').hidden=!canOpenMachineryConfiguration();
     $('openSettingsWorkspace').hidden=!canOpenMachineryConfiguration();
     renderSettingsAssetManager();
@@ -813,7 +814,7 @@
     $('toggleNoteComposer').addEventListener('click',startNote);$('detailAddNote')?.addEventListener('click',startNote);$('saveNote').addEventListener('click',saveNote);$('cancelNote').addEventListener('click',()=>$('noteComposer').classList.remove('open'));
     $('addPhoto').addEventListener('click',()=>$('photoInput').click());$('photoInput').addEventListener('change',e=>doUpload(e.target.files?.[0],'PHOTO'));
     $('attachFile')?.addEventListener('click',()=>$('fileInput').click());$('fileInput').addEventListener('change',e=>doUpload(e.target.files?.[0],'FILE'));
-    $('deleteFault').addEventListener('click',deleteFault);
+    $('deleteFault').addEventListener('click',solveFault);
     $('openReports').addEventListener('click',openReports);$('pdfExportsButton').addEventListener('click',openReports);$('exportReportButton').addEventListener('click',openReportGenerator);$('generatePdfReport').addEventListener('click',generatePdfReport);$('pdfExportsMachineType').addEventListener('change',()=>populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>loadPdfExports(true)));$('pdfExportsAssetId').addEventListener('change',()=>loadPdfExports(true));$('reportMachineType').addEventListener('change',()=>populateAssetFilter('reportMachineType','reportAssetId',true));$('loadMoreExports').addEventListener('click',()=>loadPdfExports(false));
     document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>closeOverlay(button.dataset.close)));
     document.querySelectorAll('.overlay').forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)closeOverlay(overlay.id)}));
