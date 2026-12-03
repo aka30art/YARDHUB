@@ -9,7 +9,56 @@ const TYPES={
 const FILTERS=['ALL','IDEA','REMINDER','MESSAGE','PURCHASE'];
 let pins=[],filter='ALL',version=0,loaded=false,addOpen=false;
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function can(name){return typeof permission==='function'?permission(name):false}
+// Bulletin rights are decided HERE, from the server-provided session user
+// (window.DowntimeCentral.session.user, set by central-bank get-state as
+// safeUser: username, tier, rootsAuthority, yardRolePermissions) — NOT from
+// the host page's global permission(). The host page (index.html) is cached
+// independently of this file: a tab running an older index.html (before PR #27
+// added canBulletinRoot) hides ADD NOTE for DEV even though the server grants
+// it, because that old permission() never consults canManageUsersRoot() for
+// bulletin names and the DEV row has no canonical userId/staffId, so its
+// canonical branch falls through to legacy tier defaults that have no
+// canAddBulletin. The server still enforces priv.canAddBulletin on
+// bulletin-add/pin/remove/approve, so this client gate only controls
+// visibility — it cannot grant a save the server refuses.
+// Rule (mirrors server isPermanentDeleteRoot, central-bank/index.ts:239, plus
+// the resolver Bulletin INPUT default for roles without a Bulletin row, which
+// the server already applies when resolving yardRolePermissions):
+//  - ROOTS (rootsAuthority DEV/DEV1/ADMIN, or username DEV, or tier
+//    OWNER/DEVACC): view/add/manage/approve. Offline still blocks add/manage/
+//    approve, view stays allowed.
+//  - Otherwise the stored Bulletin row: view/add(enter)/manage, approve=manage.
+//  - Explicit Bulletin OFF (all flags false) or no row and no roots: read-only.
+//  - No session user at all: read-only.
+function sessionUser(){return window.DowntimeCentral?.session?.user||null}
+function isBulletinRoot(user){
+ if(!user||typeof user!=='object')return false;
+ if(['DEV','DEV1','ADMIN'].includes(String(user.rootsAuthority||'').toUpperCase()))return true;
+ if(String(user.username||'').trim().toUpperCase()==='DEV')return true;
+ return ['OWNER','DEVACC'].includes(String(user.tier||'').trim().toUpperCase());
+}
+function bulletinRights(){
+ const offline=window.YARDHUB_GITHUB_OFFLINE===true;
+ const user=sessionUser();
+ const bulletin=(user&&typeof user==='object'&&user.yardRolePermissions&&typeof user.yardRolePermissions==='object')?user.yardRolePermissions.Bulletin||{}:{};
+ const root=isBulletinRoot(user);
+ return {view:root||bulletin.view===true,add:!offline&&(root||bulletin.enter===true),manage:!offline&&(root||bulletin.manage===true),approve:!offline&&(root||bulletin.manage===true),root:root,offline:offline};
+}
+function noticeText(){
+ const rights=bulletinRights(),user=sessionUser();
+ const who=String(user?.displayName||user?.username||'DEV');
+ if(rights.root&&rights.offline)return 'You are signed in as '+esc(who)+', but this device is offline \u2014 adding pins needs a connection. Reconnect and refresh the board.';
+ if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your Bulletin rights. Close this tab, open a fresh tab and sign in again. If it still fails, send DEV a screenshot of this board.';
+ return 'You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role \u2014 ask DEV to set it in ACCESS AND RIGHTS.';
+}
+function can(name){
+ const rights=bulletinRights();
+ if(name==='canViewBulletin')return rights.view;
+ if(name==='canAddBulletin')return rights.add;
+ if(name==='canManageBulletin')return rights.manage;
+ if(name==='canApproveBulletin')return rights.approve;
+ return typeof permission==='function'?permission(name):false;
+}
 function message(text,isError){const node=$('bulletinMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
 function ensureWorkspace(){let host=$('bulletinWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='bulletinWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
 function showHome(){const host=$('bulletinWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
@@ -61,7 +110,7 @@ function render(){
       +'<div class="field"><label for="bulletinTitle">Title</label><input id="bulletinTitle" maxlength="80" placeholder="Short title"></div>'
       +'<div class="field"><label for="bulletinBody">Message</label><textarea id="bulletinBody" maxlength="500" rows="3" placeholder="Write the pin"></textarea></div>'
       +'<div class="bulletin-form-actions"><button type="button" id="bulletinAddCancel">CANCEL</button><button type="button" class="primary" id="bulletinAddBtn">ADD PIN</button></div></div>'
-      :(!canAdd?'<div class="bulletin-notice" role="note">You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.</div>':''))
+      :(!canAdd?'<div class="bulletin-notice" role="note">'+noticeText()+'</div>':''))
     +'<section class="gatelog-register"><div class="gatelog-register-heading"><h2>PIN BOARD</h2><span class="gatelog-muted">'+today+' · '+pins.length+' PIN'+(pins.length===1?'':'S')+'</span></div>'
     +'<div class="bulletin-register-body"><div class="bulletin-filters" role="group" aria-label="Filter pins by type">'
     +FILTERS.map(key=>'<button type="button" class="bulletin-filter'+(filter===key?' is-active':'')+'" data-bulletin-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+(key==='ALL'?'ALL':TYPES[key].label)+'</button>').join('')
