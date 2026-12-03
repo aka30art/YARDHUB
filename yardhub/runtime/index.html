@@ -636,14 +636,19 @@ body.overview-overlay-open{overflow:hidden}
 .yard-tile-locked .yard-tile-status:before{background:#8291a0;box-shadow:none}
 .bulletin-screen{max-width:980px;margin:0 auto;padding:18px 14px 40px}
 .bulletin-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bulletin-hero-actions{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.bulletin-add-btn{white-space:nowrap;padding:10px 16px}
+.bulletin-count{color:#9eafbe;font-size:11px;font-weight:700;letter-spacing:.6px;margin:6px 0 0}
 .bulletin-hero h1{font-size:30px;letter-spacing:.5px;margin:6px 0 2px}
 .bulletin-hero p{color:#9eafbe;font-size:12px;margin:0}
-.bulletin-filters{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0 12px}
-.bulletin-filter{border:1px solid #334b5c;background:#0d1b26;color:#f3f6f8;border-radius:999px;padding:8px 13px;font-weight:800;font-size:11px;letter-spacing:.6px;cursor:pointer}
+.bulletin-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:18px 0 12px;padding-bottom:2px;scrollbar-width:none}
+.bulletin-filters::-webkit-scrollbar{display:none}
+.bulletin-filter{flex:0 0 auto;border:1px solid #334b5c;background:#0d1b26;color:#f3f6f8;border-radius:999px;padding:8px 13px;font-weight:800;font-size:11px;letter-spacing:.6px;cursor:pointer}
 .bulletin-filter.is-active{border-color:#ffd21a;background:#3b3217;color:#ffd21a}
 .bulletin-add{background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #344d60;border-radius:14px;padding:16px;margin-bottom:16px}
 .bulletin-add h2{font-size:16px;margin:0 0 10px}
 .bulletin-add .field{margin-bottom:10px}
+.bulletin-form-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
 .bulletin-list{display:grid;gap:12px}
 .bulletin-pin{border:1px solid #344d60;border-left:6px solid #63768a;border-radius:14px;padding:14px 16px;background:linear-gradient(145deg,#142735,#0d1b26)}
 .bulletin-pin--idea{border-left-color:#ffd21a}
@@ -654,6 +659,10 @@ body.overview-overlay-open{overflow:hidden}
 .bulletin-pin-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .bulletin-pin-icon{font-size:19px;line-height:1}
 .bulletin-pin-type{font-size:10px;font-weight:950;letter-spacing:1px;color:#ffdf42}
+.bulletin-pin--idea .bulletin-pin-type{color:#ffd21a}
+.bulletin-pin--reminder .bulletin-pin-type{color:#ff9b8e}
+.bulletin-pin--message .bulletin-pin-type{color:#7db8f8}
+.bulletin-pin--purchase .bulletin-pin-type{color:#7fe3a5}
 .bulletin-pin-status{font-size:10px;font-weight:950;letter-spacing:1px;padding:3px 8px;border-radius:999px;border:1px solid #63768a;color:#c7d3de}
 .bulletin-pin-status--pending{border-color:#ff725e;color:#ff9b8e}
 .bulletin-pin-status--approved{border-color:#3ecf6e;color:#7fe3a5}
@@ -664,6 +673,10 @@ body.overview-overlay-open{overflow:hidden}
 .bulletin-pin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .bulletin-pin-actions button{padding:8px 12px;font-size:12px}
 .bulletin-empty{color:#9eafbe;padding:18px 4px}
+.bulletin-notice{background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #344d60;border-left:6px solid #63768a;border-radius:14px;padding:14px 16px;color:#dbe4ea;font-size:13px;margin-bottom:16px}
+.bulletin-empty-panel{display:grid;gap:4px;justify-items:start;background:linear-gradient(145deg,#142735,#0d1b26);border:1px dashed #344d60;border-radius:14px;padding:22px 16px;color:#9eafbe}
+.bulletin-empty-panel strong{color:#f3f6f8;font-size:15px}
+.bulletin-empty-icon{font-size:22px;line-height:1}
 .bulletin-message{min-height:20px;margin:8px 0;color:#9eafbe;font-size:12px}
 .bulletin-message.error{color:#ff9b8e}
 .yard-hub-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:23px;padding:12px 3px;border-top:1px solid #2a4155;color:#8295a7;font-size:10px;letter-spacing:.5px}
@@ -1372,8 +1385,17 @@ function canManageUsersRoot(){
  if(username==='DEV')return true;
  return ['OWNER','DEVACC'].includes(tier);
 }
+function canBulletinRoot(){
+ // Bulletin Board is a ROOTS action, same rule as permanent staff/user
+ // removal (PR #24): any ROOTS authority (DEV, DEV1, ADMIN) may add, pin,
+ // remove and approve pins, plus the DEV root account by tier/username when
+ // a session carries no rootsAuthority() value. A Yard Role never confers
+ // this on its own; the canonical Bulletin row is checked separately below.
+ return canManageUsersRoot();
+}
 function permission(name){
  if(window.YARDHUB_GITHUB_OFFLINE===true&&/^(canManage|canEnter|canEdit|canDelete|canCreate|canAssign|canUnlock|canReset|canPublish|canControl|canUpload|canWipe)/.test(name))return false;
+ if(['canViewBulletin','canAddBulletin','canManageBulletin','canApproveBulletin'].includes(name)&&canBulletinRoot())return name==='canViewBulletin'?true:window.YARDHUB_GITHUB_OFFLINE!==true;
  const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management,bulletin=departments.Bulletin;
  if(name==='canManageUsers'||name==='canViewUsers')return canManageUsersRoot();
 
