@@ -1603,7 +1603,7 @@ function week(){if(!state.weeks[key()])state.weeks[key()]={days:DAYS.map((_,i)=>
 function day(){const current=week().days[selected];if(!Array.isArray(current.dailyTasksDone))current.dailyTasksDone=[];return current}
 function mins(t){if(!t||!/^\d{2}:\d{2}$/.test(t))return null;let [h,m]=t.split(':').map(Number);if(h>23||m>59)return null;return h*60+m}
 function durationMinutes(e){return Math.max(0,(Number(e.hours)||0)*60+(Number(e.minutes)||0))}
-function calc(d){const s=mins(d.start),e=mins(d.stop),scheduled=s===null||e===null?0:e-s+(e<=s?1440:0);const weekday=d.date?new Date(d.date+'T12:00:00').getDay():1;const dayName=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][weekday];const breakDeduction=configuredBreakMinutes(dayName);const net=Math.max(0,scheduled-breakDeduction);const down=(d.entries||[]).reduce((a,x)=>a+durationMinutes(x),0);const run=Math.max(0,net-down);return {scheduled,breakDeduction,net,down,run,downPct:net?down/net*100:0,runPct:net?run/net*100:0,over:down>net}}
+function calc(d){const ms=mins(d.machineStart),s=ms===null?mins(d.start):ms,e=mins(d.stop),scheduled=s===null||e===null?0:e-s+(e<=s?1440:0);const weekday=d.date?new Date(d.date+'T12:00:00').getDay():1;const dayName=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][weekday];const breakDeduction=configuredBreakMinutes(dayName);const net=Math.max(0,scheduled-breakDeduction);const down=(d.entries||[]).reduce((a,x)=>a+durationMinutes(x),0);const run=Math.max(0,net-down);return {scheduled,breakDeduction,net,down,run,downPct:net?down/net*100:0,runPct:net?run/net*100:0,over:down>net}}
 function configuredBreakMinutes(dayName){const cfg=state.shiftSchedule?.[dayName]||STANDARD_SHIFT[dayName];return cfg?Math.max(0,(Number(cfg.break1)||0)+(Number(cfg.break2)||0)):0}
 function fmt(n){n=Math.max(0,Math.round(n));return String(Math.floor(n/60)).padStart(2,'0')+'h '+String(n%60).padStart(2,'0')+'m'}
 function pct(n){return n.toFixed(1)+'%'}
@@ -1676,7 +1676,7 @@ $('entriesBody').innerHTML=d.entries.length?d.entries.map((e,i)=>'<tr class="ent
 document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openDetails(Number(b.dataset.detail)));
 $('scheduled').textContent=fmt(c.scheduled);$('breakExcludedStat').textContent=fmt(c.breakDeduction);$('net').textContent=fmt(c.net);$('downtime').textContent=fmt(c.down);$('running').textContent=fmt(c.run);$('downPct').textContent=pct(c.downPct);$('runPct').textContent=pct(c.runPct);$('dayFootnote').textContent=c.over?'Warning: recorded downtime exceeds net available plant time. Check the entries.':'Changes sync automatically when the central connection is available.';$('dayFootnote').hidden=!c.over;
 let totals=week().days.map(calc),totalNet=totals.reduce((a,x)=>a+x.net,0),totalDown=totals.reduce((a,x)=>a+x.down,0),totalRun=Math.max(0,totalNet-totalDown);renderWeeklyIntelligence();if($("undoBtn"))$("undoBtn").disabled=!state.undoAction;$("dayHeading").textContent=DAYS[selected].toUpperCase();
-$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];return '<tr class="'+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+safe(dailyOperatorRecords[x.date]?.operator_name||x.operator||'—')+'</td></tr>'}).join('');
+$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];return '<tr class="'+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.machineStart||x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+safe(dailyOperatorRecords[x.date]?.operator_name||x.operator||'—')+'</td></tr>'}).join('');
 $('topWeekDown').textContent=fmt(c.down);$('topWeekPct').textContent=pct(c.downPct);$('topWeekRunPct').textContent=pct(c.runPct);$('weekDown').textContent=fmt(totalDown);$('weekNet').textContent=fmt(totalNet);$('weekPct').textContent=pct(totalNet?totalDown/totalNet*100:0);$('weekRunPct').textContent=pct(totalNet?totalRun/totalNet*100:0);
 enforceOperatorMode();
 }
@@ -1850,7 +1850,7 @@ async function buildReportPDF(data){
  const rows=data.days.map(d=>[
   String(d.name||'').toUpperCase()+'\n'+prettyDate(d.date),
   d.operator||'Not assigned',
-  (d.start||'—')+' - '+(d.stop||'—'),
+  (d.machineStart||d.start||'—')+' - '+(d.stop||'—'),
   fmt(d.calc.net),
   fmt(d.calc.down),
   fmt(d.calc.run),
@@ -1926,7 +1926,7 @@ async function exportDailyPDF(){
   pdf.setTextColor(31,43,54);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text('OFFICIAL OPERATOR ON DUTY',margin,53);
   pdf.setFontSize(14);pdf.text(record?.operator_name||'NOT ASSIGNED',margin,62);
   pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(105,117,128);pdf.text(record?.is_locked?'LOCKED · '+(record.locked_by||'')+' · '+(record.locked_at?new Date(record.locked_at).toLocaleString('en-GB'):''):'UNLOCKED / NO LOCKED RECORD',margin,68);
-  pdf.autoTable({startY:78,margin:{left:margin,right:margin},head:[['SHIFT','NET AVAILABLE','DOWNTIME','RUNNING','DOWNTIME RATE']],body:[[(d.start||'—')+' - '+(d.stop||'—'),fmt(c.net),fmt(c.down),fmt(c.run),pct(c.downPct)]],theme:'grid',styles:{font:'helvetica',fontSize:8,cellPadding:3,textColor:[31,43,54],lineColor:[224,229,233]},headStyles:{fillColor:[31,43,54],textColor:[255,255,255],fontSize:7}});
+  pdf.autoTable({startY:78,margin:{left:margin,right:margin},head:[['SHIFT','NET AVAILABLE','DOWNTIME','RUNNING','DOWNTIME RATE']],body:[[(d.machineStart||d.start||'—')+' - '+(d.stop||'—'),fmt(c.net),fmt(c.down),fmt(c.run),pct(c.downPct)]],theme:'grid',styles:{font:'helvetica',fontSize:8,cellPadding:3,textColor:[31,43,54],lineColor:[224,229,233]},headStyles:{fillColor:[31,43,54],textColor:[255,255,255],fontSize:7}});
   const rows=(d.entries||[]).map((entry,index)=>[String(index+1),entry.area||'—',entry.reason||'—',String(entry.hours||0).padStart(2,'0')+':'+String(entry.minutes||0).padStart(2,'0')]);
   pdf.autoTable({startY:pdf.lastAutoTable.finalY+10,margin:{left:margin,right:margin},head:[['#','AREA / EQUIPMENT','REASON','DURATION']],body:rows.length?rows:[['—','No downtime entries','—','—']],theme:'grid',styles:{font:'helvetica',fontSize:8,cellPadding:3,textColor:[31,43,54],lineColor:[224,229,233]},headStyles:{fillColor:[31,43,54],textColor:[255,255,255]},columnStyles:{0:{cellWidth:10},1:{cellWidth:55},2:{cellWidth:85},3:{cellWidth:30,halign:'right'}}});
   pdf.setFont('helvetica','normal');pdf.setFontSize(7);pdf.setTextColor(105,117,128);pdf.text('DOWNTIME · OFFICIAL DAILY RECORD',margin,287);
@@ -2876,7 +2876,7 @@ function renderSpectator(){
  const currentWeek=iso(mondayOf(today)),weekData=state?.weeks?.[currentWeek],todayIndex=(today.getDay()+6)%7;
  const days=DAYS.map((name,i)=>{
   const original=weekData?.days?.[i]||{date:iso(plus(weekStart,i)),start:'06:30',stop:'17:00',entries:[]};
-  const d={date:original.date||iso(plus(weekStart,i)),start:original.start||'06:30',stop:original.stop||'17:00',operator:original.operator||'',entries:Array.isArray(original.entries)?original.entries:[]};
+  const d={date:original.date||iso(plus(weekStart,i)),start:original.start||'06:30',machineStart:original.machineStart||original.start||'06:30',stop:original.stop||'17:00',operator:original.operator||'',entries:Array.isArray(original.entries)?original.entries:[]};
   return {name:name,index:i,data:d,totals:calc(d)};
  });
  const net=days.reduce((sum,x)=>sum+x.totals.net,0),down=days.reduce((sum,x)=>sum+x.totals.down,0),running=Math.max(0,net-down);
@@ -2887,7 +2887,7 @@ function renderSpectator(){
  const todayRun=todayRecord?fmt(todayRecord.totals.run):'—';
  const dayCards=days.map(x=>{
   const d=x.data,c=x.totals,entries=d.entries.length?d.entries.map(e=>'<div class="spectator-record"><div><b>'+safe(e.area||'Unspecified area')+'</b><small>'+safe(e.reason||'No reason supplied')+'</small></div><strong>'+fmt(durationMinutes(e))+'</strong></div>').join(''):'<div class="spectator-empty">No downtime entries recorded.</div>';
-  return '<article class="spectator-day '+(x.index===todayIndex?'today':'')+'"><div class="spectator-dayhead"><h3>'+x.name.toUpperCase()+'</h3>'+(x.index===todayIndex?'<span class="spectator-todaytag">TODAY</span>':'')+'</div><div class="spectator-daymeta">'+prettyDate(d.date)+' · Operator: '+safe(d.operator||'Not assigned')+' · '+(d.start||'—')+'–'+(d.stop||'—')+'</div><div class="spectator-daystats"><div class="spectator-daystat"><small>Net time</small><strong>'+fmt(c.net)+'</strong></div><div class="spectator-daystat"><small>Downtime</small><strong>'+fmt(c.down)+'</strong></div><div class="spectator-daystat"><small>Running</small><strong>'+fmt(c.run)+'</strong></div></div><div class="spectator-records">'+entries+'</div></article>';
+  return '<article class="spectator-day '+(x.index===todayIndex?'today':'')+'"><div class="spectator-dayhead"><h3>'+x.name.toUpperCase()+'</h3>'+(x.index===todayIndex?'<span class="spectator-todaytag">TODAY</span>':'')+'</div><div class="spectator-daymeta">'+prettyDate(d.date)+' · Operator: '+safe(d.operator||'Not assigned')+' · '+(d.machineStart||d.start||'—')+'–'+(d.stop||'—')+'</div><div class="spectator-daystats"><div class="spectator-daystat"><small>Net time</small><strong>'+fmt(c.net)+'</strong></div><div class="spectator-daystat"><small>Downtime</small><strong>'+fmt(c.down)+'</strong></div><div class="spectator-daystat"><small>Running</small><strong>'+fmt(c.run)+'</strong></div></div><div class="spectator-records">'+entries+'</div></article>';
  }).join('');
  const statusClass=/ERROR|LOST|DISCONNECTED/.test(spectatorConnection)?'error':/CONNECTING/.test(spectatorConnection)?'pending':'';
  const updated=spectatorUpdatedAt?new Date(spectatorUpdatedAt).toLocaleString('en-GB'):'No update timestamp supplied';
