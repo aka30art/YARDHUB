@@ -59,6 +59,8 @@
 .yard-hub-check-option.read{color:#a9c7df}
 .yard-hub-tier-lock-note{margin:-4px 0 8px;color:#899cac;font-size:9px}
 .yard-hub-note{margin:15px 0 0;padding:12px;border-left:3px solid #e4c222;background:#132a3c;color:#9fb0bf;font-size:11px;line-height:1.5}
+.yard-hub-role-error{margin:12px 0 0;padding:12px;border-left:3px solid #ff8f82;background:#3a1d1a;color:#ffc0b8;font-size:11px;line-height:1.5}
+.yard-hub-role-warning{margin:12px 0 0;padding:12px;border-left:3px solid #ff8f82;background:#3a1d1a;color:#ffc0b8;font-size:11px;line-height:1.5}
 .yard-hub-empty{padding:18px;color:#9eafbe}
 .yard-hub-user-modal{position:fixed;z-index:10000;inset:0;display:grid;place-items:center;padding:16px;background:#020912d9;overflow:auto}
 .yard-hub-user-modal[hidden]{display:none}
