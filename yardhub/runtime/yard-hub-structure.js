@@ -192,7 +192,7 @@
   }
   function setHomeVisible(visible){
     const hub=$('#yardHub');if(!hub)return;
-    ['.yard-hero','.yard-grid','.yard-modules-heading','.yard-hub-footer'].forEach(selector=>{const node=hub.querySelector(selector);if(node)node.hidden=!visible});
+    ['.yard-hero','.yard-grid','.yard-modules-heading','footer.yard-hub-footer'].forEach(selector=>{const node=hub.querySelector(selector);if(node)node.hidden=!visible});
     const settings=$('#yardHubSettingsScreen');if(settings&&visible===false)settings.hidden=true;
   }
   function openWorkspace(title,description,items=[],parentTitle=''){
