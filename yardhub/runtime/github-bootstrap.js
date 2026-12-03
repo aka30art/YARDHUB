@@ -178,7 +178,7 @@ async function connect(connection,{company=null}={}){
   window.YARDHUB_GITHUB_RUNTIME=runtime;
   window.YARDHUB_GITHUB_CONNECTED=true;
   window.YARDHUB_GITHUB_OFFLINE=Boolean(offline);
-  window.YARDHUB_ACTIVE_COMPANY=company?Object.freeze({id:company.id,name:company.name}):null;
+  window.YARDHUB_ACTIVE_COMPANY=company?Object.freeze({id:company.id,name:company.name,disabledModules:Array.isArray(company.disabledModules)?[...company.disabledModules]:[]}):null;
   await window.DowntimeCentral.configureGitHubRuntime(runtime);
   setEndpoints();
   // Company tokens are never saved in plaintext browser storage (see platform-session.js).
@@ -241,7 +241,7 @@ if(embeddedInHub){
   status("Loading company sign-in…");
   import("./platform-company.js").then(module=>module.startCompanyMode({
     config:platformConfig,nativeFetch,status,showOverlay,hideOverlay,
-    connectCompany:session=>connect({owner:session.owner,repo:session.repo,branch:session.branch,token:session.token},{company:{id:session.companyId,name:session.name}})
+    connectCompany:session=>connect({owner:session.owner,repo:session.repo,branch:session.branch,token:session.token},{company:{id:session.companyId,name:session.name,disabledModules:session.disabledModules}})
   })).catch(error=>{status(error?.message||"Company sign-in could not start.",true);reveal("company-error")});
 }else{
   showOverlay();

@@ -75,7 +75,8 @@ export async function saveCompanySession(session) {
   const aad = encoder.encode("yardhub:tab-session:v1:" + session.companyId);
   const plaintext = encoder.encode(JSON.stringify({
     companyId: session.companyId, name: session.name,
-    owner: session.owner, repo: session.repo, branch: session.branch, token: session.token
+    owner: session.owner, repo: session.repo, branch: session.branch, token: session.token,
+    disabledModules: Array.isArray(session.disabledModules) ? [...session.disabledModules] : []
   }));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad }, key, plaintext);
   scope().setBase(localStorage, SESSION_KEY, JSON.stringify({ keyId, companyId: session.companyId, iv: b64(iv), ciphertext: b64(ciphertext) }));

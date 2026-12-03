@@ -17,12 +17,15 @@
     if(button){button.disabled=!allowed;button.classList.toggle('yard-tile-locked',!allowed);button.classList.toggle('yard-tile-active',allowed)}
     if(status)status.textContent=allowed?'LIVE APPLICATION':(message?'ACCESS RESTRICTED':'CHECKING ACCESS');
   }
+  function platformDisabled(){const list=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;return Array.isArray(list)&&list.map(v=>String(v).toUpperCase()).includes('R&M')}
   async function refreshAccess(){
+    if(platformDisabled()){applyAccess(false,'disabled');const status=$('yardRepairStatus');if(status)status.textContent='DISABLED BY PLATFORM ADMIN';return}
     applyAccess(false,'');
     try{await checkAccess();applyAccess(true)}
     catch(error){applyAccess(false,error.message)}
   }
   async function openRM(){
+    if(platformDisabled()){window.alert('R&M is disabled for this company by the platform administrator.');return}
     const button=$('launchRepairMaintenanceBtn'),status=$('yardRepairStatus');
     if(button?.dataset.busy==='true')return;
     if(button){button.dataset.busy='true';button.disabled=true}

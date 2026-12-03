@@ -10,7 +10,24 @@
 #yardhub-github-connect-form.yardhub-company-login-form{grid-template-columns:1fr}
 #yardhub-github-connect-form.yardhub-company-login-form label{grid-column:1/-1}
 
-.yardhub-platform-card{width:min(940px,100%)!important}
+.yardhub-platform-card{width:min(1120px,100%)!important}
+.yardhub-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.yardhub-platform-tile{display:grid;gap:6px;min-height:132px;padding:18px;text-align:left;border:1px solid #63768a;border-radius:14px;background:linear-gradient(145deg,#10273d,#0a1d30 74%);color:#f3f6f8;font:inherit;cursor:pointer}
+.yardhub-platform-tile:hover{border-color:#ffc400}
+.yardhub-platform-tile:focus-visible{outline:3px solid rgba(255,196,0,.45);outline-offset:3px}
+.yardhub-platform-tile strong{font-size:19px;font-weight:950;letter-spacing:.3px}
+.yardhub-platform-tile small{color:#9aafbd;font-size:12px;font-weight:700}
+.yardhub-platform-tile .yardhub-platform-modules{color:#ffd65a;font-size:11px;font-weight:900;letter-spacing:1px}
+.yardhub-platform-tile.create{align-content:center;border-style:dashed;border-color:#ffc400;background:#241f12;color:#ffd65a}
+.yardhub-platform-tile.create strong{color:#ffd65a}
+.yardhub-platform-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:0;font-size:13px}
+.yardhub-platform-detail dt{color:#9aafbd;font-size:10px;font-weight:950;letter-spacing:1.3px;text-transform:uppercase}
+.yardhub-platform-detail dd{margin:2px 0 0;color:#f3f6f8;font-weight:700}
+.yardhub-platform-module-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #334b5d}
+.yardhub-platform-module-row:first-of-type{border-top:0}
+.yardhub-platform-module-row strong{font-size:13px;letter-spacing:1px}
+.yardhub-platform-module-row small{display:block;margin-top:3px;color:#9aafbd;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:none}
+.yardhub-platform-note{color:#9aafbd;font-size:12px;line-height:1.6}
 .yardhub-platform-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
 .yardhub-platform-form .wide{grid-column:1/-1}
 .yardhub-platform-form label{display:grid;gap:6px;color:#9aafbd;font-size:11px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase}
@@ -46,5 +63,5 @@
 .yardhub-platform-message[data-state=error]{color:#ff725e!important}
 .yardhub-platform-message[data-state=ok]{color:#7fe0a6!important}
 .yardhub-platform-reset{margin-top:8px}
-@media(max-width:640px){.yardhub-platform-form{grid-template-columns:1fr}.yardhub-platform-table thead{display:none}.yardhub-platform-table td{display:block;border-radius:0!important;border-left:1px solid #334b5d;border-right:1px solid #334b5d}}
+@media(max-width:640px){.yardhub-platform-form{grid-template-columns:1fr}.yardhub-platform-grid{grid-template-columns:1fr}.yardhub-platform-detail{grid-template-columns:1fr}.yardhub-platform-table thead{display:none}.yardhub-platform-table td{display:block;border-radius:0!important;border-left:1px solid #334b5d;border-right:1px solid #334b5d}}
 .yardhub-platform-card [hidden],#yardhub-github-connect-overlay [hidden]{display:none!important}

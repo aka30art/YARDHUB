@@ -169,6 +169,7 @@
     ranked.forEach(item=>grid.append(item.button));
     window.syncStaffModuleAccess?.();
     window.syncDowntimeModuleAccess?.();
+    window.syncPlatformModuleAccess?.();
   }
   function ensureWorkspace(){
     if(workspace)return workspace;
