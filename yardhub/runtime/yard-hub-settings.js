@@ -769,8 +769,11 @@
     $('yardHubRoleDescription').value=role?.description||'';
     $('yardHubRoleStatus').value=role?.status||'DRAFT';
     workingYardRolePermissions=yardDepartments.map(department=>{
-      const row=(role?.permissions||[]).find(item=>item.department===department)||{};
-      return {department,can_view:row.can_view===true,can_enter:row.can_enter===true,can_edit:row.can_edit===true,can_manage:row.can_manage===true};
+      const row=(role?.permissions||[]).find(item=>item.department===department);
+      // A role stored without a Bulletin row (created before PR #26) resolves
+      // to Bulletin INPUT, so the modal shows that same level instead of OFF.
+      const bulletinDefault=!row&&department==='Bulletin';
+      return {department,can_view:bulletinDefault||row?.can_view===true,can_enter:bulletinDefault||row?.can_enter===true,can_edit:row?.can_edit===true,can_manage:row?.can_manage===true};
     });
     yardRoleOriginal=JSON.stringify({name:role?.name||'',description:role?.description||'',status:role?.status||'DRAFT',permissions:workingYardRolePermissions});
     $('yardHubRoleModalTitle').textContent=role?'EDIT WORKSITE ROLE':'CREATE WORKSITE ROLE';

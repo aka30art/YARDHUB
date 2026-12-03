@@ -7,7 +7,7 @@ const TYPES={
   PURCHASE:{label:'PURCHASE REQUEST',icon:'\u{1F9FA}',cls:'purchase'}
 };
 const FILTERS=['ALL','IDEA','REMINDER','MESSAGE','PURCHASE'];
-let pins=[],filter='ALL',version=0,loaded=false;
+let pins=[],filter='ALL',version=0,loaded=false,addOpen=false;
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function can(name){return typeof permission==='function'?permission(name):false}
 function message(text,isError){const node=$('bulletinMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
@@ -36,24 +36,31 @@ function pinCard(pin){
 function render(){
   const host=ensureWorkspace();if(!host)return;
   const canAdd=can('canAddBulletin');
+  const pinnedCount=pins.filter(pin=>pin.pinned===true).length;
   const shown=sortedPins().filter(pin=>filter==='ALL'||String(pin.type||'').toUpperCase()===filter);
   host.innerHTML='<div class="bulletin-screen">'
-    +'<div class="bulletin-hero"><div><button class="yard-hub-back" type="button" id="bulletinBack">\u2039 BACK TO WS PILOT</button><h1>BULLETIN</h1><p>NOTICEBOARD · IDEAS, REMINDERS, MESSAGES AND PURCHASE REQUESTS</p></div>'
-    +'<button class="yardhub-refresh-icon" type="button" id="bulletinRefresh" data-yardhub-refresh aria-label="Refresh bulletin board">\u21bb REFRESH</button></div>'
+    +'<div class="bulletin-hero"><div><button class="yard-hub-back" type="button" id="bulletinBack">‹ BACK TO WS PILOT</button><h1>BULLETIN</h1><p>NOTICEBOARD · IDEAS, REMINDERS, MESSAGES AND PURCHASE REQUESTS</p><p class="bulletin-count">'+pins.length+' PIN'+(pins.length===1?'':'S')+' · '+pinnedCount+' PINNED</p></div>'
+    +'<div class="bulletin-hero-actions">'
+    +(canAdd?'<button type="button" class="primary bulletin-add-btn" id="bulletinAddToggle">＋ ADD NOTE</button>':'')
+    +'<button class="yardhub-refresh-icon" type="button" id="bulletinRefresh" data-yardhub-refresh aria-label="Refresh bulletin board" title="Refresh bulletin board"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button></div></div>'
     +'<div class="bulletin-filters" role="group" aria-label="Filter pins by type">'
     +FILTERS.map(key=>'<button type="button" class="bulletin-filter'+(filter===key?' is-active':'')+'" data-bulletin-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+(key==='ALL'?'ALL':TYPES[key].label)+'</button>').join('')
     +'</div>'
     +'<div id="bulletinMessage" class="bulletin-message" role="status"></div>'
-    +(canAdd?'<div class="bulletin-add"><h2>ADD A PIN</h2>'
+    +(canAdd&&addOpen?'<div class="bulletin-add"><h2>ADD A PIN</h2>'
       +'<div class="field"><label for="bulletinType">Pin type</label><select id="bulletinType"><option value="IDEA">IDEA · lightbulb</option><option value="REMINDER">REMINDER · exclamation mark</option><option value="MESSAGE">MESSAGE · envelope</option><option value="PURCHASE">PURCHASE REQUEST · shopping basket</option></select></div>'
       +'<div class="field"><label for="bulletinTitle">Title</label><input id="bulletinTitle" maxlength="80" placeholder="Short title"></div>'
       +'<div class="field"><label for="bulletinBody">Message</label><textarea id="bulletinBody" maxlength="500" rows="3" placeholder="Write the pin"></textarea></div>'
-      +'<button type="button" class="primary" id="bulletinAddBtn">ADD PIN</button></div>'
-      :'<p class="bulletin-empty">You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role.</p>')
-    +'<div class="bulletin-list">'+(shown.length?shown.map(pinCard).join(''):'<p class="bulletin-empty">No pins yet'+(filter==='ALL'?'':' for this type')+'.</p>')+'</div>'
+      +'<div class="bulletin-form-actions"><button type="button" id="bulletinAddCancel">CANCEL</button><button type="button" class="primary" id="bulletinAddBtn">ADD PIN</button></div></div>'
+      :(!canAdd?'<div class="bulletin-notice" role="note">You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.</div>':''))
+    +'<div class="bulletin-list">'+(shown.length?shown.map(pinCard).join(''):'<div class="bulletin-empty-panel" role="status"><span class="bulletin-empty-icon" aria-hidden="true">📌</span><strong>No pins yet'+(filter==='ALL'?'':' for this type')+'.</strong><span>'+(canAdd?'Tap ＋ ADD NOTE above to pin the first one.':'Pins added by your team will appear here.')+'</span></div>')+'</div>'
     +'</div>';
   $('bulletinBack').onclick=showHome;
   $('bulletinRefresh').onclick=()=>{load().catch(e=>message(e.message||'Bulletin could not be refreshed.',true))};
+  const addToggle=$('bulletinAddToggle');
+  if(addToggle)addToggle.onclick=()=>{addOpen=!addOpen;render();if(addOpen)$('bulletinTitle')?.focus()};
+  const addCancel=$('bulletinAddCancel');
+  if(addCancel)addCancel.onclick=()=>{addOpen=false;render()};
   host.querySelectorAll('[data-bulletin-filter]').forEach(btn=>{btn.onclick=()=>{filter=btn.dataset.bulletinFilter;render()}});
   const addBtn=$('bulletinAddBtn');
   if(addBtn)addBtn.onclick=async()=>{
@@ -61,7 +68,7 @@ function render(){
     const type=$('bulletinType').value,title=$('bulletinTitle').value.trim(),body=$('bulletinBody').value.trim();
     if(!title||!body){alert('Enter both a title and a message for the pin.');return}
     addBtn.disabled=true;
-    try{const result=await window.DowntimeCentral.bulletinAdd({type,title,body},version);pins=Array.isArray(result.pins)?result.pins:pins;version=Number(result.version)||version;message('Pin added.');render()}
+    try{const result=await window.DowntimeCentral.bulletinAdd({type,title,body},version);pins=Array.isArray(result.pins)?result.pins:pins;version=Number(result.version)||version;message('Pin added.');addOpen=false;render()}
     catch(error){message(error.message||'Pin could not be added.',true)}
     finally{addBtn.disabled=false}
   };
