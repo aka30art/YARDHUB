@@ -103,7 +103,13 @@ Deno.serve(async (req: Request) => {
         canViewTraffic:false,canInputTraffic,canEditTraffic,canManageGateman,canExportReports:false});
     }
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
-    const todayDate=new Date(today+"T00:00:00Z"),weekStart=new Date(todayDate);weekStart.setUTCDate(weekStart.getUTCDate()-((weekStart.getUTCDay()+6)%7));
+    // Day-to-day week navigation (same as Downtime's prev/next week): the
+    // client may ask for any week; any date in that week is normalised to
+    // its Monday. No bounds — free movement both ways, exactly like
+    // Downtime. Defaults to the current week.
+    const requestedWeek=clean(body.weekStart,10);
+    const anchorDate=/^\d{4}-\d{2}-\d{2}$/.test(requestedWeek)?requestedWeek:today;
+    const todayDate=new Date(anchorDate+"T00:00:00Z"),weekStart=new Date(todayDate);weekStart.setUTCDate(weekStart.getUTCDate()-((weekStart.getUTCDay()+6)%7));
     const weekFrom=weekStart.toISOString().slice(0,10),weekTo=new Date(weekStart.getTime()+5*86400000).toISOString().slice(0,10);
     const [customers,vehicles,active,waste,todayVisits,customerStats,overallStats,periodStats,registerRows,weekVisits,gatemanAssignments] = await Promise.all([
       db.from("gatelog_customers").select("id,customer_name,created_at").eq("active",true).order("customer_name"),
@@ -114,7 +120,7 @@ Deno.serve(async (req: Request) => {
       db.rpc("gatelog_customer_visit_stats"),
       db.rpc("gatelog_overall_statistics"),
       db.rpc("gatelog_period_statistics",{p_today:today}),
-      (async()=>{const rows:any[]=[];for(let offset=0;offset<100000;offset+=1000){const page=await db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,gatelog_customers(customer_name),gatelog_visit_waste_types(gatelog_waste_types(label))").eq("visit_date",today).order("time_in",{ascending:false}).range(offset,offset+999);if(page.error)return {data:null,error:page.error};rows.push(...(page.data||[]));if((page.data||[]).length<1000)break;}return {data:rows,error:null};})(),
+      (async()=>{const rows:any[]=[];for(let offset=0;offset<100000;offset+=1000){const page=await db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,gatelog_customers(customer_name),gatelog_visit_waste_types(visit_id,label,gatelog_waste_types(label))").eq("visit_date",today).order("time_in",{ascending:false}).range(offset,offset+999);if(page.error)return {data:null,error:page.error};rows.push(...(page.data||[]));if((page.data||[]).length<1000)break;}return {data:rows,error:null};})(),
       (async()=>{const rows:any[]=[];for(let offset=0;offset<100000;offset+=1000){const page=await db.from("gatelog_visits").select("visit_date").gte("visit_date",weekFrom).lte("visit_date",weekTo).range(offset,offset+999);if(page.error)return {data:null,error:page.error};rows.push(...(page.data||[]));if((page.data||[]).length<1000)break;}return {data:rows,error:null};})(),
       db.from("gatelog_daily_gateman_assignments").select("duty_date,gateman_username,gateman_name,is_locked,assigned_by,assigned_at,locked_by,locked_at").gte("duty_date",weekFrom).lte("duty_date",weekTo).order("duty_date",{ascending:true})
     ]);
@@ -126,11 +132,11 @@ Deno.serve(async (req: Request) => {
     const visits=active.data||[];
     const ids=visits.map((x:any)=>x.id);
     const [visitWaste,customerRows]=await Promise.all([
-      ids.length?db.from("gatelog_visit_waste_types").select("visit_id,gatelog_waste_types(label)").in("visit_id",ids):Promise.resolve({data:[],error:null}),
+      ids.length?db.from("gatelog_visit_waste_types").select("visit_id,label,gatelog_waste_types(label)").in("visit_id",ids):Promise.resolve({data:[],error:null}),
       customerIds.length?db.from("gatelog_customers").select("id,customer_name").in("id",customerIds):Promise.resolve({data:[],error:null})
     ]);
     if(visitWaste.error||customerRows.error)return json({error:"GATELOG relationships could not be loaded."},503);
-    return json({customers:customers.data||[],vehicles:vehicles.data||[],customerStats:Object.fromEntries((customerStats.data||[]).map((row:any)=>[row.customer_id,{totalVisits:Number(row.total_visits)||0,todayVisits:Number(row.today_visits)||0}])),arrivalsToday:(todayVisits.data||[]).length,departuresToday:(todayVisits.data||[]).filter((v:any)=>v.status==="DEPARTED").length,activeVisits:visits.map((v:any)=>({...v,customer_name:(customerRows.data||[]).find((c:any)=>c.id===v.customer_id)?.customer_name||"Unknown",waste_types:(visitWaste.data||[]).filter((w:any)=>w.visit_id===v.id).map((w:any)=>w.gatelog_waste_types?.label).filter(Boolean)})),wasteTypes:waste.data||[],statistics:{overallVisits:Number(overallStats.data?.[0]?.total_visits)||0,mostCommonWasteType:overallStats.data?.[0]?.most_common_waste_type||"—",averageMinutes:overallStats.data?.[0]?.average_minutes==null?null:Number(overallStats.data[0].average_minutes),completedVisits:Number(overallStats.data?.[0]?.completed_visits)||0},periodStatistics:Object.fromEntries((periodStats.data||[]).filter((row:any)=>["daily","weekly","monthly"].includes(row.period_key)).map((row:any)=>[row.period_key,{totalVisits:Number(row.total_visits)||0,mostCommonWasteType:row.most_common_waste_type||"—"}])),dailyGatemen,dayVisitCounts,gatemen,canViewTraffic,canInputTraffic,canEditTraffic,canManageGateman,canExportReports,register:(registerRows.data||[]).map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label).filter(Boolean)}))});
+    return json({customers:customers.data||[],vehicles:vehicles.data||[],customerStats:Object.fromEntries((customerStats.data||[]).map((row:any)=>[row.customer_id,{totalVisits:Number(row.total_visits)||0,todayVisits:Number(row.today_visits)||0}])),arrivalsToday:(todayVisits.data||[]).length,departuresToday:(todayVisits.data||[]).filter((v:any)=>v.status==="DEPARTED").length,activeVisits:visits.map((v:any)=>({...v,customer_name:(customerRows.data||[]).find((c:any)=>c.id===v.customer_id)?.customer_name||"Unknown",waste_types:(visitWaste.data||[]).filter((w:any)=>w.visit_id===v.id).map((w:any)=>w.gatelog_waste_types?.label||w.label).filter(Boolean)})),wasteTypes:waste.data||[],statistics:{overallVisits:Number(overallStats.data?.[0]?.total_visits)||0,mostCommonWasteType:overallStats.data?.[0]?.most_common_waste_type||"—",averageMinutes:overallStats.data?.[0]?.average_minutes==null?null:Number(overallStats.data[0].average_minutes),completedVisits:Number(overallStats.data?.[0]?.completed_visits)||0},periodStatistics:Object.fromEntries((periodStats.data||[]).filter((row:any)=>["daily","weekly","monthly"].includes(row.period_key)).map((row:any)=>[row.period_key,{totalVisits:Number(row.total_visits)||0,mostCommonWasteType:row.most_common_waste_type||"—"}])),dailyGatemen,dayVisitCounts,weekStart:weekFrom,gatemen,canViewTraffic,canInputTraffic,canEditTraffic,canManageGateman,canExportReports,register:(registerRows.data||[]).map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label||x.label).filter(Boolean)}))});
   }
   if(action==="gateman-save"){
     if(!canManageGateman)return json({error:"You do not have permission to manage daily Gateman assignments."},403);
@@ -159,8 +165,8 @@ Deno.serve(async (req: Request) => {
     if(!canViewTraffic)return json({error:"Traffic VIEW permission is required."},403);
     const dutyDate=clean(body.dutyDate,10);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(dutyDate))return json({error:"Select a valid date."},400);
-    const rows:any[]=[];for(let offset=0;offset<100000;offset+=1000){const page=await db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,created_by,departed_by,gatelog_customers(customer_name),gatelog_visit_waste_types(gatelog_waste_types(label))").eq("visit_date",dutyDate).order("time_in",{ascending:false}).range(offset,offset+999);if(page.error)return fail(page.error);rows.push(...(page.data||[]));if((page.data||[]).length<1000)break;}
-    const visits=rows.map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label).filter(Boolean)}));
+    const rows:any[]=[];for(let offset=0;offset<100000;offset+=1000){const page=await db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,created_by,departed_by,gatelog_customers(customer_name),gatelog_visit_waste_types(visit_id,label,gatelog_waste_types(label))").eq("visit_date",dutyDate).order("time_in",{ascending:false}).range(offset,offset+999);if(page.error)return fail(page.error);rows.push(...(page.data||[]));if((page.data||[]).length<1000)break;}
+    const visits=rows.map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label||x.label).filter(Boolean)}));
     const {data:assignment,error:assignmentError}=await db.from("gatelog_daily_gateman_assignments").select("gateman_username,gateman_name,is_locked,assigned_by,assigned_at,locked_by,locked_at").eq("duty_date",dutyDate).maybeSingle();
     if(assignmentError)return fail(assignmentError);
     return json({visits,assignment:assignment||{gateman_name:"Not assigned",is_locked:false}});
@@ -172,10 +178,10 @@ Deno.serve(async (req: Request) => {
     const d=new Date(anchor+"T00:00:00Z");let from=anchor,to=anchor;
     if(period==="weekly"){d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));from=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+5);to=d.toISOString().slice(0,10);}
     if(period==="monthly"){from=anchor.slice(0,7)+"-01";const end=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0));to=end.toISOString().slice(0,10);}
-    const reportRows:any[]=[];for(let offset=0;offset<100000;offset+=1000){const page=await db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,created_by,departed_by,gatelog_customers(customer_name),gatelog_visit_waste_types(gatelog_waste_types(label))").gte("visit_date",from).lte("visit_date",to).order("time_in",{ascending:true}).range(offset,offset+999);if(page.error)return fail(page.error);reportRows.push(...(page.data||[]));if((page.data||[]).length<1000)break;}
+    const reportRows:any[]=[];for(let offset=0;offset<100000;offset+=1000){const page=await db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,created_by,departed_by,gatelog_customers(customer_name),gatelog_visit_waste_types(visit_id,label,gatelog_waste_types(label))").gte("visit_date",from).lte("visit_date",to).order("time_in",{ascending:true}).range(offset,offset+999);if(page.error)return fail(page.error);reportRows.push(...(page.data||[]));if((page.data||[]).length<1000)break;}
     const {data:assignments,error:assignmentError}=await db.from("gatelog_daily_gateman_assignments").select("duty_date,gateman_name,is_locked").gte("duty_date",from).lte("duty_date",to).order("duty_date",{ascending:true});
     if(assignmentError)return fail(assignmentError);
-    return json({period,from,to,visits:reportRows.map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label).filter(Boolean)})),assignments:assignments||[]});
+    return json({period,from,to,visits:reportRows.map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label||x.label).filter(Boolean)})),assignments:assignments||[]});
   }
   if(action==="report-save"){
     if(!canManageGateman)return json({error:"Traffic MANAGE permission is required to archive reports."},403);
@@ -237,15 +243,63 @@ Deno.serve(async (req: Request) => {
     // The typed confirmation is enforced here, not just in the client: the
     // label the user typed must match the stored label exactly.
     if(label&&label!==row.label)return json({error:"Type the waste type name exactly to remove it."},400);
-    // Permanent removal, no archiving. Blocked while any visit references
-    // the type: past visits keep their historical waste type, which is
-    // stored only as a link to this row. Legacy rows without an id cannot
-    // be attributed reliably, so any link with no waste_type_id also blocks.
-    const inUse=await (row.id?db.from("gatelog_visit_waste_types").select("visit_id").eq("waste_type_id",row.id):db.from("gatelog_visit_waste_types").select("visit_id").is("waste_type_id",null));
-    if(inUse.error)return fail(inUse.error);
-    const inUseCount=(inUse.data||[]).length;
-    if(inUseCount>0)return json({error:"\""+row.label+"\" is used by "+inUseCount+" visit"+(inUseCount===1?"":"s")+". Disable it instead \u2014 past visits keep their historical waste type."},409);
-    const removed=row.id?await db.from("gatelog_waste_types").delete().eq("id",row.id):await db.from("gatelog_waste_types").delete().eq("label",row.label);
+    // A legacy row stored without an id cannot be repaired by the id path
+    // below, so give it one first (same repair as waste-type-update).
+    if(!row.id){const repaired=await db.from("gatelog_waste_types").update({id:crypto.randomUUID()}).eq("label",row.label).select("id,label,active").single();if(repaired.error)return fail(repaired.error);row=repaired.data;}
+    // Permanent removal, no archiving. Only ACTIVE (not departed) visits
+    // block removal: a departed visit is history and never blocks. A link
+    // is attributed to this type when its waste_type_id matches, or when
+    // it is an orphan link (no waste_type_id — left by the pre-PR #33 bug,
+    // which stored every link without an id) whose stored label matches,
+    // or whose first picked label in the visit's latest ARRIVAL /
+    // VISIT_UPDATED audit entry matches. The pre-fix bug created exactly
+    // one orphan link per linking event, for the FIRST label picked: later
+    // labels were skipped as "already linked". An orphan link that cannot
+    // be attributed to this type by any of those never blocks removal.
+    const attributedVisitIds=new Set<string>();
+    const repairLinks:{visitId:string;wasteTypeId:any}[]=[];
+    const linksById=await db.from("gatelog_visit_waste_types").select("visit_id,waste_type_id,label").eq("waste_type_id",row.id);
+    if(linksById.error)return fail(linksById.error);
+    for(const link of (linksById.data||[])){attributedVisitIds.add(String(link.visit_id));if(!link.label)repairLinks.push({visitId:String(link.visit_id),wasteTypeId:row.id});}
+    const orphanLinks=await db.from("gatelog_visit_waste_types").select("visit_id,waste_type_id,label").is("waste_type_id",null);
+    if(orphanLinks.error)return fail(orphanLinks.error);
+    const orphans=(orphanLinks.data||[]).filter((x:any)=>x.visit_id!=null);
+    if(orphans.length){
+      const orphanVisitIds=[...new Set(orphans.map((x:any)=>String(x.visit_id)))];
+      const auditRows=await db.from("gatelog_audit").select("visit_id,action,details,created_at").in("visit_id",orphanVisitIds).order("created_at",{ascending:false});
+      if(auditRows.error)return fail(auditRows.error);
+      const firstPicked=new Map<string,string>();
+      for(const entry of (auditRows.data||[])){
+        const vid=String(entry.visit_id);
+        if(firstPicked.has(vid))continue;
+        if(entry.action==="ARRIVAL"){const picked=Array.isArray(entry.details?.wasteTypes)?entry.details.wasteTypes:[];if(picked.length)firstPicked.set(vid,String(picked[0]));}
+        else if(entry.action==="VISIT_UPDATED"){const picked=Array.isArray(entry.details?.after?.waste_types)?entry.details.after.waste_types:[];if(picked.length)firstPicked.set(vid,String(picked[0]));}
+      }
+      const wanted=row.label.toLowerCase();
+      for(const link of orphans){
+        const vid=String(link.visit_id);
+        const stored=typeof link.label==="string"?link.label.toLowerCase():"";
+        if(stored===wanted||(firstPicked.get(vid)||"").toLowerCase()===wanted){attributedVisitIds.add(vid);repairLinks.push({visitId:vid,wasteTypeId:null});}
+      }
+    }
+    let activeCount=0;
+    if(attributedVisitIds.size){
+      const visits=await db.from("gatelog_visits").select("id,status").in("id",[...attributedVisitIds]);
+      if(visits.error)return fail(visits.error);
+      activeCount=(visits.data||[]).filter((v:any)=>v.status!=="DEPARTED").length;
+    }
+    if(activeCount>0)return json({error:"\""+row.label+"\" is used by "+activeCount+" active visit"+(activeCount===1?"":"s")+" still on site. Depart the visit first, or disable the type for future visits \u2014 departed visits keep their historical waste type."},409);
+    // Preserve history: snapshot the label onto every attributed link that
+    // lacks one, so departed visits still show this type after the type
+    // row itself is gone (every read falls back to the stored label).
+    // The links themselves stay — they are the historical record.
+    for(const repair of repairLinks){
+      const updated=repair.wasteTypeId!=null
+        ?await db.from("gatelog_visit_waste_types").update({label:row.label}).eq("visit_id",repair.visitId).eq("waste_type_id",repair.wasteTypeId)
+        :await db.from("gatelog_visit_waste_types").update({waste_type_id:row.id,label:row.label}).eq("visit_id",repair.visitId).is("waste_type_id",null);
+      if(updated.error)return fail(updated.error);
+    }
+    const removed=await db.from("gatelog_waste_types").delete().eq("id",row.id);
     if(removed.error)return fail(removed.error);
     return json({deleted:true,wasteType:{id:row.id||null,label:row.label}});
   }
@@ -317,10 +371,10 @@ Deno.serve(async (req: Request) => {
   if(action==="history"){
     if(!canViewTraffic)return json({error:"Traffic VIEW permission is required."},403);
     const term=clean(body.search,100);
-    let query=db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,created_by,departed_by,gatelog_customers(customer_name),gatelog_visit_waste_types(gatelog_waste_types(label))").order("time_in",{ascending:false}).limit(250);
+    let query=db.from("gatelog_visits").select("id,customer_id,vehicle_registration_snapshot,visit_date,time_in,time_out,status,created_by,departed_by,gatelog_customers(customer_name),gatelog_visit_waste_types(visit_id,label,gatelog_waste_types(label))").order("time_in",{ascending:false}).limit(250);
     if(body.date)query=query.eq("visit_date",clean(body.date,10));
     const {data,error}=await query;if(error)return fail(error);
-    const rows=(data||[]).map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label).filter(Boolean)}));
+    const rows=(data||[]).map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label||x.label).filter(Boolean)}));
     return json({visits:term?rows.filter((v:any)=>[v.customer_name,v.vehicle_registration_snapshot,...v.waste_types].join(" ").toLowerCase().includes(term.toLowerCase())):rows});
   }
   return json({error:"Unknown GATELOG action."},400);

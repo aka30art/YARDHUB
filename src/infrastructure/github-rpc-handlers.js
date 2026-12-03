@@ -32,7 +32,11 @@ function wasteIds(tables, visitId, labels, now) {
       if (type.id == null) type.id = id();
     }
     if (!links.some(x => x.visit_id === visitId && x.waste_type_id === type.id)) {
-      links.push({ visit_id: visitId, waste_type_id: type.id });
+      // Store the label on the link itself: if the waste type is ever
+      // permanently removed, departed visits keep their historical type
+      // from this snapshot instead of losing it when the join finds
+      // nothing. wasteLabels() falls back to it above.
+      links.push({ visit_id: visitId, waste_type_id: type.id, label: type.label });
     }
   }
   return unique;
@@ -41,7 +45,11 @@ function wasteIds(tables, visitId, labels, now) {
 function wasteLabels(tables, visitId) {
   const links = rows(tables, "gatelog_visit_waste_types").filter(x => x.visit_id === visitId);
   const waste = rows(tables, "gatelog_waste_types");
-  return links.map(link => waste.find(x => x.id === link.waste_type_id)?.label).filter(Boolean).sort();
+  // Fall back to the label snapshotted on the link: a permanently removed
+  // waste type no longer joins, but the departed visit keeps its historical
+  // type. An orphan link (no id, no label) still resolves to nothing — it
+  // cannot be attributed to any type.
+  return links.map(link => waste.find(x => x.id === link.waste_type_id)?.label || link.label).filter(Boolean).sort();
 }
 
 function findOrCreateVehicle(tables, customerId, registration, now) {
