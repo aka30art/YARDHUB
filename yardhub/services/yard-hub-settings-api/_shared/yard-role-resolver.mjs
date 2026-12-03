@@ -31,8 +31,9 @@ export function resolveYardRoleModulePermissions(resolvedRole) {
     if (!module) continue;
     const permissions = resolvedRole.departments[department];
     if (!isObject(permissions)) {
-      // Bulletin is optional: a role without a Bulletin row simply has no
-      // Bulletin Board module rights, instead of failing the whole lookup.
+      // Bulletin is optional: a role without a Bulletin row is given INPUT
+      // by resolveYardRolePermissions, so this skip is only a safety net for
+      // roles resolved elsewhere — it must never fail the whole lookup.
       if (department === "Bulletin") continue;
       throw new Error("WORKSITE ROLE module mapping is missing its " + department + " department permissions.");
     }
@@ -86,6 +87,12 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
   if (roleName.toLocaleLowerCase("en-GB") === "main operator") {
     departments.SCPL = Object.freeze({ view: true, enter: true, edit: true, manage: true, level: "MANAGE" });
   }
+  // Bulletin Board is an optional sixth row, added after most roles were
+  // created. A role stored without a Bulletin row resolves to INPUT (view
+  // and add) — the same level every preset role gets (PR #26) — instead of
+  // silently having no board rights at all. MANAGE is never granted by
+  // default; it must be set explicitly in ACCESS AND RIGHTS.
+  if (!departments.Bulletin) departments.Bulletin = Object.freeze({ view: true, enter: true, edit: false, manage: false, level: "INPUT" });
   return Object.freeze({ yardRoleId: role.id, name: roleName, departments: Object.freeze({ ...departments }) });
 }
 
