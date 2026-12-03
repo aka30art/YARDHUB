@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { activatePendingUserStaffProvisioning, buildIdentityMigrationPreview, buildPendingUserStaffProvisioning, buildUserStaffRemoval, isAssignableScplStation, renameLinkedStaffDisplayName } from "../_shared/user-staff-identity.mjs";
+import { activatePendingUserStaffProvisioning, buildIdentityMigrationPreview, buildPendingUserStaffProvisioning, buildStaffRemoval, buildUserStaffRemoval, isAssignableScplStation, renameLinkedStaffDisplayName } from "../_shared/user-staff-identity.mjs";
 import { canYardRolePerform, resolveYardRolePermissions, resolveYardRoleModulePermissions } from "../_shared/yard-role-resolver.mjs";
 import { resolveRootsAuthority } from "../_shared/roots-authority.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
@@ -25,6 +25,58 @@ const hmacDigest=async(secret:string,s:string)=>{
 };
 async function hashPin(pin:string,salt:string){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);return cryptoHex(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:150000,hash:"SHA-256"},key,256)))}
 async function verifyPin(pin:string,user:any){return user?.pinSalt&&user?.pinHash&&await hashPin(pin,user.pinSalt)===user.pinHash}
+// Delete one STAFF member's stored photo objects, before the profile itself
+// is committed as deleted (same fail-safe order as the R&M fault delete,
+// which removes stored evidence first: if storage deletion fails, the
+// record deletion is refused and nothing is deleted).
+// - Supabase bucket object at photo.photoPath ("downtime-staff-photos",
+//   "<slug>/<uuid>") — the same bucket and path format as staff-photo-url /
+//   staff-photo-remove. Removal is verified by listing the slug folder and
+//   confirming the path is gone (the identity-reset verification pattern).
+// - GitHub original PNG at assets/staff/originals/<slug>/original.png in
+//   aka30art/DOWNTIME (same GET-for-sha then DELETE pattern as
+//   staff-original-upload / identity-reset). A 404 means it is already gone.
+//   If an original exists but GITHUB_STAFF_IMAGE_TOKEN is not configured,
+//   deletion is refused rather than leaving the original behind.
+// The inline thumbnail (profile.photo) is part of the profile JSON and is
+// deleted with the profile; there is no separate object for it.
+// Throws on any failure; the caller must return the error and must NOT
+// commit the profile deletion.
+async function deleteStaffPhotoObjects(db:any, photo:{photoPath:string|null,photoOriginalStored:boolean,photoSlug:string}):Promise<{bucketObjectsRemoved:number,githubOriginalDeleted:boolean}>{
+ const result={bucketObjectsRemoved:0,githubOriginalDeleted:false};
+ if(photo.photoPath){
+  const path=String(photo.photoPath);
+  const parts=path.split("/");
+  if(parts.length!==2||!/^[a-z0-9_-]{1,80}$/i.test(parts[0])||!/^[0-9a-f-]{36}$/i.test(parts[1]))throw new Error("Staff photo path is invalid. STAFF profile was not deleted.");
+  const {error}=await db.storage.from("downtime-staff-photos").remove([path]);
+  if(error)throw new Error("Staff photo could not be deleted from central storage. STAFF profile was not deleted.");
+  const {data:listData,error:listError}=await db.storage.from("downtime-staff-photos").list(parts[0],{limit:1000});
+  if(listError)throw new Error("Staff photo deletion could not be verified. STAFF profile was not deleted.");
+  if((listData||[]).some((entry:any)=>parts[0]+"/"+String(entry?.name||"")===path))throw new Error("Staff photo is still present after deletion. STAFF profile was not deleted.");
+  result.bucketObjectsRemoved=1;
+ }
+ const slug=String(photo.photoSlug||"");
+ if(slug){
+  const githubToken=String(Deno.env.get("GITHUB_STAFF_IMAGE_TOKEN")||"");
+  const githubHeaders:Record<string,string>={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+  if(githubToken)githubHeaders.Authorization="Bearer "+githubToken;
+  const fileApi="https://api.github.com/repos/aka30art/DOWNTIME/contents/assets/staff/originals/"+encodeURIComponent(slug)+"/original.png";
+  const current=await fetch(fileApi+"?ref=main",{headers:githubHeaders});
+  if(current.status===404){
+   // No GitHub original for this staff member: nothing to delete.
+  }else if(!current.ok){
+   throw new Error("GitHub STAFF original photo lookup failed. STAFF profile was not deleted.");
+  }else{
+   if(!githubToken)throw new Error("GitHub STAFF original photo exists but the deletion token is not configured. STAFF profile was not deleted.");
+   const currentJson=await current.json();
+   if(!currentJson?.sha)throw new Error("GitHub STAFF original photo lookup failed. STAFF profile was not deleted.");
+   const deleted=await fetch(fileApi,{method:"DELETE",headers:{...githubHeaders,"Content-Type":"application/json"},body:JSON.stringify({message:"Remove STAFF original photo on permanent staff removal: "+slug,sha:String(currentJson.sha),branch:"main"})});
+   if(!deleted.ok)throw new Error("GitHub STAFF original photo deletion failed. STAFF profile was not deleted.");
+   result.githubOriginalDeleted=true;
+  }
+ }
+ return result;
+}
 function safeUser(u:any){return {username:u.username,tier:u.tier,enabled:u.enabled!==false,displayName:u.displayName||u.username,userId:u.userId||null,staffId:u.staffId||null,rootsAuthority:u.rootsAuthority||null,yardRolePermissions:u.yardRolePermissions||null}}
 // Pending (PROVISIONING) STAFF lives only in staff.profiles until its USER is activated;
 // it must not be mirrored into the DOWNTIME compatibility copy of the STAFF profiles.
@@ -314,11 +366,16 @@ Deno.serve(async(req)=>{
    let removal;
    try{
      removal=buildUserStaffRemoval(bank,{
-       userId,username:String(body.username||""),confirmation:String(body.confirmation||""),
+       userId,username:String(body.username||""),confirmation:String(body.confirmation||""),staffConfirmation:String(body.staffConfirmation||""),
        devUserId:devBootstrap?.user_id||null,rootsActive:targetRoots?.status==="ACTIVE",
        actor:{userId:currentUser.userId,username:currentUser.username,displayName:currentUser.displayName||currentUser.username}
      },new Date().toISOString());
    }catch(error){return json({error:error instanceof Error?error.message:"USER removal request is invalid."},400)}
+   let staffPhotos={bucketObjectsRemoved:0,githubOriginalDeleted:false};
+   if(removal.staffName){
+     try{staffPhotos=await deleteStaffPhotoObjects(db,removal.staffPhoto)}
+     catch(error){return json({error:error instanceof Error?error.message:"Staff photo could not be deleted. USER and linked STAFF were not removed."},503)}
+   }
    const {data:commit,error:commitError}=await db.rpc("downtime_user_staff_remove",{
      p_expected_version:Number(body.version),
      p_payload:removal.payload,
@@ -330,8 +387,32 @@ Deno.serve(async(req)=>{
      p_details:removal.auditEvent
    });
    if(commitError||!commit)return json({error:commitError?.message?.includes("VERSION_CONFLICT")?"Central USER directory changed. Refresh and retry the removal.":commitError?.message||"USER removal commit failed."},409);
-   return json({ok:true,version:Number(commit.version),username:removal.user.username,userId:removal.user.userId,staffName:removal.staffName,staffOutcome:removal.staffOutcome,revokedSessions:Number(commit.revokedSessions||0),revokedRoleAssignments:Number(commit.revokedRoleAssignments||0)});
+   return json({ok:true,version:Number(commit.version),username:removal.user.username,userId:removal.user.userId,staffName:removal.staffName,staffOutcome:removal.staffOutcome,staffPhotoObjectRemoved:staffPhotos.bucketObjectsRemoved,staffGithubOriginalDeleted:staffPhotos.githubOriginalDeleted,revokedSessions:Number(commit.revokedSessions||0),revokedRoleAssignments:Number(commit.revokedRoleAssignments||0)});
  }
+  if(action==="staff-remove"){
+    // Permanent deletion of one STAFF profile: DEV-only, no archiving.
+    // The linked-USER, station-lock and typed-confirmation guards live in
+    // buildStaffRemoval; the locked-daily-operator guard needs the register,
+    // so it is checked here before the payload is built.
+    if(!isDevRoot)return json({error:"Only the immutable DEV may permanently delete a STAFF profile."},403);
+    const staffName=String(body.staffName||"").trim();
+    if(!staffName)return json({error:"STAFF name is required."},400);
+    if(!row||!Number.isInteger(Number(row.version)))return json({error:"Central STAFF directory version is unavailable."},503);
+    if(!Number.isInteger(Number(body.version))||Number(body.version)!==Number(row.version))return json({error:"Central STAFF directory changed. Refresh and retry the removal."},409);
+    const {data:lockedOperator,error:lockedOperatorError}=await db.from("downtime_daily_operator_assignments").select("duty_date,operator_name").eq("operator_name",staffName).eq("is_locked",true).maybeSingle();
+    if(lockedOperatorError)return json({error:"Daily operator register is unavailable."},503);
+    if(lockedOperator)return json({error:"This staff member is the locked daily operator for "+lockedOperator.duty_date+". Unlock or reassign the daily operator first."},409);
+    let removal;
+    try{
+      removal=buildStaffRemoval(bank,{staffName,confirmation:String(body.confirmation||""),actor:{userId:currentUser.userId,username:currentUser.username,displayName:currentUser.displayName||currentUser.username}},new Date().toISOString());
+    }catch(error){return json({error:error instanceof Error?error.message:"STAFF removal request is invalid."},400)}
+    let staffPhotos;
+    try{staffPhotos=await deleteStaffPhotoObjects(db,removal.photo)}
+    catch(error){return json({error:error instanceof Error?error.message:"Staff photo could not be deleted. STAFF profile was not deleted."},503)}
+    const {data:commit,error:commitError}=await db.rpc("downtime_commit_central_bank",{p_expected_version:Number(body.version),p_payload:removal.payload,p_username:currentUser.username,p_audit_details:{staff:true},p_staff_audit_events:[{action:removal.auditEvent.action,details:removal.auditEvent}]});
+    if(commitError||!commit)return json({error:commitError?.message?.includes("VERSION_CONFLICT")?"Central STAFF directory changed. Refresh and retry the removal.":"STAFF removal commit failed."},409);
+    return json({ok:true,version:Number(commit.version),staffName:removal.staffName,staffId:removal.staffId,staffPhotoObjectRemoved:staffPhotos.bucketObjectsRemoved,staffGithubOriginalDeleted:staffPhotos.githubOriginalDeleted});
+  }
  if(action==="identity-reset"){
    if(!isDevRoot)return json({error:"Only the currently authenticated immutable DEV may perform the one-time identity reset."},403);
    if(String(body.confirmation||"")!=="KEEP DEV - CLEAR USERS STAFF PHOTOS")return json({error:"Type KEEP DEV - CLEAR USERS STAFF PHOTOS exactly to confirm the permanent reset."},400);

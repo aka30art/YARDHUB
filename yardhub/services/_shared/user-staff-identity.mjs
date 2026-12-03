@@ -716,21 +716,48 @@ export function renameLinkedStaffDisplayName(bank, userId, staffId, nextDisplayN
 /**
  * Permanently remove one USER login identity (immutable DEV only; enforced by the caller).
  * - The USER record, its PIN credentials and provisioning receipts are deleted.
- * - A linked STAFF profile that never left PROVISIONING existed only as the pair for this
- *   USER and is deleted with it.
- * - Any other linked STAFF profile is kept and archived the way STAFF archive already works:
- *   status ARCHIVED, still in the roster, photo and operational history untouched; only the
- *   USER link is removed. Operational records (DOWNTIME, daily operator locks, GATELOG, R&M,
- *   photos, audit history) are not part of this payload change.
+ * - A linked STAFF profile is permanently deleted with the USER (user decision 3 Dec 2026:
+ *   permanent removal, no archiving). The profile is removed from staff.profiles, the
+ *   compatibility operatorProfiles copy and both staff rosters. Operational records
+ *   (DOWNTIME, daily operator locks, GATELOG, R&M, audit history) are not part
+ *   of this payload change: they keep the staff name only. The linked STAFF
+ *   profile's stored photo objects are deleted by the caller before the
+ *   payload is committed (see deleteStaffPhotoObjects in central-bank):
+ *   the Supabase bucket object at profile.photoPath and the GitHub
+ *   original PNG. The inline thumbnail (profile.photo) is part of the
+ *   profile JSON and goes with it.
+ * - When a linked STAFF profile exists, the caller must also supply staffConfirmation
+ *   equal to the staff profile name exactly (a second typed confirmation naming the
+ *   staff profile); otherwise the removal is refused and the staff name is named in
+ *   the error so the caller can ask for it.
  * The caller commits the returned payload with compare-and-swap and revokes sessions and the
- * canonical role assignment in the same transaction.
+ *   canonical role assignment in the same transaction.
  */
+// Staff photo slug: same derivation as the STAFF original upload
+// (central-bank-client.js uploadStaffOriginal) and the signed photo URL
+// (central-bank staff-photo-url): lower-case name, anything that is not a
+// letter/digit/underscore/hyphen becomes "-", capped at 30 characters.
+// The GitHub STAFF original lives at assets/staff/originals/<slug>/original.png.
+export function staffPhotoSlug(name) {
+  return String(name || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 30);
+}
+
+// Photo objects for one STAFF profile: the Supabase bucket object at
+// profile.photoPath ("downtime-staff-photos", "<slug>/<uuid>"), whether a
+// GitHub original PNG was stored, and the slug it lives under. The inline
+// thumbnail (profile.photo) is part of the profile JSON and goes with it.
+function staffPhotoInfo(profile, name) {
+  const photoPath = typeof profile?.photoPath === "string" && profile.photoPath ? profile.photoPath : null;
+  return { photoPath, photoOriginalStored: profile?.photoOriginalStored === true, photoSlug: staffPhotoSlug(name) };
+}
+
 export function buildUserStaffRemoval(bank, input, now = new Date().toISOString()) {
   if (!isObject(bank) || !Array.isArray(bank.users)) throw new Error("Central USER directory is unavailable.");
   if (!isObject(input)) throw new TypeError("USER removal request is required.");
   const userId = String(input.userId ?? "");
   const username = String(input.username ?? "").trim();
   const confirmation = String(input.confirmation ?? "");
+  const staffConfirmation = String(input.staffConfirmation ?? "");
   const actor = isObject(input.actor) ? input.actor : {};
   if (!isUuid(userId)) throw new Error("Immutable USER ID required.");
   if (!isUuid(actor.userId) || !String(actor.username ?? "").trim()) {
@@ -758,27 +785,30 @@ export function buildUserStaffRemoval(bank, input, now = new Date().toISOString(
   const isLinked = (profile) => isObject(profile) && staffId &&
     String(profile.staffId ?? "").toLowerCase() === staffId &&
     String(profile.linkedUserId ?? "").toLowerCase() === userId.toLowerCase();
-  let staffName = null, staffOutcome = "NONE";
+  let staffName = null, staffOutcome = "NONE", staffPhoto = null;
   const linked = Object.entries(next.staff.profiles).filter(([, profile]) => isLinked(profile));
   if (linked.length > 1) throw new Error("More than one STAFF profile is linked to this USER. Nothing was removed.");
   const compatibility = isObject(next.appData.operatorProfiles) ? next.appData.operatorProfiles : null;
   if (linked.length === 1) {
     const [name, profile] = linked[0];
     staffName = name;
-    if (String(profile.status ?? "").toUpperCase() === "PROVISIONING") {
-      delete next.staff.profiles[name];
-      if (compatibility && isLinked(compatibility[name])) delete compatibility[name];
-      staffOutcome = "DELETED_PENDING_PAIR";
-    } else {
-      const archived = { ...profile, status: "ARCHIVED", archivedAt: profile.archivedAt || now, userRemovedAt: now };
-      delete archived.linkedUserId;
-      next.staff.profiles[name] = archived;
-      if (compatibility && Object.hasOwn(compatibility, name) &&
-          String(compatibility[name]?.staffId ?? "").toLowerCase() === staffId) {
-        compatibility[name] = structuredClone(archived);
-      }
-      staffOutcome = "ARCHIVED_UNLINKED";
+    // Second typed confirmation naming the staff profile: permanent removal, no archiving.
+    if (staffConfirmation !== name) {
+      throw new Error("Type the staff name " + name + " exactly to confirm the linked STAFF profile is permanently deleted as well.");
     }
+    const removeFromRoster = (list) => Array.isArray(list)
+      ? list.filter((entry) => String(entry).toLocaleLowerCase("en-GB") !== name.toLocaleLowerCase("en-GB"))
+      : list;
+    delete next.staff.profiles[name];
+    if (compatibility && isLinked(compatibility[name])) delete compatibility[name];
+    if (Array.isArray(next.staff.roster)) next.staff.roster = removeFromRoster(next.staff.roster);
+    if (isObject(next.appData) && Array.isArray(next.appData.staffRoster)) {
+      next.appData.staffRoster = removeFromRoster(next.appData.staffRoster);
+    }
+    staffOutcome = String(profile.status ?? "").toUpperCase() === "PROVISIONING"
+      ? "DELETED_PENDING_PAIR"
+      : "DELETED_WITH_USER";
+    staffPhoto = staffPhotoInfo(profile, name);
   }
   if (isObject(next.identityProvisioningReceipts)) {
     for (const [key, receipt] of Object.entries(next.identityProvisioningReceipts)) {
@@ -798,5 +828,85 @@ export function buildUserStaffRemoval(bank, input, now = new Date().toISOString(
     staffOutcome,
     at: now,
   };
-  return { payload: next, user: target, staffName, staffOutcome, auditEvent };
+  return { payload: next, user: target, staffName, staffOutcome, staffPhoto, auditEvent };
+}
+
+/**
+ * Permanently delete one STAFF profile (immutable DEV only; enforced by the caller).
+ * No archiving: the profile is removed from staff.profiles, the compatibility
+ * operatorProfiles copy and both staff rosters (user decision 3 Dec 2026).
+ * Guards (all server-side, before any change):
+ * - typed confirmation must equal the staff profile name exactly;
+ * - blocked while the profile is linked to an existing USER account
+ *   (remove the USER account first — removing the USER permanently removes
+ *   its linked STAFF profile);
+ * - blocked for the DEV root profile, for the actor's own profile, and while
+ *   the station is locked (unlock it first). Whether the staff member is the
+ *   locked daily operator is checked by the caller, which can read the
+ *   daily-operator register. The caller deletes the staff member's stored
+ *   photo objects before committing this payload (see
+ *   deleteStaffPhotoObjects in central-bank): the Supabase bucket object at
+ *   profile.photoPath and the GitHub original PNG. If that deletion fails,
+ *   the profile is not deleted.
+ * Operational records keep the staff name only; they are not deleted.
+ */
+export function buildStaffRemoval(bank, input, now = new Date().toISOString()) {
+  if (!isObject(bank) || !isObject(bank.staff) || !isObject(bank.staff.profiles)) {
+    throw new Error("Central STAFF directory is unavailable.");
+  }
+  if (!isObject(input)) throw new TypeError("STAFF removal request is required.");
+  const staffName = String(input.staffName ?? "").trim();
+  const confirmation = String(input.confirmation ?? "");
+  const actor = isObject(input.actor) ? input.actor : {};
+  if (!staffName) throw new Error("STAFF name is required.");
+  if (!isUuid(actor.userId) || !String(actor.username ?? "").trim()) {
+    throw new Error("Authenticated actor USER ID and username are required.");
+  }
+  const found = Object.entries(bank.staff.profiles)
+    .find(([name, profile]) => isObject(profile) && String(name).toLocaleLowerCase("en-GB") === staffName.toLocaleLowerCase("en-GB"));
+  if (!found) throw new Error("STAFF profile was not found. Refresh the staff list.");
+  const [name, profile] = found;
+  if (confirmation !== name) {
+    throw new Error("Type the staff name " + name + " exactly to confirm the permanent removal.");
+  }
+  if (staffName.toLocaleLowerCase("en-GB") === "dev") {
+    throw new Error("The DEV root STAFF profile cannot be permanently deleted.");
+  }
+  if (String(profile.staffId ?? "").toLowerCase() === String(actor.userId).toLowerCase() ||
+      staffName.toLocaleLowerCase("en-GB") === String(actor.username ?? "").toLocaleLowerCase("en-GB")) {
+    throw new Error("You cannot permanently delete your own STAFF profile.");
+  }
+  if (isUuid(profile.linkedUserId)) {
+    const linkedUser = (Array.isArray(bank.users) ? bank.users : [])
+      .find((user) => String(user?.userId ?? "").toLowerCase() === String(profile.linkedUserId).toLowerCase());
+    if (linkedUser) {
+      throw new Error("This STAFF profile is linked to USER account '" + linkedUser.username + "'. Remove the USER account first — removing the USER permanently removes its linked STAFF profile.");
+    }
+  }
+  if (profile.stationLocked === true) {
+    throw new Error("Unlock this staff member's station first. A locked station cannot be permanently deleted.");
+  }
+  const next = structuredClone(bank);
+  next.staff = isObject(next.staff) ? next.staff : {};
+  next.staff.profiles = isObject(next.staff.profiles) ? next.staff.profiles : {};
+  next.appData = isObject(next.appData) ? next.appData : {};
+  const removeFromRoster = (list) => Array.isArray(list)
+    ? list.filter((entry) => String(entry).toLocaleLowerCase("en-GB") !== name.toLocaleLowerCase("en-GB"))
+    : list;
+  delete next.staff.profiles[name];
+  if (isObject(next.appData.operatorProfiles)) delete next.appData.operatorProfiles[name];
+  if (Array.isArray(next.staff.roster)) next.staff.roster = removeFromRoster(next.staff.roster);
+  if (Array.isArray(next.appData.staffRoster)) next.appData.staffRoster = removeFromRoster(next.appData.staffRoster);
+  const photo = staffPhotoInfo(profile, name);
+  const auditEvent = {
+    action: "STAFF_PERMANENTLY_REMOVED",
+    actorUserId: actor.userId,
+    actorUsername: String(actor.username).trim(),
+    actorDisplayName: String(actor.displayName || actor.username).trim(),
+    staffName: name,
+    staffId: profile.staffId || null,
+    linkedUserId: profile.linkedUserId || null,
+    at: now,
+  };
+  return { payload: next, staffName: name, staffId: profile.staffId || null, photo, auditEvent };
 }
