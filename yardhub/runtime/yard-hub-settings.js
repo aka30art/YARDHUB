@@ -23,6 +23,16 @@
   function legacyTier(){return String(currentUser()?.tier||'USER').toUpperCase()}
   function rootAuthority(){return state?.rootsAuthority||myRootsAuthority||null}
   function rootDev(){return rootAuthority()==='DEV'}
+  function canPermanentlyRemoveUsers(){
+   // Any ROOTS authority (DEV, DEV1, ADMIN), plus the DEV root account by
+   // tier when the session carries no ROOTS assignment: OWNER is held only
+   // by the root, DEVACC is DEV-controlled and root-equivalent, and the DEV
+   // username is protected. A legacy ADMIN tier alone does NOT confer this.
+   if(isProtectedRoot())return true;
+   const tier=String(myHubTier||currentUser()?.tier||'').toUpperCase();
+   const username=String(currentUser()?.username||'').trim().toUpperCase();
+   return username==='DEV'||['OWNER','DEVACC'].includes(tier);
+  }
   function isProtectedRoot(){return ['DEV','DEV1','ADMIN'].includes(rootAuthority())}
   function isRootAdmin(){return rootDev()||myHubTier==='DEVACC'}
   function isSettingsAdmin(){return isProtectedRoot()}
@@ -289,7 +299,7 @@
       status.type='button';status.disabled=saving||state.canManageUserAccounts!==true||isSelf||protectedUser||(String(user.username).toUpperCase()==='DEV')||user.legacyTier==='OWNER';
       status.addEventListener('click',()=>setUserEnabled(user,user.enabled===false));
       actions.appendChild(status);
-      if(rootDev()&&String(user.username).toUpperCase()!=='DEV'&&user.legacyTier!=='OWNER'&&!user.rootsClass&&!isSelf&&/^[0-9a-f-]{36}$/i.test(String(user.userId||''))){
+      if(canPermanentlyRemoveUsers()&&String(user.username).toUpperCase()!=='DEV'&&user.legacyTier!=='OWNER'&&!user.rootsClass&&!isSelf&&/^[0-9a-f-]{36}$/i.test(String(user.userId||''))){
         const remove=element('button','yard-hub-small-button danger','REMOVE');
         remove.type='button';remove.disabled=saving;remove.dataset.removeUser=user.username;
         remove.title='Permanently remove this USER account';
@@ -402,7 +412,7 @@
   }
   let removingUser=null;
   function openRemoveUserModal(user){
-    if(saving||!state||!rootDev())return;
+    if(saving||!state||!canPermanentlyRemoveUsers())return;
     if(String(user.username).toLowerCase()===String(currentUser()?.username||'').toLowerCase()){setStatus('You cannot remove the account you are signed in with.','error');return}
     removingUser=user;
     $('yardHubUserRemoveName').textContent=(user.displayName||user.username)+' · '+user.username;
@@ -419,7 +429,7 @@
   async function removeUser(event){
     event.preventDefault();
     const user=removingUser;
-    if(saving||!state||!user||!rootDev())return;
+    if(saving||!state||!user||!canPermanentlyRemoveUsers())return;
     const typed=String($('yardHubUserRemoveConfirm').value||'');
     if(typed!==user.username){$('yardHubUserRemoveHint').textContent='Type '+user.username+' exactly to confirm.';return}
     const staffConfirmation=String($('yardHubUserRemoveStaffConfirm')?.value||'');
