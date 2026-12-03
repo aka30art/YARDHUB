@@ -417,8 +417,18 @@ Deno.serve(async(req)=>{
     let staffPhotos;
     try{staffPhotos=await deleteStaffPhotoObjects(db,removal.photo)}
     catch(error){return json({error:error instanceof Error?error.message:"Staff photo could not be deleted. STAFF profile was not deleted."},503)}
-    const {data:commit,error:commitError}=await db.rpc("downtime_commit_central_bank",{p_expected_version:Number(body.version),p_payload:removal.payload,p_username:currentUser.username,p_audit_details:{staff:true},p_staff_audit_events:[{action:removal.auditEvent.action,details:removal.auditEvent}]});
-    if(commitError||!commit)return json({error:commitError?.message?.includes("VERSION_CONFLICT")?"Central STAFF directory changed. Refresh and retry the removal.":"STAFF removal commit failed."},409);
+    // Audit event in the same shape as the proven save-settings caller (lines
+    // ~986-992): details carry staffName plus before/after snapshots (after is
+    // null for a deletion), not a nested copy of the whole audit event. The
+    // save-settings commit is the only other caller of this RPC and it works
+    // live; staff-remove was the only caller whose details lacked before/after.
+    const removedProfile=bank.staff.profiles[removal.staffName]||{};
+    const removedBefore={onSiteRole:String(removedProfile.onSiteRole||""),status:String(removedProfile.status||"ACTIVE"),onSite:removedProfile.onSite!==false,station:String(removedProfile.station??removedProfile.assignedStation??""),stationLocked:removedProfile.stationLocked===true};
+    const {data:commit,error:commitError}=await db.rpc("downtime_commit_central_bank",{p_expected_version:Number(body.version),p_payload:removal.payload,p_username:currentUser.username,p_audit_details:{staff:true},p_staff_audit_events:[{action:removal.auditEvent.action,details:{staffName:removal.staffName,before:removedBefore,after:null,actorUserId:removal.auditEvent.actorUserId,actorUsername:removal.auditEvent.actorUsername}}]});
+    // Surface the real RPC error instead of discarding it: user-staff-remove
+    // already does this (commitError?.message || "USER removal commit failed."),
+    // and the generic text hid the reason this commit failed.
+    if(commitError||!commit)return json({error:commitError?.message?.includes("VERSION_CONFLICT")?"Central STAFF directory changed. Refresh and retry the removal.":commitError?.message||"STAFF removal commit failed."},409);
     return json({ok:true,version:Number(commit.version),staffName:removal.staffName,staffId:removal.staffId,staffPhotoObjectRemoved:staffPhotos.bucketObjectsRemoved,staffGithubOriginalDeleted:staffPhotos.githubOriginalDeleted});
   }
  if(action==="identity-reset"){
