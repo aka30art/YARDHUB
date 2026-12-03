@@ -72,20 +72,42 @@ Deno.serve(async (req: Request) => {
   const actor=clean(user.displayName||user.username,80), action=String(body.action||"");
   const canViewTraffic=isProtectedRoot||(resolvedYardRole?canTrafficView:legacyCanAccess);
   const canManageGateman=isProtectedRoot||(resolvedYardRole?canTrafficManage:bank.payload.tiers?.[legacyTier]?.canManageAssignments===true);
+  // Daily Gateman assignment is a Gateman's own job, not a manage action:
+  // Traffic EDIT (the Gateman preset level — EDIT also covers MANAGE, whose
+  // flags include edit) may assign and lock the day-to-day Gateman, while
+  // visit/customer/waste management stays Traffic MANAGE-only via
+  // canManageGateman above. Non-canonical users keep the legacy tier rule.
+  const canManageDailyGateman=isProtectedRoot||(resolvedYardRole?canTrafficEdit:bank.payload.tiers?.[legacyTier]?.canManageAssignments===true);
   const canExportReports=isProtectedRoot||(resolvedYardRole?canTrafficView:bank.payload.tiers?.[legacyTier]?.canExportReports===true);
   const canInputTraffic=isProtectedRoot||(resolvedYardRole?canTrafficInput:true);
   const canEditTraffic=isProtectedRoot||(resolvedYardRole?canTrafficEdit:true);
   if(resolvedYardRole){
     if(["customer-arrival","customer-save","vehicle-save","arrival"].includes(action)&&!canInputTraffic)return json({error:"Traffic ENTER permission is required."},403);
     if(["departure","visit-update"].includes(action)&&!canEditTraffic)return json({error:"Traffic EDIT permission is required."},403);
-    if(["gateman-save","gateman-lock","report-save","customer-update","customer-archive","waste-type-create","waste-type-update","waste-type-delete","visit-delete"].includes(action)&&!canManageGateman)return json({error:"Traffic MANAGE permission is required."},403);
+    if(["report-save","customer-update","customer-archive","waste-type-create","waste-type-update","waste-type-delete","visit-delete"].includes(action)&&!canManageGateman)return json({error:"Traffic MANAGE permission is required."},403);
+    if(["gateman-save","gateman-lock"].includes(action)&&!canManageDailyGateman)return json({error:"Traffic EDIT permission is required to manage the daily Gateman assignment."},403);
   }
     // Gateman duty is assigned to operational STAFF, never to a USER account.
   const rawStaffRoster=Array.isArray(bank.payload.staff?.roster)?bank.payload.staff.roster:(Array.isArray(bank.payload.appData?.staffRoster)?bank.payload.appData.staffRoster:[]);
   const staffProfiles=bank.payload.staff?.profiles||bank.payload.appData?.operatorProfiles||{};
   const staffRoster=rootsAuthority==="DEV"?rawStaffRoster:rawStaffRoster.filter((name:string)=>!protectedStaffIds.has(String(staffProfiles[name]?.staffId||"").toLowerCase()));
   // Compatibility fields username/tier keep the previous GATELOG client rendering, but their values are derived only from STAFF records.
-  const gatemen=staffRoster.filter((name:any)=>typeof name==="string"&&name.trim()).map((name:string)=>({staffName:clean(name,80),username:clean(name,80),displayName:clean(name,120),onSiteRole:clean(staffProfiles[name]?.onSiteRole||"ROLE NOT SET",60),tier:clean(staffProfiles[name]?.onSiteRole||"ROLE NOT SET",60),status:clean(staffProfiles[name]?.status||"ACTIVE",20),onSite:staffProfiles[name]?.onSite!==false})).filter((item:any)=>item.status!=="ARCHIVED"&&item.onSite).sort((a:any,b:any)=>a.displayName.localeCompare(b.displayName));
+  // Daily Gateman candidates come from the STAFF directory, not only the
+  // roster array: a STAFF profile whose name is missing from staff.roster
+  // is still an assignable staff member. Roster names come first, profile
+  // names not in the roster are appended; the ROOTS-protection filter that
+  // already applies to the roster applies to profile names too. The
+  // archived / off-plant exclusions below are unchanged.
+  const gatemanCandidateNames:string[]=[];
+  const gatemanCandidateSeen=new Set<string>();
+  for(const name of [...staffRoster,...Object.keys(staffProfiles)]){
+    if(typeof name!=="string"||!name.trim())continue;
+    const candidateKey=name.toLowerCase();
+    if(gatemanCandidateSeen.has(candidateKey))continue;
+    if(rootsAuthority!=="DEV"&&protectedStaffIds.has(String(staffProfiles[name]?.staffId||"").toLowerCase()))continue;
+    gatemanCandidateSeen.add(candidateKey);gatemanCandidateNames.push(name);
+  }
+  const gatemen=gatemanCandidateNames.filter((name:any)=>typeof name==="string"&&name.trim()).map((name:string)=>({staffName:clean(name,80),username:clean(name,80),displayName:clean(name,120),onSiteRole:clean(staffProfiles[name]?.onSiteRole||"ROLE NOT SET",60),tier:clean(staffProfiles[name]?.onSiteRole||"ROLE NOT SET",60),status:clean(staffProfiles[name]?.status||"ACTIVE",20),onSite:staffProfiles[name]?.onSite!==false})).filter((item:any)=>item.status!=="ARCHIVED"&&item.onSite).sort((a:any,b:any)=>a.displayName.localeCompare(b.displayName));
   const fail=(error:any)=>json({error:error?.message||"GATELOG request failed."},400);
 
   if(action==="bootstrap"){
@@ -100,7 +122,7 @@ Deno.serve(async (req: Request) => {
         customerStats:{},arrivalsToday:0,departuresToday:0,activeVisits:[],
         statistics:{overallVisits:0,mostCommonWasteType:"—",averageMinutes:null,completedVisits:0},
         periodStatistics:{},dailyGatemen:[],dayVisitCounts:{},gatemen:[],register:[],
-        canViewTraffic:false,canInputTraffic,canEditTraffic,canManageGateman,canExportReports:false});
+        canViewTraffic:false,canInputTraffic,canEditTraffic,canManageGateman,canManageDailyGateman,canExportReports:false});
     }
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
     // Day-to-day week navigation (same as Downtime's prev/next week): the
@@ -136,10 +158,10 @@ Deno.serve(async (req: Request) => {
       customerIds.length?db.from("gatelog_customers").select("id,customer_name").in("id",customerIds):Promise.resolve({data:[],error:null})
     ]);
     if(visitWaste.error||customerRows.error)return json({error:"GATELOG relationships could not be loaded."},503);
-    return json({customers:customers.data||[],vehicles:vehicles.data||[],customerStats:Object.fromEntries((customerStats.data||[]).map((row:any)=>[row.customer_id,{totalVisits:Number(row.total_visits)||0,todayVisits:Number(row.today_visits)||0}])),arrivalsToday:(todayVisits.data||[]).length,departuresToday:(todayVisits.data||[]).filter((v:any)=>v.status==="DEPARTED").length,activeVisits:visits.map((v:any)=>({...v,customer_name:(customerRows.data||[]).find((c:any)=>c.id===v.customer_id)?.customer_name||"Unknown",waste_types:(visitWaste.data||[]).filter((w:any)=>w.visit_id===v.id).map((w:any)=>w.gatelog_waste_types?.label||w.label).filter(Boolean)})),wasteTypes:waste.data||[],statistics:{overallVisits:Number(overallStats.data?.[0]?.total_visits)||0,mostCommonWasteType:overallStats.data?.[0]?.most_common_waste_type||"—",averageMinutes:overallStats.data?.[0]?.average_minutes==null?null:Number(overallStats.data[0].average_minutes),completedVisits:Number(overallStats.data?.[0]?.completed_visits)||0},periodStatistics:Object.fromEntries((periodStats.data||[]).filter((row:any)=>["daily","weekly","monthly"].includes(row.period_key)).map((row:any)=>[row.period_key,{totalVisits:Number(row.total_visits)||0,mostCommonWasteType:row.most_common_waste_type||"—"}])),dailyGatemen,dayVisitCounts,weekStart:weekFrom,gatemen,canViewTraffic,canInputTraffic,canEditTraffic,canManageGateman,canExportReports,register:(registerRows.data||[]).map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label||x.label).filter(Boolean)}))});
+    return json({customers:customers.data||[],vehicles:vehicles.data||[],customerStats:Object.fromEntries((customerStats.data||[]).map((row:any)=>[row.customer_id,{totalVisits:Number(row.total_visits)||0,todayVisits:Number(row.today_visits)||0}])),arrivalsToday:(todayVisits.data||[]).length,departuresToday:(todayVisits.data||[]).filter((v:any)=>v.status==="DEPARTED").length,activeVisits:visits.map((v:any)=>({...v,customer_name:(customerRows.data||[]).find((c:any)=>c.id===v.customer_id)?.customer_name||"Unknown",waste_types:(visitWaste.data||[]).filter((w:any)=>w.visit_id===v.id).map((w:any)=>w.gatelog_waste_types?.label||w.label).filter(Boolean)})),wasteTypes:waste.data||[],statistics:{overallVisits:Number(overallStats.data?.[0]?.total_visits)||0,mostCommonWasteType:overallStats.data?.[0]?.most_common_waste_type||"—",averageMinutes:overallStats.data?.[0]?.average_minutes==null?null:Number(overallStats.data[0].average_minutes),completedVisits:Number(overallStats.data?.[0]?.completed_visits)||0},periodStatistics:Object.fromEntries((periodStats.data||[]).filter((row:any)=>["daily","weekly","monthly"].includes(row.period_key)).map((row:any)=>[row.period_key,{totalVisits:Number(row.total_visits)||0,mostCommonWasteType:row.most_common_waste_type||"—"}])),dailyGatemen,dayVisitCounts,weekStart:weekFrom,gatemen,canViewTraffic,canInputTraffic,canEditTraffic,canManageGateman,canManageDailyGateman,canExportReports,register:(registerRows.data||[]).map((v:any)=>({...v,customer_name:v.gatelog_customers?.customer_name||"Unknown",waste_types:(v.gatelog_visit_waste_types||[]).map((x:any)=>x.gatelog_waste_types?.label||x.label).filter(Boolean)}))});
   }
   if(action==="gateman-save"){
-    if(!canManageGateman)return json({error:"You do not have permission to manage daily Gateman assignments."},403);
+    if(!canManageDailyGateman)return json({error:"You do not have permission to manage daily Gateman assignments."},403);
     const dutyDate=clean(body.dutyDate,10),staffName=clean(body.staffName??body.username,80); // username is accepted only as a legacy client field and is still validated exclusively against STAFF.
     if(!/^\d{4}-\d{2}-\d{2}$/.test(dutyDate)||!staffName)return json({error:"Select a valid date and staff member."},400);
     const selected=gatemen.find((item:any)=>item.staffName.toLowerCase()===staffName.toLowerCase());
@@ -152,7 +174,7 @@ Deno.serve(async (req: Request) => {
     return json({assignment});
   }
   if(action==="gateman-lock"){
-    if(!canManageGateman)return json({error:"You do not have permission to lock daily Gateman assignments."},403);
+    if(!canManageDailyGateman)return json({error:"You do not have permission to lock daily Gateman assignments."},403);
     const dutyDate=clean(body.dutyDate,10);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(dutyDate))return json({error:"Select a valid date."},400);
     const {data,error}=await db.rpc("gatelog_lock_gateman",{p_duty_date:dutyDate,p_actor:actor});
