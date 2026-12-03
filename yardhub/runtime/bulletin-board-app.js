@@ -28,7 +28,10 @@ function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;'
 //    OWNER/DEVACC): view/add/manage/approve. Offline still blocks add/manage/
 //    approve, view stays allowed.
 //  - Otherwise the stored Bulletin row: view/add(enter)/manage, approve=manage.
-//  - Explicit Bulletin OFF (all flags false) or no row and no roots: read-only.
+//  - No Bulletin row stored: the resolver default INPUT applies (view and
+//    add) — a role stored before PR #26 has no row, and the resolver
+//    (yard-role-resolver.mjs) grants it INPUT. Only an explicit Bulletin
+//    OFF row (all flags false) is read-only.
 //  - No session user at all: read-only.
 function sessionUser(){return window.DowntimeCentral?.session?.user||null}
 function isBulletinRoot(user){
@@ -40,7 +43,13 @@ function isBulletinRoot(user){
 function bulletinRights(){
  const offline=window.YARDHUB_GITHUB_OFFLINE===true;
  const user=sessionUser();
- const bulletin=(user&&typeof user==='object'&&user.yardRolePermissions&&typeof user.yardRolePermissions==='object')?user.yardRolePermissions.Bulletin||{}:{};
+ const hasPermissions=user&&typeof user==='object'&&user.yardRolePermissions&&typeof user.yardRolePermissions==='object';
+ const hasBulletinRow=hasPermissions&&Object.prototype.hasOwnProperty.call(user.yardRolePermissions,'Bulletin');
+ // Missing Bulletin key on an existing yardRolePermissions object means a
+ // pre-PR #26 role: apply the resolver's INPUT default instead of {}.
+ // An explicit stored row (including OFF) is honoured as-is; no
+ // yardRolePermissions at all (legacy user) stays read-only.
+ const bulletin=hasBulletinRow?user.yardRolePermissions.Bulletin||{}:(hasPermissions?{view:true,enter:true,edit:false,manage:false}:{});
  const root=isBulletinRoot(user);
  return {view:root||bulletin.view===true,add:!offline&&(root||bulletin.enter===true),manage:!offline&&(root||bulletin.manage===true),approve:!offline&&(root||bulletin.manage===true),root:root,offline:offline};
 }
