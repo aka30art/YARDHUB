@@ -124,7 +124,11 @@ Deno.serve(async (req: Request) => {
       permissions.canAccessRepairMaintenance = mode !== "NONE";
       permissions.canCreateRepairMaintenance = mode === "INPUT" || mode === "EDIT";
       permissions.canEditRepairMaintenance = mode === "EDIT";
-      permissions.canDeleteRepairMaintenance = mode === "EDIT";
+      // Legacy EDIT is not MANAGE: a legacy tier must never delete faults
+      // (canonical EDIT cannot either — delete is MANAGE-only). There is no
+      // legacy MANAGE mode, so this is false for non-canonical users unless
+      // ROOTS (which the isProtectedRoot block below grants in full).
+      permissions.canDeleteRepairMaintenance = false;
       permissions.canExportRepairMaintenanceReports = mode === "READ" || mode === "EDIT";
       permissions.canReadRepairMaintenanceMachinery = machineryMode !== "NONE";
       permissions.canAddRepairMaintenanceMachinery = machineryMode === "INPUT" || machineryMode === "EDIT";
@@ -170,7 +174,11 @@ Deno.serve(async (req: Request) => {
   } else if (!resolvedYardRole) {
     permissions.canCreateRepairMaintenance = permissions.canCreateRepairMaintenance === true || permissions.canEditRepairMaintenance === true;
     permissions.canAddRepairMaintenanceMachinery = permissions.canAddRepairMaintenanceMachinery === true || permissions.canManageRepairMaintenanceMachinery === true;
-    permissions.canManageRepairMaintenancePresets = permissions.canEditRepairMaintenance === true;
+    // Preset management is MANAGE-only, like fault deletion: legacy EDIT
+    // confers neither (canonical EDIT cannot do either). This also covers
+    // the missing-hub-table path above, where the legacy block never ran.
+    permissions.canDeleteRepairMaintenance = false;
+    permissions.canManageRepairMaintenancePresets = false;
   }
   if (!permissions.canAccessYardHub) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
   if (!permissions.canAccessRepairMaintenance) return json({ error: "R&M access is not enabled for this account." }, 403);

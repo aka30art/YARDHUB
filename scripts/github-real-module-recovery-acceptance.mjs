@@ -208,9 +208,11 @@ assert.match(new TextDecoder().decode(pdfBytes.slice(-12)), /%%EOF/);
 
   // YARD ROLE management: exercise actual role definition and user assignment handlers.
   const roleId = unique + "-role";
-  const permissions = ["SCPL", "R&M", "Management", "SCFL", "Traffic"].map(department => ({
+  // Real client shape: six rows (five core departments + Bulletin), so the
+  // acceptance run covers the shape that failed before the fix.
+  const permissions = [...["SCPL", "R&M", "Management", "SCFL", "Traffic"].map(department => ({
     department, can_view: true, can_enter: true, can_edit: false, can_manage: false
-  }));
+  })), { department: "Bulletin", can_view: true, can_enter: true, can_edit: false, can_manage: false }];
   await rpc("yard_role_save_definition", {
     ...actor, p_role_id: roleId, p_name: "Acceptance Role", p_description: "Temporary production acceptance role",
     p_status: "ACTIVE", p_expected_version: 0, p_permissions: permissions

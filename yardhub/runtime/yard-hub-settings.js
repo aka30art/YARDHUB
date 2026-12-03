@@ -16,7 +16,7 @@
   const staffDepartmentRules={SCPL:{roles:['Main Operator','Picking Line Crew']},'R&M':{role:'Mechanic'},Management:{role:'Manager'},SCFL:{role:'Floor Crew'},Traffic:{role:'Gateman'}};
   const allRoles=()=>[...roles.filter(role=>!(workingPayload?.retiredTiers||[]).includes(role)),...(Array.isArray(workingPayload?.customTiers)?workingPayload.customTiers:[])];
   let state=null,workingPayload=null,editingUsername=null,saving=false,myHubTier=null,myCanManageSettings=false,accessRefresh=null;
-  let editingYardRoleId=null,editingYardRoleVersion=0,workingYardRolePermissions=[],yardRoleOriginal=null,myRootsAuthority=null,rootsState=null;
+  let editingYardRoleId=null,editingYardRoleVersion=0,workingYardRolePermissions=[],yardRoleOriginal=null,myRootsAuthority=null,rootsState=null,editingYardRoleBulletinDefaulted=false;
 
   function currentSession(){return window.DowntimeCentral?.session||null}
   function currentUser(){return currentSession()?.user||null}
@@ -52,7 +52,7 @@
     const roles=(Array.isArray(state?.yardRoles)?state.yardRoles:[]).filter(role=>role.status==='ACTIVE');
     if(!roles.length){const option=element('option','','NO ACTIVE WORKSITE ROLES CONFIGURED');option.value='';option.disabled=true;select.appendChild(option);select.value='';return false}
     const placeholder=element('option','','SELECT A WORKSITE ROLE');placeholder.value='';placeholder.disabled=true;select.appendChild(placeholder);
-    roles.forEach(role=>{const option=element('option','',role.name);option.value=role.id;select.appendChild(option)});
+    roles.forEach(role=>{const option=element('option','',role.name+(role.description?' — '+role.description:''));option.value=role.id;select.appendChild(option)});
     select.value=roles.some(role=>role.id===selectedId)?selectedId:'';
     return true;
   }
@@ -161,7 +161,7 @@
       }
     }
     const addTier=$('yardHubCustomTierAdd');
-    if(addTier)addTier.hidden=!isRootAdmin();
+    if(addTier)addTier.hidden=true; // Legacy tiers are retired (audit R2): never offered again.
     return result;
   }
   function setHomeVisible(settings){
@@ -270,6 +270,65 @@
   function userIsProtected(user){
     return String(user.username||'').toUpperCase()==='DEV'||user.legacyTier==='OWNER'||Boolean(user.rootsClass||user.rootsStatus);
   }
+  // Audit fix M2: mirror the server's assign cap (settings-api assign-user-role,
+  // which refuses a role whose department permissions exceed the assigning
+  // user's own authority). The actor's own matrix comes from their assigned
+  // role in the catalogue; ROOTS actors are not capped here — the server
+  // applies the ROOTS-target rules to them instead. SCFL is skipped: it maps
+  // to no module, so the server does not count it either. A missing Bulletin
+  // row resolves to INPUT on both sides. Returns true when the candidate
+  // role must not be offered to this actor.
+  function roleExceedsActorAuthority(candidateRole){
+    if(isProtectedRoot())return false;
+    const me=(state?.users||[]).find(item=>String(item.username||'').toLowerCase()===String(currentUser()?.username||'').toLowerCase());
+    const actorRole=(state?.roleCatalogue||[]).find(role=>role.id===me?.yardRoleId);
+    if(!actorRole)return false; // No own role to cap against: let the server decide (403 is surfaced).
+    const actorRows=Array.isArray(actorRole.permissions)?actorRole.permissions:[];
+    const candidateRows=Array.isArray(candidateRole?.permissions)?candidateRole.permissions:[];
+    const levelOf=(rows,department)=>{
+      const row=rows.find(item=>item.department===department);
+      if(!row)return department==='Bulletin'?'INPUT':'OFF';
+      return yardRoleLevel(row);
+    };
+    const flagsOf=level=>({'OFF':[false,false,false,false],'READ ONLY':[true,false,false,false],'INPUT':[true,true,false,false],'EDIT':[true,true,true,false],'MANAGE':[true,true,true,true]}[level]||[false,false,false,false]);
+    for(const department of yardDepartments){
+      if(department==='SCFL')continue;
+      // The Main Operator override (resolver) grants the actor SCPL MANAGE
+      // whatever their stored SCPL row says; cap against the effective level.
+      const actorLevel=String(actorRole.name||'').trim().toLowerCase()==='main operator'&&department==='SCPL'?'MANAGE':levelOf(actorRows,department);
+      const candidateLevel=levelOf(candidateRows,department);
+      const actorFlags=flagsOf(actorLevel),candidateFlags=flagsOf(candidateLevel);
+      if(candidateFlags.some((flag,index)=>flag===true&&actorFlags[index]!==true))return true;
+    }
+    return false;
+  }
+  // Audit fix E: preset levels for the six fixed roles (settings-api
+  // worksiteRoleHomeLevels + bulletinPresetRow). Used to flag a stored role
+  // whose matrix differs from the current preset — never to rewrite it.
+  const yardRolePresetLevels={
+    'Manager':{Management:'MANAGE',Bulletin:'MANAGE'},
+    'Mechanic':{'R&M':'EDIT',Bulletin:'INPUT'},
+    'Picking Line Crew':{SCPL:'INPUT',Bulletin:'INPUT'},
+    'Floor Crew':{SCFL:'INPUT',Bulletin:'INPUT'},
+    'Gateman':{Traffic:'EDIT',Bulletin:'INPUT'},
+    'Main Operator':{SCPL:'MANAGE',Bulletin:'INPUT'}
+  };
+  function yardRolePresetDifferences(role){
+    const preset=yardRolePresetLevels[role?.name]||yardRolePresetLevels[Object.keys(yardRolePresetLevels).find(name=>name.toLowerCase()===String(role?.name||'').trim().toLowerCase())||''];
+    if(!preset)return [];
+    const rows=Array.isArray(role.permissions)?role.permissions:[];
+    const diffs=[];
+    for(const department of yardDepartments){
+      const row=rows.find(item=>item.department===department);
+      // Effective stored level: missing Bulletin row resolves to INPUT, and
+      // a Main Operator's SCPL row is overridden to MANAGE by the resolver.
+      const stored=!row?(department==='Bulletin'?'INPUT':'OFF')
+        :String(role.name||'').trim().toLowerCase()==='main operator'&&department==='SCPL'?'MANAGE':yardRoleLevel(row);
+      const expected=preset[department]||'OFF';
+      if(stored!==expected)diffs.push(department+' is '+stored+', preset is '+expected);
+    }
+    return diffs;
+  }
   function renderUsers(){
     const host=$('yardHubUsersList');if(!host||!state)return;
     host.replaceChildren();
@@ -318,10 +377,10 @@
         });
         actions.appendChild(rootButton);
       }
-      if(isProtectedRoot()&&user.userId&&user.staffId&&(!user.rootsClass||rootAuthority()==='DEV')&&String(user.username).toUpperCase()!=='DEV'&&user.enabled!==false&&user.provisioningState!=='YARD_ROLE_PENDING'){
+      if((isProtectedRoot()||state.canAssignUserRoles===true)&&user.userId&&user.staffId&&(!user.rootsClass||rootAuthority()==='DEV')&&String(user.username).toUpperCase()!=='DEV'&&user.enabled!==false&&user.provisioningState!=='YARD_ROLE_PENDING'){
         const assign=element('div','yard-hub-user-role-assignment');
         const select=document.createElement('select');select.setAttribute('aria-label','WORKSITE ROLE for '+user.username);
-        (state.yardRoles||[]).forEach(role=>{const option=element('option','',role.name);option.value=role.id;select.appendChild(option)});
+        (state.yardRoles||[]).forEach(role=>{const option=element('option','',role.name+(role.description?' — '+role.description:''));option.value=role.id;option.disabled=roleExceedsActorAuthority(role);if(option.disabled)option.title='This role exceeds your own authority — only DEV can assign it.';select.appendChild(option)});
         select.value=(state.yardRoles||[]).some(role=>role.id===user.yardRoleId)?user.yardRoleId:(state.yardRoles?.[0]?.id||'');
         select.disabled=saving||!(state.yardRoles||[]).length;
         const assignButton=element('button','yard-hub-small-button',user.yardRoleId?'ASSIGN / CHANGE ROLE':'ASSIGN WORKSITE ROLE');
@@ -728,13 +787,28 @@
       const identity=element('div','');
       identity.append(element('strong','',role.name),element('small','',role.description||'No description'));
       head.appendChild(identity);
-      head.appendChild(element('span','yard-hub-role-status',role.status));
+      head.appendChild(element('span','yard-hub-role-status',role.status+(role.status==='ACTIVE'?'':' · CANNOT BE ASSIGNED')));
       card.appendChild(head);
       const permissions=Array.isArray(role.permissions)?role.permissions:[];
       const canOpen=[],noAccess=[];
       permissions.forEach(row=>{const level=yardRoleLevel(row),name=yardDepartmentName(row.department);if(level==='OFF')noAccess.push(name);else canOpen.push(name+' – '+(yardLevelWords[level]||level))});
       const summary=permissions.length?(canOpen.length?'Can open: '+canOpen.join(' · ')+'.':'Cannot open anything yet.')+(noAccess.length?' No access: '+noAccess.join(', ')+'.':''):'';
       card.appendChild(element('p','',summary||'No permissions configured'));
+      // Audit fix R5: assignees are counted from the user directory
+      // (settings-state returns each user's yardRoleId; the assignment table
+      // itself is not returned to the client).
+      const assigneeCount=(state.users||[]).filter(item=>String(item.yardRoleId||'')===String(role.id)).length;
+      card.appendChild(element('p','','Assigned to '+assigneeCount+' user'+(assigneeCount===1?'':'s')+'.'));
+      // Audit fix R8: an INVALID matrix resolves nowhere — say so on the card.
+      const invalidRows=permissions.filter(row=>yardRoleLevel(row).startsWith('INVALID'));
+      if(invalidRows.length){
+        card.appendChild(element('p','yard-hub-role-warning','This role cannot be resolved — '+invalidRows.map(row=>yardDepartmentName(row.department)+' permissions must map to OFF, READ ONLY, INPUT, EDIT or MANAGE').join('; ')+'. Users assigned to it cannot sign in to modules. Re-save it to repair.'));
+      }
+      // Audit fix E: flag a stored role that differs from the current preset.
+      const presetDiffs=yardRolePresetDifferences(role);
+      if(presetDiffs.length){
+        card.appendChild(element('p','yard-hub-note','Preset updated — this role differs from the current '+role.name+' preset ('+presetDiffs.join('; ')+'). Re-save to update. Stored roles are never changed automatically.'));
+      }
       const actions=element('div','yard-hub-role-actions');
       const edit=element('button','yard-hub-secondary','EDIT ROLE');edit.type='button';edit.disabled=!isProtectedRoot()||saving;
       edit.addEventListener('click',()=>openYardRoleModal(role));
@@ -764,23 +838,66 @@
       host.appendChild(row);
     });
   }
+  // Audit fix R6: notes shown inside the role modal — when the Bulletin
+  // INPUT default was applied (no Bulletin row stored), and when the role is
+  // (or was) named "Main Operator", which always carries SCPL MANAGE.
+  function renderRoleModalNotes(){
+    const node=$('yardHubRoleNotes');if(!node)return;
+    const notes=[];
+    if(editingYardRoleBulletinDefaulted)notes.push('Bulletin Board: no Bulletin row was stored for this role, so it resolves to INPUT (view and add). Change it below to store an explicit level.');
+    const currentName=String($('yardHubRoleName')?.value||'').trim().toLowerCase();
+    let originalName='';
+    try{originalName=String(JSON.parse(yardRoleOriginal||'{}').name||'').trim().toLowerCase()}catch{}
+    if(currentName==='main operator'||originalName==='main operator')notes.push('This role is named “Main Operator”: it always carries SCPL MANAGE, whatever the stored SCPL row says.');
+    node.textContent=notes.join(' ');
+    node.hidden=!notes.length;
+  }
+  function setRoleModalError(message){
+    const node=$('yardHubRoleError');if(!node)return;
+    node.textContent=message||'';node.hidden=!message;
+  }
+  // Audit fix R3: after a 409 (or a read-back mismatch), re-read the stored
+  // role from the fresh catalogue into the open modal — version, fields and
+  // matrix — so a retry saves against the latest version instead of 409ing
+  // again. Returns false when the role is no longer in the catalogue.
+  function refreshEditingRoleFromCatalogue(){
+    if(!editingYardRoleId)return false;
+    const stored=(state?.roleCatalogue||[]).find(role=>String(role.id)===String(editingYardRoleId));
+    if(!stored)return false;
+    editingYardRoleVersion=Number(stored.version||0);
+    $('yardHubRoleName').value=stored.name||'';
+    $('yardHubRoleDescription').value=stored.description||'';
+    $('yardHubRoleStatus').value=stored.status||'DRAFT';
+    workingYardRolePermissions=permissionsForRoleModal(stored);
+    yardRoleOriginal=JSON.stringify({name:stored.name||'',description:stored.description||'',status:stored.status||'DRAFT',permissions:workingYardRolePermissions});
+    renderYardRolePermissionControls();
+    renderRoleModalNotes();
+    return true;
+  }
+  // Shared by openYardRoleModal and refreshEditingRoleFromCatalogue: build
+  // the six-row working matrix, defaulting a missing Bulletin row to INPUT
+  // (the resolver default) and remembering that the default was applied.
+  function permissionsForRoleModal(role){
+    editingYardRoleBulletinDefaulted=!role||!(role.permissions||[]).some(item=>item.department==='Bulletin');
+    return yardDepartments.map(department=>{
+      const row=(role?.permissions||[]).find(item=>item.department===department);
+      const bulletinDefault=!row&&department==='Bulletin';
+      return {department,can_view:bulletinDefault||row?.can_view===true,can_enter:bulletinDefault||row?.can_enter===true,can_edit:row?.can_edit===true,can_manage:row?.can_manage===true};
+    });
+  }
   function openYardRoleModal(role=null){
     if(!isProtectedRoot()||saving)return;
     editingYardRoleId=role?.id||null;editingYardRoleVersion=Number(role?.version||0);
     $('yardHubRoleName').value=role?.name||'';
     $('yardHubRoleDescription').value=role?.description||'';
     $('yardHubRoleStatus').value=role?.status||'DRAFT';
-    workingYardRolePermissions=yardDepartments.map(department=>{
-      const row=(role?.permissions||[]).find(item=>item.department===department);
-      // A role stored without a Bulletin row (created before PR #26) resolves
-      // to Bulletin INPUT, so the modal shows that same level instead of OFF.
-      const bulletinDefault=!row&&department==='Bulletin';
-      return {department,can_view:bulletinDefault||row?.can_view===true,can_enter:bulletinDefault||row?.can_enter===true,can_edit:row?.can_edit===true,can_manage:row?.can_manage===true};
-    });
+    workingYardRolePermissions=permissionsForRoleModal(role);
     yardRoleOriginal=JSON.stringify({name:role?.name||'',description:role?.description||'',status:role?.status||'DRAFT',permissions:workingYardRolePermissions});
     $('yardHubRoleModalTitle').textContent=role?'EDIT WORKSITE ROLE':'CREATE WORKSITE ROLE';
     $('yardHubRoleSave').disabled=false;
+    setRoleModalError('');
     renderYardRolePermissionControls();
+    renderRoleModalNotes();
     $('yardHubRoleModal').hidden=false;
     $('yardHubRoleName').focus();
   }
@@ -794,9 +911,21 @@
     event?.preventDefault();
     if(saving||!isProtectedRoot())return;
     const name=String($('yardHubRoleName').value||'').trim(),description=String($('yardHubRoleDescription').value||'').trim(),status=String($('yardHubRoleStatus').value||'DRAFT');
-    if(!name||name.length>80||description.length>500){setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
-    if(workingYardRolePermissions.length!==6||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setStatus('All six departments require a permission record.','error');return}
-    if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setStatus('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.','error');return}
+    if(!name||name.length>80||description.length>500){setRoleModalError('Enter a valid WORKSITE ROLE name and description.');setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
+    if(workingYardRolePermissions.length!==6||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setRoleModalError('All six departments require a permission record.');setStatus('All six departments require a permission record.','error');return}
+    if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setRoleModalError('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.');setStatus('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.','error');return}
+    if(editingYardRoleId){
+      const storedRole=(state?.roleCatalogue||[]).find(role=>String(role.id)===String(editingYardRoleId));
+      const assignees=(state?.users||[]).filter(item=>String(item.yardRoleId||'')===String(editingYardRoleId)).length;
+      const normalise=rows=>rows.map(row=>({department:row.department,can_view:row.can_view===true,can_enter:row.can_enter===true,can_edit:row.can_edit===true,can_manage:row.can_manage===true})).sort((a,b)=>a.department.localeCompare(b.department));
+      const matrixChanged=!storedRole||JSON.stringify(normalise(storedRole.permissions||[]))!==JSON.stringify(normalise(workingYardRolePermissions));
+      if(assignees>0&&(status!=='ACTIVE'||matrixChanged)){
+        const consequence=status!=='ACTIVE'
+          ?'A '+status+' role cannot be resolved, so those users will not be able to sign in to modules until the role is ACTIVE again (or they are reassigned).'
+          :'The changed matrix changes what those users can open.';
+        if(!window.confirm('This role is assigned to '+assignees+' user'+(assignees===1?'':'s')+'. '+consequence+' Save anyway?'))return;
+      }
+    }
     setBusy(true);setStatus('SAVING WORKSITE ROLE…');
     try{
       const saved=await callApi('yard-role-save',{roleId:editingYardRoleId||undefined,version:editingYardRoleVersion,name,description,status,permissions:workingYardRolePermissions});
@@ -810,22 +939,27 @@
       $('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
       setStatus('WORKSITE ROLE AND SIX-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
+      setRoleModalError(error.message||'Unable to save WORKSITE ROLE.');
       setStatus(error.message||'Unable to save WORKSITE ROLE.','error');
-      if(error.status===409){try{await loadState()}catch{}}
+      if(error.status===409||String(error.message||'').includes('did not confirm')){
+        try{
+          await loadState();
+          if(refreshEditingRoleFromCatalogue())setRoleModalError('This role changed elsewhere. The editor now shows the latest saved version — review it, then save again.');
+          else setRoleModalError('This role changed elsewhere and is no longer in the catalogue. Close the editor and reopen it to edit the current roles.');
+        }catch{}
+      }
     }finally{setBusy(false)}
   }
   function renderTierCards(){
     const host=$('yardHubTierCards');if(!host||!workingPayload)return;
     host.replaceChildren();
     allRoles().forEach(role=>{
-      const editable=canEditRole(role);
-      const card=element('article','yard-hub-tier-card'+(editable?'':' locked'));
+      // Legacy tiers are retired (audit R2): the editor is read-only.
+      // canEditRole is kept for reference but no longer grants editing here.
+      const editable=false;
+      const card=element('article','yard-hub-tier-card locked');
       const heading=element('header','yard-hub-tier-card-head');
       heading.append(element('strong','',roleLabels[role]||role),element('small','',role==='OWNER'?'Root DEV account':role==='DEVACC'?'Root-equivalent account':role==='ADMIN'?'WS PILOT administrator':roles.includes(role)?'Operational account tier':'Custom WS PILOT tier'));
-      if(!['OWNER','DEVACC'].includes(role)&&isRootAdmin()){
-        const remove=element('button','yard-hub-small-button danger','DELETE TIER');remove.type='button';
-        remove.addEventListener('click',()=>deleteTier(role));heading.appendChild(remove);
-      }
       card.appendChild(heading);
       const table=element('div','yard-hub-permission-table');
       const downtime=element('div','yard-hub-permission-row external');
@@ -848,7 +982,7 @@
         });
         row.appendChild(controls);table.appendChild(row);
       });
-      if(!editable)card.appendChild(element('div','yard-hub-tier-lock-note','Protected tier · DEV and DEVACC system profiles cannot be changed.'));
+      card.appendChild(element('div','yard-hub-tier-lock-note','Retired tier · kept only for older accounts. Configure access in ACCESS AND RIGHTS.'));
       card.appendChild(table);host.appendChild(card);
     });
   }
@@ -878,6 +1012,9 @@
     if(button)button.disabled=saving||!hasUnsavedTierChanges();
   }
   async function saveTierSettings(){
+    // Legacy tiers are retired (audit R2): refuse here instead of sending a
+    // save the server answers with 410. Tier data itself is not deleted.
+    setStatus('Legacy WS PILOT tiers are retired. Configure access in ACCESS AND RIGHTS.','error');return;
     if(saving||!state||!hasUnsavedTierChanges())return;
     setBusy(true);setStatus('SAVING WS PILOT PERMISSIONS…');
     try{
@@ -938,6 +1075,7 @@
     $('yardHubRootAssign')?.addEventListener('click',assignSelectedRoot);
     $('yardHubDev1AssignAdmin')?.addEventListener('click',assignAdminAsDev1);
     $('yardHubRoleAdd')?.addEventListener('click',()=>openYardRoleModal());
+    $('yardHubRoleName')?.addEventListener('input',renderRoleModalNotes);
     $('yardHubRoleCancel')?.addEventListener('click',closeYardRoleModal);
     $('yardHubRoleForm')?.addEventListener('submit',saveYardRole);
     $('yardHubRoleModal')?.addEventListener('click',event=>{if(event.target===$('yardHubRoleModal'))closeYardRoleModal()});

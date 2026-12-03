@@ -233,6 +233,71 @@ test("YARD ROLE definitions require all five departments and enforce optimistic 
   assert.equal(stale.error.status, 409);
 });
 
+test("YARD ROLE definitions accept six rows with Bulletin and EDIT, and assignment accepts them", async () => {
+  const store = memoryStore();
+  const db = createGitHubTableClient({ store, rpcHandlers: GITHUB_YARDHUB_RPC_HANDLERS, now: fixedNow });
+  // The client always sends six rows (five core departments + Bulletin), and
+  // R&M EDIT is already in defaultPermissions. This is the exact shape that
+  // failed before the fix with "Invalid WORKSITE ROLE definition request".
+  const sixRows = [...defaultPermissions, { department: "Bulletin", can_view: true, can_enter: true, can_edit: false, can_manage: false }];
+  const saved = await db.rpc("yard_role_save_definition", {
+    p_role_id: "role-6", p_expected_version: 0, p_name: "SIX ROW ROLE",
+    p_description: "Six-row role", p_status: "ACTIVE", p_permissions: sixRows,
+    p_actor_user_id: "dev-1", p_actor_username: "DEV", p_actor_display_name: "Developer"
+  });
+  assert.equal(saved.error, null);
+  assert.equal(saved.data.permissions.length, 6);
+  assert.equal(saved.data.permissions.find(row => row.department === "Bulletin").can_enter, true);
+  const assigned = await db.rpc("yard_role_assign_user", {
+    p_user_id: "user-1", p_staff_id: "staff-1", p_yard_role_id: "role-6",
+    p_actor_user_id: "dev-1", p_actor_username: "DEV", p_actor_display_name: "Developer"
+  });
+  assert.equal(assigned.error, null);
+  assert.equal(assigned.data.yard_role_id, "role-6");
+  const reassigned = await db.rpc("yard_role_reassign_user", {
+    p_user_id: "user-1", p_staff_id: "staff-1", p_yard_role_id: "role-6",
+    p_expected_version: 1, p_actor_user_id: "dev-1", p_actor_username: "DEV", p_actor_display_name: "Developer"
+  });
+  assert.equal(reassigned.error, null);
+  assert.equal(reassigned.data.version, 2);
+  // A duplicate department still refuses, as does a matrix missing a core
+  // department (Bulletin alone cannot stand in for one).
+  const duplicate = await db.rpc("yard_role_save_definition", {
+    p_role_id: "role-7", p_expected_version: 0, p_name: "DUP",
+    p_description: "Duplicate department", p_status: "DRAFT",
+    p_permissions: [...sixRows, { department: "SCPL", can_view: true, can_enter: false, can_edit: false, can_manage: false }],
+    p_actor_user_id: "dev-1", p_actor_username: "DEV", p_actor_display_name: "Developer"
+  });
+  assert.ok(duplicate.error);
+  const missingCore = await db.rpc("yard_role_save_definition", {
+    p_role_id: "role-8", p_expected_version: 0, p_name: "NO TRAFFIC",
+    p_description: "Missing Traffic", p_status: "DRAFT",
+    p_permissions: sixRows.filter(row => row.department !== "Traffic"),
+    p_actor_user_id: "dev-1", p_actor_username: "DEV", p_actor_display_name: "Developer"
+  });
+  assert.ok(missingCore.error);
+});
+
+test("YARD ROLE presets seed six-row roles", async () => {
+  const store = memoryStore();
+  const db = createGitHubTableClient({ store, rpcHandlers: GITHUB_YARDHUB_RPC_HANDLERS, now: fixedNow });
+  // Presets carry six rows (five core + Bulletin); before the fix every
+  // preset batch threw "Worksite Role presets must define all five
+  // approved departments" and no role was ever created on a fresh install.
+  const presets = ["Manager", "Gateman"].map(name => ({
+    name, description: "Preset Worksite Role",
+    permissions: [...defaultPermissions, { department: "Bulletin", can_view: true, can_enter: true, can_edit: false, can_manage: name === "Manager" }]
+  }));
+  const ensured = await db.rpc("yard_role_ensure_presets", {
+    p_presets: presets,
+    p_actor_user_id: "dev-1", p_actor_username: "DEV", p_actor_display_name: "Developer"
+  });
+  assert.equal(ensured.error, null);
+  assert.equal(ensured.data.created.length, 2);
+  const snapshot = await store.readDatabase();
+  assert.equal(snapshot.tables.yard_role_department_permissions.filter(row => row.yard_role_id === ensured.data.created[0].id).length, 6);
+});
+
 test("YARD ROLE assignment and reassignment retain user/staff linkage and audit history", async () => {
   const store = memoryStore({
     yard_roles: [
