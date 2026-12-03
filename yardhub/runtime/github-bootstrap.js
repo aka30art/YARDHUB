@@ -156,8 +156,14 @@ async function connect(connection,{company=null}={}){
     });
     status("GitHub is unavailable. Checking this device's last cached WS PILOT data…");
     const cached=await store.readDatabase();
-    if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("GitHub is offline and this device has no previously loaded WS PILOT data. Reconnect to load the shared repository.");
-    offline=true;
+    if(cached&&cached.offline!==true&&cached.manifest&&cached.tables){
+      // The live read just succeeded, so the earlier check failure was transient:
+      // re-run the repository and write checks once instead of branding this session offline.
+      await verifyPrivateRepository(connection,repoFetch);
+      await verifyRepositoryWriteAccess(connection,repoFetch);
+      connection.writeAccessVerified=true;
+    }else if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("GitHub is offline and this device has no previously loaded WS PILOT data. Reconnect to load the shared repository.");
+    else offline=true;
   }
   // Company repositories created by the platform DEV ROOT name their own first OWNER
   // (no automatic in-company DEV account). Single-company installs are unchanged.
