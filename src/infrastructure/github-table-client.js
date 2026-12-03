@@ -301,10 +301,16 @@ export function createGitHubTableClient({
                       const index = rows.findIndex(existing => this.conflictColumns.every(key => existing[key] === row[key]));
                       if (index < 0) {
                         const inserted = clone(row);
-                        if (this.conflictColumns.length === 1 && this.conflictColumns[0] === "id" && inserted.id == null && globalThis.crypto?.randomUUID) inserted.id = globalThis.crypto.randomUUID();
+                        // The conflict columns are NOT the row identity: a waste-type
+                        // upsert conflicts on "label", so the old check above never
+                        // generated an id and every Settings-created waste type was
+                        // stored without one. Generate from the table primary key.
+                        if (primaryKeys[table]?.length === 1 && primaryKeys[table][0] === "id" && inserted.id == null && globalThis.crypto?.randomUUID) inserted.id = globalThis.crypto.randomUUID();
                         rows.push({ created_at: now().toISOString(), ...inserted }); resultRows.push(rows[rows.length - 1]);
                       } else {
                         rows[index] = { ...rows[index], ...clone(row), updated_at: now().toISOString() };
+                        // Repair a legacy row stored without an id (see above).
+                        if (primaryKeys[table]?.length === 1 && primaryKeys[table][0] === "id" && rows[index].id == null && globalThis.crypto?.randomUUID) rows[index].id = globalThis.crypto.randomUUID();
                         resultRows.push(rows[index]);
                       }
                     }
