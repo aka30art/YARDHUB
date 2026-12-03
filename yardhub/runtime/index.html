@@ -635,7 +635,17 @@ body.overview-overlay-open{overflow:hidden}
 .yard-tile-locked .yard-tile-status{color:#91a1b2}
 .yard-tile-locked .yard-tile-status:before{background:#8291a0;box-shadow:none}
 .bulletin-screen{max-width:1480px}
-.bulletin-stats .gatelog-kpis{grid-template-columns:repeat(3,minmax(0,1fr));flex:1 1 100%}
+.bulletin-stats .gatelog-kpis{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 100%}
+.bulletin-stat{border-left:6px solid #63768a}
+.bulletin-stat--idea{border-left-color:#ffd21a}
+.bulletin-stat--idea strong{color:#ffd21a}
+.bulletin-stat--reminder{border-left-color:#ff725e}
+.bulletin-stat--reminder strong{color:#ff9b8e}
+.bulletin-stat--message{border-left-color:#1687f8}
+.bulletin-stat--message strong{color:#7db8f8}
+.bulletin-stat--purchase{border-left-color:#3ecf6e}
+.bulletin-stat--purchase strong{color:#7fe3a5}
+@media(max-width:760px){.bulletin-stats .gatelog-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bulletin-new-note-row{justify-content:stretch}
 .bulletin-new-note-row .gatelog-action{flex:1 1 auto;width:100%;min-width:0}
 .bulletin-register-body{padding:14px 16px}
