@@ -421,7 +421,7 @@ Deno.serve(async (req: Request) => {
     // A matrix that cannot resolve here can never resolve on read, so it is
     // refused with the exact department named instead of the RPC's generic
     // rejection. This does not weaken validation: EDIT and Bulletin remain
-    // valid — if the RPC rejects those, the translated error below says so.
+    // valid, and the in-repo GitHub-native handler accepts both.
     {
       const seenDepartments = new Set<string>();
       for (const row of permissions as any[]) {
@@ -439,6 +439,30 @@ Deno.serve(async (req: Request) => {
       const missingDepartments = (YARD_ROLE_DEPARTMENTS as readonly string[]).filter((department) => !seenDepartments.has(department.toLocaleLowerCase("en-GB")));
       if (missingDepartments.length) return json({ error: "WORKSITE ROLE must define exactly one access-level record for each approved department: " + missingDepartments.join(", ") }, 400);
     }
+    // Full-matrix resolvability check (audit fix F): the per-row loop above
+    // proves each row maps to a level, but only the resolver itself proves
+    // the whole matrix resolves on read. Run it here with ACTIVE forced, so
+    // a DRAFT role — the default for a new role — is not refused for its
+    // status alone; a matrix the resolver rejects is refused instead, with
+    // the resolver's own reason. Saving DRAFT or RETIRED with assignees is
+    // still allowed here; the client warns before doing that (see R5).
+    try {
+      resolveYardRolePermissions(
+        { id: roleId, name, status: "ACTIVE" },
+        (permissions as any[]).map((row: any) => ({ yard_role_id: roleId, department: row.department, can_view: row.can_view, can_enter: row.can_enter, can_edit: row.can_edit, can_manage: row.can_manage })),
+      );
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : "WORKSITE ROLE permission matrix cannot be resolved." }, 400);
+    }
+    // Duplicate role names are rejected (audit fix R7): the assign dropdown
+    // shows the name only, so two roles with the same name are
+    // indistinguishable when assigning. Comparison is case-insensitive; the
+    // role being edited keeps its own name.
+    const { data: existingRoles, error: existingRolesError } = await db.from("yard_roles").select("id,name");
+    if (existingRolesError) return json({ error: "Canonical WORKSITE ROLE registry is unavailable." }, 503);
+    if ((existingRoles || []).some((role: any) => String(role.id) !== roleId && String(role.name || "").trim().toLowerCase() === name.toLowerCase())) {
+      return json({ error: "A WORKSITE ROLE named " + name + " already exists. Choose a different name." }, 400);
+    }
     const { data: saved, error: saveError } = await db.rpc("yard_role_save_definition", {
       p_role_id: roleId,
       p_expected_version: expectedVersion,
@@ -452,16 +476,18 @@ Deno.serve(async (req: Request) => {
     });
     if (saveError || !saved) {
       if (saveError?.message?.includes("YARD_ROLE_VERSION_CONFLICT")) return json({ error: "WORKSITE ROLE changed elsewhere. Refresh and try again." }, 409);
-      // The database role-definition check (Supabase RPC yard_role_save_definition,
-      // outside this repo) rejects the request with its own generic message.
-      // Preserve that message verbatim and say what to try: the EDIT level and
-      // the Bulletin row are valid in this app but may not be accepted by the
-      // database check yet. A save with every department on OFF, READ ONLY,
-      // INPUT or MANAGE (no EDIT) distinguishes the two — if that saves, the
-      // check rejects EDIT; if it still fails, the check rejects the Bulletin
-      // row and only a Supabase RPC update can fix it.
+      // The role-definition check is the in-repo GitHub-native handler
+      // (src/infrastructure/github-rpc-handlers.js, yard_role_save_definition):
+      // the live app never calls Supabase for role saves — the Pages build
+      // routes the RPC to that handler in the browser. Preserve its message
+      // verbatim. It accepts five or six permission rows (the five core
+      // departments plus the optional Bulletin row) and the EDIT level, so a
+      // rejection here means the definition itself is invalid, not that EDIT
+      // or Bulletin is unsupported. The old "try saving with no EDIT" advice
+      // is removed: it could never distinguish anything, because the client
+      // always sends six rows.
       const rpcMessage = saveError?.message || "WORKSITE ROLE definition could not be saved.";
-      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Database role-definition check rejected this save: " + rpcMessage + " This app supports the EDIT level and the Bulletin row, but the database check may only accept the older levels (OFF, READ ONLY, INPUT, MANAGE) and five departments. Try saving again with every department on OFF, READ ONLY, INPUT or MANAGE (no EDIT). If that still fails, the database check needs updating — Supabase function yard_role_save_definition must accept the Bulletin department row (and the EDIT level)." }, 409);
+      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Role-definition check rejected this save: " + rpcMessage + " The check accepts the EDIT level and the optional Bulletin row. Re-check the matrix — five core departments, each exactly once, every flag an explicit boolean — and try again." }, 409);
       return json({ error: rpcMessage }, 409);
     }
     return json({ ok: true, role: saved });
