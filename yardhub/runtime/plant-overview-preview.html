@@ -219,7 +219,7 @@ function ensurePhotoLightbox(){let box=document.getElementById('staffPhotoLightb
      reasonBox.textContent='No weekday tracker record available for today.';
      badge.textContent='● LIVE · NO DAY RECORD';source.textContent='LIVE DATA · main tracker · no weekday record for today';return;
    }
-   const start=mins(dayRecord.start),stop=mins(dayRecord.stop),scheduled=(start===null||stop===null)?0:stop-start+(stop<=start?1440:0),net=Math.max(0,scheduled-75);
+   const ms=mins(dayRecord.machineStart),start=ms===null?mins(dayRecord.start):ms,stop=mins(dayRecord.stop),scheduled=(start===null||stop===null)?0:stop-start+(stop<=start?1440:0),net=Math.max(0,scheduled-75);
    const entries=Array.isArray(dayRecord.entries)?dayRecord.entries:[],totalDown=entries.reduce((sum,e)=>sum+Math.max(0,(Number(e.hours)||0)*60+(Number(e.minutes)||0)),0),totalRun=Math.max(0,net-totalDown);
    const incidents=entries.length;
    document.getElementById('totalDowntime').textContent=fmtMinutes(totalDown);
