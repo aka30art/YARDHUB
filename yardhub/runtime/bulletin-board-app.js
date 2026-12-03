@@ -38,14 +38,23 @@ function render(){
   const canAdd=can('canAddBulletin');
   const pinnedCount=pins.filter(pin=>pin.pinned===true).length;
   const shown=sortedPins().filter(pin=>filter==='ALL'||String(pin.type||'').toUpperCase()===filter);
-  host.innerHTML='<div class="bulletin-screen">'
-    +'<div class="bulletin-hero"><div><button class="yard-hub-back" type="button" id="bulletinBack">‹ BACK TO WS PILOT</button><h1>BULLETIN</h1><p>NOTICEBOARD · IDEAS, REMINDERS, MESSAGES AND PURCHASE REQUESTS</p><p class="bulletin-count">'+pins.length+' PIN'+(pins.length===1?'':'S')+' · '+pinnedCount+' PINNED</p></div>'
-    +'<div class="bulletin-hero-actions">'
-    +(canAdd?'<button type="button" class="primary bulletin-add-btn" id="bulletinAddToggle">＋ ADD NOTE</button>':'')
-    +'<button class="yardhub-refresh-icon" type="button" id="bulletinRefresh" data-yardhub-refresh aria-label="Refresh bulletin board" title="Refresh bulletin board"><svg class="yardhub-refresh-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg></button></div></div>'
-    +'<div class="bulletin-filters" role="group" aria-label="Filter pins by type">'
-    +FILTERS.map(key=>'<button type="button" class="bulletin-filter'+(filter===key?' is-active':'')+'" data-bulletin-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+(key==='ALL'?'ALL':TYPES[key].label)+'</button>').join('')
-    +'</div>'
+  const purchaseCount=pins.filter(pin=>String(pin.type||'').toUpperCase()==='PURCHASE').length;
+  const today=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
+  host.innerHTML='<div class="gatelog-screen bulletin-screen">'
+    +'<header class="gatelog-hero">'
+    +'<div class="gatelog-hero-decor" aria-hidden="true"><div class="gatelog-hero-grid"></div><div class="gatelog-hero-stripe"></div></div>'
+    +'<div class="gatelog-hero-top">'
+    +'<div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT</div><div class="gatelog-brand-rule"></div><div class="gatelog-session-label ws-head-person">HUB AUTHENTICATED AS<strong id="bulletinSessionUser">—</strong></div></div>'
+    +'<div class="gatelog-hero-actions">'
+    +'<button class="gatelog-hero-icon" id="bulletinRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
+    +'<details class="gatelog-main-menu" id="bulletinMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open BULLETIN main menu" title="BULLETIN Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
+    +'<nav class="gatelog-main-menu-panel" aria-label="BULLETIN Main Menu"><button id="bulletinMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bulletinMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+    +'<button class="gatelog-hero-icon" id="bulletinHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
+    +'</div></div>'
+    +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BUL</span><span class="gatelog-title-light">LETIN</span></h1><p>NOTICEBOARD · IDEAS, REMINDERS, MESSAGES AND PURCHASE REQUESTS</p></div>'
+    +'</header>'
+    +'<div class="gatelog-toolbar bulletin-stats"><div class="gatelog-kpis"><div class="gatelog-kpi"><strong>'+pins.length+'</strong><span>TOTAL PINS</span></div><div class="gatelog-kpi"><strong>'+pinnedCount+'</strong><span>PINNED</span></div><div class="gatelog-kpi"><strong>'+purchaseCount+'</strong><span>PURCHASE REQUESTS</span></div></div></div>'
+    +(canAdd?'<div class="gatelog-toolbar-actions gatelog-new-visit-row bulletin-new-note-row"><button type="button" class="gatelog-action gatelog-action-primary" id="bulletinAddToggle">＋ ADD NOTE</button></div>':'')
     +'<div id="bulletinMessage" class="bulletin-message" role="status"></div>'
     +(canAdd&&addOpen?'<div class="bulletin-add"><h2>ADD A PIN</h2>'
       +'<div class="field"><label for="bulletinType">Pin type</label><select id="bulletinType"><option value="IDEA">IDEA · lightbulb</option><option value="REMINDER">REMINDER · exclamation mark</option><option value="MESSAGE">MESSAGE · envelope</option><option value="PURCHASE">PURCHASE REQUEST · shopping basket</option></select></div>'
@@ -53,9 +62,21 @@ function render(){
       +'<div class="field"><label for="bulletinBody">Message</label><textarea id="bulletinBody" maxlength="500" rows="3" placeholder="Write the pin"></textarea></div>'
       +'<div class="bulletin-form-actions"><button type="button" id="bulletinAddCancel">CANCEL</button><button type="button" class="primary" id="bulletinAddBtn">ADD PIN</button></div></div>'
       :(!canAdd?'<div class="bulletin-notice" role="note">You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.</div>':''))
+    +'<section class="gatelog-register"><div class="gatelog-register-heading"><h2>PIN BOARD</h2><span class="gatelog-muted">'+today+' · '+pins.length+' PIN'+(pins.length===1?'':'S')+'</span></div>'
+    +'<div class="bulletin-register-body"><div class="bulletin-filters" role="group" aria-label="Filter pins by type">'
+    +FILTERS.map(key=>'<button type="button" class="bulletin-filter'+(filter===key?' is-active':'')+'" data-bulletin-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+(key==='ALL'?'ALL':TYPES[key].label)+'</button>').join('')
+    +'</div>'
     +'<div class="bulletin-list">'+(shown.length?shown.map(pinCard).join(''):'<div class="bulletin-empty-panel" role="status"><span class="bulletin-empty-icon" aria-hidden="true">📌</span><strong>No pins yet'+(filter==='ALL'?'':' for this type')+'.</strong><span>'+(canAdd?'Tap ＋ ADD NOTE above to pin the first one.':'Pins added by your team will appear here.')+'</span></div>')+'</div>'
+    +'</div></section>'
     +'</div>';
-  $('bulletinBack').onclick=showHome;
+  $('bulletinHome').onclick=showHome;
+  const bulletinMenu=$('bulletinMainMenu');
+  const bulletinMenuRefresh=$('bulletinMenuRefresh');
+  if(bulletinMenuRefresh)bulletinMenuRefresh.onclick=()=>{if(bulletinMenu)bulletinMenu.open=false;load().catch(e=>message(e.message||'Bulletin could not be refreshed.',true))};
+  const bulletinMenuHome=$('bulletinMenuHome');
+  if(bulletinMenuHome)bulletinMenuHome.onclick=()=>{if(bulletinMenu)bulletinMenu.open=false;showHome()};
+  const bulletinSessionUser=$('bulletinSessionUser');
+  if(bulletinSessionUser){const s=window.DowntimeCentral?.session;bulletinSessionUser.textContent=String(s?.user?.displayName||s?.user?.username||s?.username||s?.name||s?.operator_name||'—').toUpperCase()}
   $('bulletinRefresh').onclick=()=>{load().catch(e=>message(e.message||'Bulletin could not be refreshed.',true))};
   const addToggle=$('bulletinAddToggle');
   if(addToggle)addToggle.onclick=()=>{addOpen=!addOpen;render();if(addOpen)$('bulletinTitle')?.focus()};
