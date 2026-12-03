@@ -57,9 +57,9 @@ async function deleteStaffPhotoObjects(db:any, photo:{photoPath:string|null,phot
  }
  const slug=String(photo.photoSlug||"");
  if(slug){
-  const githubToken=String(Deno.env.get("GITHUB_STAFF_IMAGE_TOKEN")||"");
+  const githubPhotoToken=String(Deno.env.get("GITHUB_STAFF_IMAGE_TOKEN")||"");
   const githubHeaders:Record<string,string>={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
-  if(githubToken)githubHeaders.Authorization="Bearer "+githubToken;
+  if(githubPhotoToken)githubHeaders.Authorization="Bearer "+githubPhotoToken;
   const fileApi="https://api.github.com/repos/aka30art/DOWNTIME/contents/assets/staff/originals/"+encodeURIComponent(slug)+"/original.png";
   const current=await fetch(fileApi+"?ref=main",{headers:githubHeaders});
   if(current.status===404){
@@ -67,7 +67,7 @@ async function deleteStaffPhotoObjects(db:any, photo:{photoPath:string|null,phot
   }else if(!current.ok){
    throw new Error("GitHub STAFF original photo lookup failed. STAFF profile was not deleted.");
   }else{
-   if(!githubToken)throw new Error("GitHub STAFF original photo exists but the deletion token is not configured. STAFF profile was not deleted.");
+   if(!githubPhotoToken)throw new Error("GitHub STAFF original photo exists but the deletion token is not configured. STAFF profile was not deleted.");
    const currentJson=await current.json();
    if(!currentJson?.sha)throw new Error("GitHub STAFF original photo lookup failed. STAFF profile was not deleted.");
    const deleted=await fetch(fileApi,{method:"DELETE",headers:{...githubHeaders,"Content-Type":"application/json"},body:JSON.stringify({message:"Remove STAFF original photo on permanent staff removal: "+slug,sha:String(currentJson.sha),branch:"main"})});
