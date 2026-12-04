@@ -1044,11 +1044,6 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div>
 <div class="panel day-setup-panel">
 <div class="operator-duty-row"><span class="operator-duty-inline"><span id="dailyOperatorStatus" class="operator-duty-status">NOT ASSIGNED</span><button id="openDailyOperator" type="button" class="operator-duty-button">SET OPERATOR ON DUTY</button></span></div>
-<div class="weekbar day-weekbar" role="group" aria-label="Change week">
-<button id="prevWeekDay" type="button" aria-label="Previous week">‹</button>
-<div class="weeklabel" id="dayWeekLabel"></div>
-<button id="nextWeekDay" type="button" aria-label="Next week">›</button>
-</div>
 <details class="day-setup">
 <summary>
 <span class="day-setup-label">DAY TO DAY</span>
@@ -1059,6 +1054,11 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div class="day-tools" role="group" aria-label="Daily tools">
 <button id="openDailyTasks" class="day-tool-btn" type="button" title="Daily Tasks" aria-label="Open Daily Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5h6a2 2 0 0 1 2 2V20H7V6.5a2 2 0 0 1 2-2Z"/><path d="M9 4.5V3h6v1.5M10 10h4M10 13.5h4M10 17h4"/></svg><span>DAILY CHECKLIST</span></button>
 <button id="crewSwitchboardBtn" class="day-tool-btn crew-switchboard-trigger" type="button" title="Crew Switchboard" aria-label="Open Crew Switchboard" aria-haspopup="dialog" aria-controls="crewSwitchboardBackdrop" aria-expanded="false" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.4a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.6V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.7M21 20v-1.4a3.6 3.6 0 0 0-2.8-3.5"/></svg><span>CREW</span></button>
+</div>
+<div class="weekbar day-weekbar" role="group" aria-label="Change week">
+<button id="prevWeekDay" type="button" aria-label="Previous week">‹</button>
+<div class="weeklabel" id="dayWeekLabel"></div>
+<button id="nextWeekDay" type="button" aria-label="Next week">›</button>
 </div>
 <div class="day-picker-wrap">
 <div class="days" id="dayTabs" aria-label="Select operating day"></div>
