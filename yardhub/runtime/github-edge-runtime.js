@@ -40,13 +40,12 @@ export async function installGitHubEdgeRuntime({
   globalThis.__YARDHUB_GITHUB_STORAGE__ = sharedStorage;
   const previousDeno = globalThis.Deno;
   const previousFetch = globalThis.fetch;
-  const previousSupabase = globalThis.supabase;
-  // This is an in-browser compatibility adapter over the private GitHub data store.
-  // It is not a Supabase service and makes no requests to a Supabase host.
-  // The compatibility marker is not a credential or secret.
+  // This is an in-browser adapter over the private GitHub data store.
+  // It makes no requests to any outside service.
+  // The adapter marker is not a credential or secret.
   const environment = {
-    SUPABASE_URL: "https://github-native.invalid",
-    SUPABASE_SERVICE_ROLE_KEY: "GITHUB_NATIVE_COMPAT_ADAPTER",
+    GITHUB_DATA_URL: "https://github-native.invalid",
+    GITHUB_DATA_KEY: "GITHUB_NATIVE_DATA_ADAPTER",
     DOWNTIME_CANONICAL_AUTH_READY: "false",
     YARDHUB_OFFLINE_MODE: offline ? "true" : "false",
     ...env
@@ -63,18 +62,14 @@ export async function installGitHubEdgeRuntime({
       handlers[name] = handler;
     }
   };
-  globalThis.__YARDHUB_GITHUB_COMPAT__ = {
+  globalThis.__YARDHUB_GITHUB_DATA__ = {
     createClient() { return createCompatClient(); }
   };
-  globalThis.supabase = {
-    createClient() { return createCompatClient(); }
-  };
-  const { createGitHubSupabaseCompat } = await import("../../src/infrastructure/github-supabase-compat.js");
+  const { createGitHubDataClient } = await import("../../src/infrastructure/github-data-client.js");
   const compatClients = new Set();
   function createCompatClient() {
-    const client = createGitHubSupabaseCompat({
+    const client = createGitHubDataClient({
       store, storageClient: sharedStorage, actorId, rpcHandlers, handlers,
-      sessionProvider: () => globalThis.DowntimeCentral?.session || null
     });
     compatClients.add(client);
     return client;
@@ -113,15 +108,13 @@ export async function installGitHubEdgeRuntime({
       globalThis.fetch = previousFetch;
       if (previousDeno === undefined) delete globalThis.Deno;
       else globalThis.Deno = previousDeno;
-      delete globalThis.__YARDHUB_GITHUB_COMPAT__;
+      delete globalThis.__YARDHUB_GITHUB_DATA__;
       delete globalThis.__YARDHUB_CURRENT_FUNCTION__;
       globalThis.__YARDHUB_BOOTSTRAP_CODE__ = null;
       if (previousOffline === undefined) delete globalThis.__YARDHUB_GITHUB_OFFLINE__;
       else globalThis.__YARDHUB_GITHUB_OFFLINE__ = previousOffline;
       if (previousSharedStorage === undefined) delete globalThis.__YARDHUB_GITHUB_STORAGE__;
       else globalThis.__YARDHUB_GITHUB_STORAGE__ = previousSharedStorage;
-      if (previousSupabase === undefined) delete globalThis.supabase;
-      else globalThis.supabase = previousSupabase;
     }
   };
 }

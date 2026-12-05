@@ -27,10 +27,10 @@ function makeStore() {
 test("GitHub storage adapter uploads and downloads a PDF Blob", async () => {
   const client = createGitHubStorageClient({ store: makeStore() });
   const pdf = new Blob([new Uint8Array([37, 80, 68, 70, 45, 49])], { type: "application/pdf" });
-  const uploaded = await client.from("downtime-pdfs").upload("week/report.pdf", pdf, { contentType: "application/pdf" });
+  const uploaded = await client.bucket("downtime-pdfs").upload("week/report.pdf", pdf, { contentType: "application/pdf" });
   assert.equal(uploaded.error, null);
   assert.equal(uploaded.data.path, "week/report.pdf");
-  const downloaded = await client.from("downtime-pdfs").download("week/report.pdf");
+  const downloaded = await client.bucket("downtime-pdfs").download("week/report.pdf");
   assert.equal(downloaded.error, null);
   assert.equal(downloaded.data.type, "application/pdf");
   assert.deepEqual([...new Uint8Array(await downloaded.data.arrayBuffer())], [37, 80, 68, 70, 45, 49]);
@@ -43,7 +43,7 @@ test("GitHub storage adapter creates one-time, size-bound upload tickets", async
     bucket: "downtime-evidence", path: "2026-11-27/evidence.jpg",
     mimeType: "image/jpeg", size: 4
   });
-  const storage = client.from("downtime-evidence");
+  const storage = client.bucket("downtime-evidence");
   const uploaded = await storage.uploadToSignedUrl(ticket.path, ticket.token, new Blob([new Uint8Array([1, 2, 3, 4])], { type: "image/jpeg" }), { contentType: "image/jpeg" });
   assert.equal(uploaded.error, null);
   const replay = await storage.uploadToSignedUrl(ticket.path, ticket.token, new Blob([new Uint8Array([1, 2, 3, 4])]), { contentType: "image/jpeg" });
@@ -55,17 +55,17 @@ test("GitHub storage adapter rejects expired tickets, mismatched size and unsafe
   const client = createGitHubStorageClient({ store: makeStore(), now: () => new Date(timestamp), ticketLifetimeMs: 100 });
   const ticket = client.createUploadTicket({ bucket: "downtime-evidence", path: "record/photo.jpg", mimeType: "image/jpeg", size: 3 });
   timestamp += 101;
-  const expired = await client.from("downtime-evidence").uploadToSignedUrl(ticket.path, ticket.token, new Blob([new Uint8Array([1, 2, 3])]), { contentType: "image/jpeg" });
+  const expired = await client.bucket("downtime-evidence").uploadToSignedUrl(ticket.path, ticket.token, new Blob([new Uint8Array([1, 2, 3])]), { contentType: "image/jpeg" });
   assert.match(expired.error.message, /invalid or expired/);
   assert.throws(() => client.createUploadTicket({ bucket: "downtime-evidence", path: "../photo.jpg" }), /path/);
   const mismatch = client.createUploadTicket({ bucket: "downtime-evidence", path: "record/photo2.jpg", mimeType: "image/jpeg", size: 4 });
-  const result = await client.from("downtime-evidence").uploadToSignedUrl(mismatch.path, mismatch.token, new Blob([new Uint8Array([1, 2, 3])]), { contentType: "image/jpeg" });
+  const result = await client.bucket("downtime-evidence").uploadToSignedUrl(mismatch.path, mismatch.token, new Blob([new Uint8Array([1, 2, 3])]), { contentType: "image/jpeg" });
   assert.match(result.error.message, /size/);
 });
 
 test("GitHub storage adapter removes only requested objects", async () => {
   const client = createGitHubStorageClient({ store: makeStore() });
-  const storage = client.from("downtime-pdfs");
+  const storage = client.bucket("downtime-pdfs");
   await storage.upload("one.pdf", new Blob(["one"], { type: "application/pdf" }));
   await storage.upload("two.pdf", new Blob(["two"], { type: "application/pdf" }));
   const removed = await storage.remove(["one.pdf"]);
@@ -78,7 +78,7 @@ test("GitHub storage adapter removes only requested objects", async () => {
 
 test("GitHub storage adapter serves one-time browser upload tickets and private data URLs", async () => {
   const client = createGitHubStorageClient({ store: makeStore() });
-  const storage = client.from("downtime-evidence");
+  const storage = client.bucket("downtime-evidence");
   const upload = await storage.createSignedUploadUrl("entry/photo.jpg");
   assert.equal(upload.error, null);
   assert.equal(upload.data.path, "entry/photo.jpg");

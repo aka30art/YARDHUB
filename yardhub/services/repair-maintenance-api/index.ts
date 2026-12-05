@@ -1,5 +1,4 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient } from "../../../src/infrastructure/github-client-shim.js";
 import { canYardRolePerform, resolveYardRolePermissions } from "../_shared/yard-role-resolver.mjs";
 import { resolveRootsAuthority } from "../_shared/roots-authority.mjs";
 import { buildRepairMaintenancePdf } from "./pdf.ts";
@@ -49,7 +48,7 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("origin") && req.headers.get("origin") !== allowedOrigin) return json({ error: "Origin denied" }, 403);
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
-  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const url = Deno.env.get("GITHUB_DATA_URL"), key = Deno.env.get("GITHUB_DATA_KEY");
   if (!url || !key) return json({ error: "R&M service configuration missing" }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   let body: Record<string, unknown>;
@@ -501,14 +500,14 @@ Deno.serve(async (req: Request) => {
       const slug = (selectedAsset?.name || (unassigned ? "UNASSIGNED" : filter) || "ALL_MACHINERY").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 60);
       const fileName = `RM_${slug}_${stamp}.pdf`;
       const storagePath = `${generatedAt.toISOString().slice(0, 10)}/${crypto.randomUUID()}-${fileName}`;
-      const { error: uploadError } = await db.storage.from(reportBucket).upload(storagePath, bytes, { contentType: "application/pdf", cacheControl: "0", upsert: false });
+      const { error: uploadError } = await db.storage.bucket(reportBucket).upload(storagePath, bytes, { contentType: "application/pdf", cacheControl: "0", upsert: false });
       if (uploadError) return json({ error: "Unable to store the generated R&M PDF securely." }, 503);
       const { data, error } = await db.from("repair_maintenance_pdf_exports").insert({
         machine_type: filter, asset_id: assetId, file_name: fileName, storage_path: storagePath,
         mime_type: "application/pdf", file_size_bytes: bytes.length, record_count: faults.length, created_by: actor,
       }).select("id,machine_type,asset_id,file_name,mime_type,file_size_bytes,record_count,created_by,created_at").single();
       if (error || !data) {
-        await db.storage.from(reportBucket).remove([storagePath]);
+        await db.storage.bucket(reportBucket).remove([storagePath]);
         return json({ error: "The PDF was generated but could not be registered in PDF EXPORTS." }, 503);
       }
       await audit("rm-pdf-export-create", { reportId: data.id, machineType: filter, assetId, recordCount: faults.length, fileSizeBytes: bytes.length });
@@ -546,13 +545,13 @@ Deno.serve(async (req: Request) => {
       if(permissions.canExportRepairMaintenanceReports!==true)return json({error:"You do not have permission to open R&M PDF exports."},403);
       if(permissions.canReadRepairMaintenanceMachinery!==true)return json({error:"You do not have READ access to R&M Machinery."},403);
       const id=cleanText(body.reportId,"PDF export ID",64),{data:report,error}=await db.from("repair_maintenance_pdf_exports").select("id,storage_path,file_name").eq("id",id).maybeSingle();if(error)return json({error:"Unable to load the selected PDF export."},503);if(!report)return json({error:"PDF export not found."},404);
-      const {data,error:signedError}=await db.storage.from(reportBucket).createSignedUrl(report.storage_path,300);if(signedError||!data?.signedUrl)return json({error:"Unable to create a secure PDF link."},503);return json({signedUrl:data.signedUrl,fileName:report.file_name})
+      const {data,error:signedError}=await db.storage.bucket(reportBucket).createSignedUrl(report.storage_path,300);if(signedError||!data?.signedUrl)return json({error:"Unable to create a secure PDF link."},503);return json({signedUrl:data.signedUrl,fileName:report.file_name})
     }
     if (action === "export-delete"){
       if(!requireDelete())return json({error:"You do not have permission to delete R&M PDF exports."},403);
       if(permissions.canReadRepairMaintenanceMachinery!==true)return json({error:"You do not have READ access to R&M Machinery."},403);
       const id=cleanText(body.reportId,"PDF export ID",64),{data:report,error:loadError}=await db.from("repair_maintenance_pdf_exports").select("id,machine_type,file_name,storage_path").eq("id",id).maybeSingle();if(loadError)return json({error:"Unable to load the selected PDF export."},503);if(!report)return json({error:"PDF export not found."},404);
-      const {error:storageError}=await db.storage.from(reportBucket).remove([report.storage_path]);if(storageError)return json({error:"Unable to remove the stored PDF. Archive record retained."},503);
+      const {error:storageError}=await db.storage.bucket(reportBucket).remove([report.storage_path]);if(storageError)return json({error:"Unable to remove the stored PDF. Archive record retained."},503);
       const {error:deleteError}=await db.from("repair_maintenance_pdf_exports").delete().eq("id",report.id);if(deleteError)return json({error:"PDF file removed but archive record could not be deleted. Contact an administrator."},503);
       await audit("rm-pdf-export-delete",{reportId:report.id,machineType:report.machine_type,fileName:report.file_name});return json({ok:true})
     }
@@ -566,7 +565,7 @@ Deno.serve(async (req: Request) => {
       ]);
       if (notesError || filesError) return json({ error: "Unable to load fault history or attachments." }, 503);
       const signed = await Promise.all((attachments || []).map(async (file: any) => {
-        const { data, error } = await db.storage.from(bucket).createSignedUrl(file.storage_path, 300);
+        const { data, error } = await db.storage.bucket(bucket).createSignedUrl(file.storage_path, 300);
         if (error) throw new Error("Unable to create a secure evidence link.");
         return { id: file.id, filename: file.filename, mime_type: file.mime_type, size_bytes: file.size_bytes, kind: file.kind, created_by: file.created_by, created_at: file.created_at, signedUrl: data.signedUrl };
       }));
@@ -627,11 +626,11 @@ Deno.serve(async (req: Request) => {
       if (!bytes.length || bytes.length > 4 * 1024 * 1024) return json(fail("File exceeds the 4 MB limit."), 400);
       const safeName = filename.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120) || "evidence";
       const storagePath = `${fault.id}/${crypto.randomUUID()}-${safeName}`;
-      const { error: uploadError } = await db.storage.from(bucket).upload(storagePath, bytes, { contentType: mimeType, upsert: false });
+      const { error: uploadError } = await db.storage.bucket(bucket).upload(storagePath, bytes, { contentType: mimeType, upsert: false });
       if (uploadError) return json({ error: "Unable to store the attachment securely." }, 503);
       const { data, error } = await db.from("repair_maintenance_attachments").insert({ fault_id: fault.id, storage_path: storagePath, filename, mime_type: mimeType, size_bytes: bytes.length, kind, created_by: actor }).select("id,filename,kind,created_at").single();
       if (error || !data) {
-        await db.storage.from(bucket).remove([storagePath]);
+        await db.storage.bucket(bucket).remove([storagePath]);
         return json({ error: "Unable to register the attachment." }, 503);
       }
       await db.from("repair_maintenance_faults").update({ updated_by: actor, updated_at: new Date().toISOString() }).eq("id", fault.id);
@@ -645,7 +644,7 @@ Deno.serve(async (req: Request) => {
       const { data: files, error: fileError } = await db.from("repair_maintenance_attachments").select("storage_path").eq("fault_id", fault.id);
       if (fileError) return json({ error: "Unable to check fault attachments before deletion." }, 503);
       if (files?.length) {
-        const { error: storageError } = await db.storage.from(bucket).remove(files.map((f: any) => f.storage_path));
+        const { error: storageError } = await db.storage.bucket(bucket).remove(files.map((f: any) => f.storage_path));
         if (storageError) return json({ error: "Unable to remove stored evidence. Fault was not deleted." }, 503);
       }
       const { error } = await db.from("repair_maintenance_faults").delete().eq("id", fault.id);

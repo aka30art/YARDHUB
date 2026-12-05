@@ -70,8 +70,6 @@ function setEndpoints(){
   window.REPAIR_MAINTENANCE_API=base+"repair-maintenance-api";
   window.SPECTATOR_READ_API=base+"spectator-read";
   window.YARD_HUB_SETTINGS_API=base+"yard-hub-settings-api";
-  window.SUPABASE_URL="";
-  window.SUPABASE_ANON_KEY="";
 }
 async function verifyPrivateRepository(connection,fetchImpl=nativeFetch){
   const response=await fetchImpl("https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo),{

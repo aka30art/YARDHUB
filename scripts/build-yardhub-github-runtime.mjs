@@ -13,21 +13,30 @@ const functions = [
   ["yard-hub-settings-api", "yardhub/services/yard-hub-settings-api/index.ts"]
 ];
 
-const supabaseShim = resolve(root, "src/infrastructure/supabase-client-shim.js");
-
 const plugin = {
   name: "yardhub-github-runtime-aliases",
   setup(buildApi) {
-    buildApi.onResolve({ filter: /^jsr:/ }, () => ({ path: "ignored-edge-runtime-types", namespace: "ignored" }));
-    buildApi.onLoad({ filter: /.*/, namespace: "ignored" }, () => ({ contents: "export {};", loader: "js" }));
-
-    buildApi.onResolve({ filter: /^(https:\/\/esm\.sh\/@supabase\/supabase-js|npm:@supabase\/supabase-js)/ }, () => ({ path: supabaseShim }));
     buildApi.onResolve({ filter: /^https:\/\/esm\.sh\/pdf-lib@1\.17\.1$/ }, async (args) =>
       buildApi.resolve("pdf-lib", { resolveDir: root, kind: "import-statement", importer: args.importer })
     );
 
     buildApi.onLoad({ filter: /\.(ts|tsx)$/ }, async (args) => {
       let contents = await readFile(args.path, "utf8");
+      // The services are GitHub-native: they must not import any Supabase
+      // package or edge-runtime type. The build used to redirect those imports
+      // to the GitHub client shim; the redirect is gone, so a leftover import
+      // fails here with a clear message instead of producing a broken bundle.
+      // Assumption (part 2, verified with esbuild): the services now import
+      // the GitHub data client directly, by the service-relative path
+      // "../../../src/infrastructure/github-client-shim.js" from
+      // yardhub/services/<name>/ (the old contract's "../../src/..." was one
+      // level short and resolves to nonexistent yardhub/src/...). A relative
+      // import resolves natively in esbuild, so no import redirect is needed
+      // at all — the shim is the redirect target only in the sense that it is
+      // the file the old @supabase redirect used to point at.
+      if (/@supabase\//.test(contents) || /jsr:@supabase/.test(contents)) {
+        throw new Error("Service still imports Supabase (" + args.path + "); remove the Supabase import and use the GitHub data client instead.");
+      }
       contents = contents.replace(
         /const allowedOrigin\s*=\s*["']https:\/\/aka30art\.github\.io["']/g,
         'const allowedOrigin = globalThis.location?.origin || "https://aka30art.github.io"'
@@ -54,13 +63,13 @@ const plugin = {
         }
         const privateStaffListing = [
           'const listGithubStaffOriginals=async()=>{',
-          ' const {data:folders,error}=await db.storage.from("downtime-staff-photos").list("originals",{limit:1000});',
+          ' const {data:folders,error}=await db.storage.bucket("downtime-staff-photos").list("originals",{limit:1000});',
           ' if(error)throw new Error(error.message||"Private STAFF photo folder listing failed");',
           ' const originals=[];',
           ' for(const folder of folders||[]){',
           '  const slug=String(folder?.name||"");',
           '  if(folder?.id!==null||!/^[a-z0-9]{1,30}$/.test(slug))continue;',
-          '  const {data:files,error:fileError}=await db.storage.from("downtime-staff-photos").list("originals/"+slug,{limit:1000});',
+          '  const {data:files,error:fileError}=await db.storage.bucket("downtime-staff-photos").list("originals/"+slug,{limit:1000});',
           '  if(fileError)throw new Error(fileError.message||"Private STAFF photo listing failed");',
           '  if((files||[]).some(file=>file?.name==="original.png"&&file?.id))originals.push({slug,path:"originals/"+slug+"/original.png"});',
           ' }',
@@ -79,7 +88,7 @@ const plugin = {
         }
         const privateStaffDeletion = [
           'for(const original of githubOriginals){',
-          ' const {error:deleteError}=await db.storage.from("downtime-staff-photos").remove([original.path]);',
+          ' const {error:deleteError}=await db.storage.bucket("downtime-staff-photos").remove([original.path]);',
           ' if(deleteError)throw new Error(deleteError.message||"Private STAFF original photo deletion failed");',
           ' staffOriginalsDeleted++;',
           '}',
@@ -96,7 +105,7 @@ const plugin = {
         }
         const githubStorageUpload = [
           'const path="originals/"+slug+"/original.png";',
-          'const {data:saved,error:uploadError}=await db.storage.from("downtime-staff-photos").upload(path,bytes,{contentType:"image/png",upsert:true});',
+          'const {data:saved,error:uploadError}=await db.storage.bucket("downtime-staff-photos").upload(path,bytes,{contentType:"image/png",upsert:true});',
           'if(uploadError)return json({error:uploadError.message||"Private STAFF photo upload failed"},500);',
           'await db.from("downtime_central_audit").insert({username:currentUser.username,action:"staff-original-upload",details:{staff:slug,path,bytes:bytes.length,storageObjectId:saved?.id||null}});',
           'return json({ok:true,staff:slug,path,commitSha:saved?.id||null});'

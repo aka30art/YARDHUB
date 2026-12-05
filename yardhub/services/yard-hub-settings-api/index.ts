@@ -1,5 +1,4 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient } from "../../../src/infrastructure/github-client-shim.js";
 import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BOOKING_DEPARTMENT, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS, YARD_ROLE_SKIPS_DEPARTMENT } from "./_shared/yard-role-resolver.mjs";
 import { canAssignYardRoleToTarget, canInteractWithRootsTarget, resolveRootsAuthority, rootsCapabilities } from "./_shared/roots-authority.mjs";
 
@@ -149,8 +148,8 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("origin") && req.headers.get("origin") !== allowedOrigin) return json({ error: "Origin denied" }, 403);
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const url = Deno.env.get("GITHUB_DATA_URL");
+  const key = Deno.env.get("GITHUB_DATA_KEY");
   if (!url || !key) return json({ error: "WS PILOT settings service configuration missing." }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -494,7 +493,7 @@ Deno.serve(async (req: Request) => {
       if (saveError?.message?.includes("YARD_ROLE_VERSION_CONFLICT")) return json({ error: "WORKSITE ROLE changed elsewhere. Refresh and try again." }, 409);
       // The role-definition check is the in-repo GitHub-native handler
       // (src/infrastructure/github-rpc-handlers.js, yard_role_save_definition):
-      // the live app never calls Supabase for role saves — the Pages build
+      // the live app never calls the settings service directly for role saves — the Pages build
       // routes the RPC to that handler in the browser. Preserve its message
       // verbatim. It accepts five to eight permission rows (the five core
       // departments plus the optional Bulletin, Skips and Booking rows)

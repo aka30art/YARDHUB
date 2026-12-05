@@ -1,8 +1,7 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { activatePendingUserStaffProvisioning, buildIdentityMigrationPreview, buildPendingUserStaffProvisioning, buildStaffRemoval, buildUserStaffRemoval, isAssignableScplStation, renameLinkedStaffDisplayName } from "../_shared/user-staff-identity.mjs";
 import { canYardRolePerform, resolveYardRolePermissions, resolveYardRoleModulePermissions } from "../_shared/yard-role-resolver.mjs";
 import { resolveRootsAuthority } from "../_shared/roots-authority.mjs";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient } from "../../../src/infrastructure/github-client-shim.js";
 
 const allowedOrigin="https://aka30art.github.io";
 const headers={"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-downtime-session","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Vary":"Origin","Content-Type":"application/json"};
@@ -29,7 +28,7 @@ async function verifyPin(pin:string,user:any){return user?.pinSalt&&user?.pinHas
 // is committed as deleted (same fail-safe order as the R&M fault delete,
 // which removes stored evidence first: if storage deletion fails, the
 // record deletion is refused and nothing is deleted).
-// - Supabase bucket object at photo.photoPath ("downtime-staff-photos",
+// - GitHub storage bucket object at photo.photoPath ("downtime-staff-photos",
 //   "<slug>/<uuid>") — the same bucket and path format as staff-photo-url /
 //   staff-photo-remove. Removal is verified by listing the slug folder and
 //   confirming the path is gone (the identity-reset verification pattern).
@@ -48,9 +47,9 @@ async function deleteStaffPhotoObjects(db:any, photo:{photoPath:string|null,phot
   const path=String(photo.photoPath);
   const parts=path.split("/");
   if(parts.length!==2||!/^[a-z0-9_-]{1,80}$/i.test(parts[0])||!/^[0-9a-f-]{36}$/i.test(parts[1]))throw new Error("Staff photo path is invalid. STAFF profile was not deleted.");
-  const {error}=await db.storage.from("downtime-staff-photos").remove([path]);
+  const {error}=await db.storage.bucket("downtime-staff-photos").remove([path]);
   if(error)throw new Error("Staff photo could not be deleted from central storage. STAFF profile was not deleted.");
-  const {data:listData,error:listError}=await db.storage.from("downtime-staff-photos").list(parts[0],{limit:1000});
+  const {data:listData,error:listError}=await db.storage.bucket("downtime-staff-photos").list(parts[0],{limit:1000});
   if(listError)throw new Error("Staff photo deletion could not be verified. STAFF profile was not deleted.");
   if((listData||[]).some((entry:any)=>parts[0]+"/"+String(entry?.name||"")===path))throw new Error("Staff photo is still present after deletion. STAFF profile was not deleted.");
   result.bucketObjectsRemoved=1;
@@ -174,7 +173,7 @@ Deno.serve(async(req)=>{
  if(req.method==="OPTIONS"){if(req.headers.get("origin")&&req.headers.get("origin")!==allowedOrigin)return new Response("Forbidden",{status:403});return new Response("ok",{headers})}
  if(req.headers.get("origin")&&req.headers.get("origin")!==allowedOrigin)return json({error:"Origin denied"},403);
  if(req.method!=="POST")return json({error:"POST only"},405);
- const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)return json({error:"Server config missing"},500);
+ const url=Deno.env.get("GITHUB_DATA_URL"),key=Deno.env.get("GITHUB_DATA_KEY");if(!url||!key)return json({error:"Server config missing"},500);
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  let body:any;try{body=await req.json()}catch{return json({error:"Bad JSON"},400)}
  const action=body?.action;
@@ -182,7 +181,7 @@ Deno.serve(async(req)=>{
  if(loadErr)return json({error:"Central data bank unavailable"},500);
  let bank=normalizeBank(row?.payload);
  if(action==="bootstrap"){
-   const {data:setupCode,error:setupCodeError}=await db.rpc("downtime_get_bootstrap_code");if(setupCodeError||typeof setupCode!=="string"||!setupCode)return json({error:"Bootstrap code is not configured in Supabase Vault"},503);if(typeof body.bootstrapCode!=="string"||body.bootstrapCode!==setupCode)return json({error:"Bootstrap code invalid"},401);
+   const {data:setupCode,error:setupCodeError}=await db.rpc("downtime_get_bootstrap_code");if(setupCodeError||typeof setupCode!=="string"||!setupCode)return json({error:"Bootstrap code is not configured in the data vault"},503);if(typeof body.bootstrapCode!=="string"||body.bootstrapCode!==setupCode)return json({error:"Bootstrap code invalid"},401);
    if(bank.users.length>0)return json({error:"Bootstrap already completed"},409);
    // Multi-company mode: a company created by the platform DEV ROOT names its own first OWNER.
    // Single-company installations keep the fixed in-company DEV root (unchanged behaviour).
@@ -937,7 +936,7 @@ Deno.serve(async(req)=>{
      const paths:string[]=[];
      let offset=0;
      for(;;){
-       const {data,error}=await db.storage.from("downtime-staff-photos").list(prefix,{limit:1000,offset});
+       const {data,error}=await db.storage.bucket("downtime-staff-photos").list(prefix,{limit:1000,offset});
        if(error)throw error;
        const entries=Array.isArray(data)?data:[];
        for(const entry of entries){
@@ -989,7 +988,7 @@ Deno.serve(async(req)=>{
        staffOriginalsDeleted++;
      }
      for(let offset=0;offset<staffPhotoPaths.length;offset+=100){
-       const {error}=await db.storage.from("downtime-staff-photos").remove(staffPhotoPaths.slice(offset,offset+100));
+       const {error}=await db.storage.bucket("downtime-staff-photos").remove(staffPhotoPaths.slice(offset,offset+100));
        if(error)throw error;
      }
      const remainingStorage=await listAllStaffPhotoPaths();
@@ -1662,14 +1661,14 @@ publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDash
    if(!priv.canManageStaff)return json({error:"Permission denied"},403);
    const name=String(body.name||"").trim();if(!name)return json({error:"Staff name required"},400);
    const path=name.toLowerCase().replace(/[^a-z0-9_-]/g,"-")+"/"+crypto.randomUUID();
-   const {data,error}=await db.storage.from("downtime-staff-photos").createSignedUploadUrl(path);
+   const {data,error}=await db.storage.bucket("downtime-staff-photos").createSignedUploadUrl(path);
    if(error)return json({error:error.message},500);
    return json({path,token:data.token,signedUrl:data.signedUrl});
  }
  if(action==="staff-photo-read"){
    const path=String(body.path||"");if(!path||path.length>300)return json({error:"Invalid path"},400);
    if(!priv.canViewStaff&&!priv.canManageStaff)return json({error:"Permission denied"},403);
-   const {data,error}=await db.storage.from("downtime-staff-photos").createSignedUrl(path,120);
+   const {data,error}=await db.storage.bucket("downtime-staff-photos").createSignedUrl(path,120);
    if(error)return json({error:error.message},404);
    return json({url:data.signedUrl});
  }
@@ -1677,9 +1676,62 @@ publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDash
    if(!priv.canManageStaff)return json({error:"Permission denied"},403);
    const path=String(body.path||"").trim(),parts=path.split("/");
    if(parts.length!==2||!/^[a-z0-9_-]{1,80}$/i.test(parts[0])||!/^[0-9a-f-]{36}$/i.test(parts[1]))return json({error:"Invalid staff photo path"},400);
-   const {error}=await db.storage.from("downtime-staff-photos").remove([path]);
+   const {error}=await db.storage.bucket("downtime-staff-photos").remove([path]);
    if(error)return json({error:error.message},500);
    await db.from("downtime_central_audit").insert({username:currentUser.username,action:"staff-photo-remove",details:{path}});
+   return json({ok:true});
+ }
+ if(action==="report-save"){
+   if(!priv.canExportReports)return json({error:"Permission denied"},403);
+   const weekStart=String(body.weekStart||"").trim();
+   if(!weekStart||weekStart.length>32||/[\\/]/.test(weekStart))return json({error:"A valid week start is required"},400);
+   const fileName=String(body.fileName||"").trim();
+   if(!fileName||fileName.length>200||/[\\/]/.test(fileName))return json({error:"A valid file name is required"},400);
+   const operators=body.operators;
+   if(!operators||typeof operators!=="object"||Array.isArray(operators))return json({error:"Operators are required"},400);
+   const fileSizeBytes=Number(body.fileSizeBytes);
+   if(!Number.isInteger(fileSizeBytes)||fileSizeBytes<1||fileSizeBytes>25*1024*1024)return json({error:"File size must be between 1 byte and 25 MB"},413);
+   const encoded=String(body.pdfBase64||"");
+   if(!encoded||encoded.length>35_000_000||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return json({error:"PDF upload is missing or exceeds the 25 MB limit"},413);
+   let bytes:Uint8Array;try{bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))}catch{return json({error:"Invalid base64 PDF"},400)}
+   if(bytes.length!==fileSizeBytes)return json({error:"PDF size does not match the uploaded file"},400);
+   const storagePath=weekStart+"/"+Date.now()+"_"+fileName;
+   const {error:uploadError}=await db.storage.bucket("downtime-pdfs").upload(storagePath,bytes,{contentType:"application/pdf",upsert:false});
+   if(uploadError)return json({error:uploadError.message||"Weekly PDF upload failed"},500);
+   const {data:saved,error:insertError}=await db.from("downtime_reports").insert({week_start:weekStart,operators,file_name:fileName,storage_path:storagePath,file_size_bytes:bytes.length}).select("id,created_at").single();
+   if(insertError||!saved){await db.storage.bucket("downtime-pdfs").remove([storagePath]);return json({error:insertError?.message||"Weekly PDF record could not be saved"},500);}
+   const {data:older,error:listError}=await db.from("downtime_reports").select("id,storage_path").order("created_at",{ascending:false});
+   if(!listError&&(older||[]).length>12){
+     const old=(older||[]).slice(12),paths=old.map((x:any)=>x.storage_path),ids=old.map((x:any)=>x.id);
+     const {error:removeError}=await db.storage.bucket("downtime-pdfs").remove(paths);
+     if(!removeError)await db.from("downtime_reports").delete().in("id",ids);
+   }
+   return json({id:saved.id,storagePath,fileName,createdAt:saved.created_at});
+ }
+ if(action==="report-list"){
+   if(!priv.canViewReports)return json({error:"Permission denied"},403);
+   const {data,error}=await db.from("downtime_reports").select("id,week_start,operators,file_name,storage_path,file_size_bytes,created_at").order("created_at",{ascending:false});
+   if(error)return json({error:error.message||"Weekly PDF archive unavailable"},500);
+   return json({reports:(data||[]).map((r:any)=>({id:r.id,week_start:r.week_start,operators:r.operators,file_name:r.file_name,storage_path:r.storage_path,file_size_bytes:r.file_size_bytes,created_at:r.created_at}))});
+ }
+ if(action==="report-download"){
+   if(!priv.canViewReports && !priv.canExportReports)return json({error:"Permission denied"},403);
+   const storagePath=String(body.storagePath||"");
+   if(!storagePath||storagePath.length>300)return json({error:"Invalid path"},400);
+   const {data,error}=await db.storage.bucket("downtime-pdfs").createSignedUrl(storagePath,300);
+   if(error||!data?.signedUrl)return json({error:error?.message||"Unable to create a secure PDF link."},404);
+   return json({signedUrl:data.signedUrl});
+ }
+ if(action==="report-delete"){
+   if(!priv.canDeleteRecords)return json({error:"Permission denied"},403);
+   const id=body.id;
+   if(id===undefined||id===null||String(id).trim()==="")return json({error:"Report id is required"},400);
+   const storagePath=String(body.storagePath||"").trim();
+   if(!storagePath||storagePath.length>300)return json({error:"Invalid path"},400);
+   const {error:removeError}=await db.storage.bucket("downtime-pdfs").remove([storagePath]);
+   if(removeError)return json({error:removeError.message||"File delete failed"},500);
+   const {error:deleteError}=await db.from("downtime_reports").delete().eq("id",id);
+   if(deleteError)return json({error:deleteError.message||"Archive record delete failed"},500);
    return json({ok:true});
  }
  if(action==="set-plant-status"){
