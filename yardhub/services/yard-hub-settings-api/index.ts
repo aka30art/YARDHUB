@@ -1,5 +1,5 @@
 import { createClient } from "../../../src/infrastructure/github-client-shim.js";
-import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BOOKING_DEPARTMENT, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS, YARD_ROLE_SKIPS_DEPARTMENT } from "./_shared/yard-role-resolver.mjs";
+import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BOOKING_DEPARTMENT, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS, YARD_ROLE_SKIPS_DEPARTMENT, YARD_ROLE_VEHICLES_DEPARTMENT } from "./_shared/yard-role-resolver.mjs";
 import { canAssignYardRoleToTarget, canInteractWithRootsTarget, resolveRootsAuthority, rootsCapabilities } from "./_shared/roots-authority.mjs";
 
 const allowedOrigin = "https://aka30art.github.io";
@@ -431,7 +431,8 @@ Deno.serve(async (req: Request) => {
     }
     // Validate the matrix with the resolver's own level rule before calling
     // the RPC: only the five levels (OFF, READ ONLY, INPUT, EDIT, MANAGE) on
-    // the five departments plus the optional Bulletin, Skips and Booking rows
+    // the five departments plus the optional Bulletin, Skips, Booking and
+    // Vehicles rows
     // may be stored.
     // A matrix that cannot resolve here can never resolve on read, so it is
     // refused with the exact department named instead of the RPC's generic
@@ -441,7 +442,7 @@ Deno.serve(async (req: Request) => {
       const seenDepartments = new Set<string>();
       for (const row of permissions as any[]) {
         const department = String(row?.department || "").trim();
-        if (!YARD_ROLE_DEPARTMENTS.includes(department as any) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT) return json({ error: "WORKSITE ROLE department is not in the approved department catalogue." }, 400);
+        if (!YARD_ROLE_DEPARTMENTS.includes(department as any) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT && department !== YARD_ROLE_VEHICLES_DEPARTMENT) return json({ error: "WORKSITE ROLE department is not in the approved department catalogue." }, 400);
         const departmentKey = department.toLocaleLowerCase("en-GB");
         if (seenDepartments.has(departmentKey)) return json({ error: "A WORKSITE ROLE can have only one permission record per department." }, 400);
         seenDepartments.add(departmentKey);
@@ -496,14 +497,14 @@ Deno.serve(async (req: Request) => {
       // the live app never calls the settings service directly for role saves — the Pages build
       // routes the RPC to that handler in the browser. Preserve its message
       // verbatim. It accepts five to eight permission rows (the five core
-      // departments plus the optional Bulletin, Skips and Booking rows)
+      // departments plus the optional Bulletin, Skips, Booking and Vehicles rows)
       // and the EDIT level, so a
       // rejection here means the definition itself is invalid, not that EDIT
       // or Bulletin is unsupported. The old "try saving with no EDIT" advice
       // is removed: it could never distinguish anything, because the client
-      // always sends eight rows.
+      // always sends nine rows.
       const rpcMessage = saveError?.message || "WORKSITE ROLE definition could not be saved.";
-      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Role-definition check rejected this save: " + rpcMessage + " The check accepts the EDIT level and the optional Bulletin, Skips and Booking rows. Re-check the matrix — five core departments, each exactly once, every flag an explicit boolean — and try again." }, 409);
+      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Role-definition check rejected this save: " + rpcMessage + " The check accepts the EDIT level and the optional Bulletin, Skips, Booking and Vehicles rows. Re-check the matrix — five core departments, each exactly once, every flag an explicit boolean — and try again." }, 409);
       return json({ error: rpcMessage }, 409);
     }
     return json({ ok: true, role: saved });

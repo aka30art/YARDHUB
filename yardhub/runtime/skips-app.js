@@ -130,8 +130,8 @@ function noticeText(){
  const rights=skipsRights(),user=sessionUser();
  const who=String(user?.displayName||user?.username||'DEV');
  if(rights.offline)return 'You are offline — you can look, but bookings and skip changes need a connection.';
- if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your SKIPS rights. Close this tab, open a fresh tab and sign in again.';
- return 'You can read the skip counts. Changing inventory needs SKIPS MANAGE permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.';
+ if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your SKIP MANAGEMENT rights. Close this tab, open a fresh tab and sign in again.';
+ return 'You can read the skip counts. Changing inventory needs SKIP MANAGEMENT MANAGE permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.';
 }
 let lastSkipsMessage={text:'',error:false};
 function message(text,isError){lastSkipsMessage={text:text||'',error:!!isError};const node=$('skipsMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
@@ -205,11 +205,11 @@ function heroHtml(rights){
   +'<div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT</div><div class="gatelog-brand-rule"></div><div class="gatelog-session-label ws-head-person">HUB AUTHENTICATED AS<strong id="skipsSessionUser">—</strong></div></div>'
   +'<div class="gatelog-hero-actions">'
   +'<button class="gatelog-hero-icon" id="skipsRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
-  +'<details class="gatelog-main-menu" id="skipsMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open SKIPS main menu" title="SKIPS Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-  +'<nav class="gatelog-main-menu-panel" aria-label="SKIPS Main Menu">'+(rights&&rights.manage?'<button id="skipsMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="skipsMenuRefresh" type="button">↻ &nbsp; REFRESH</button><button id="skipsMenuHome" type="button">⌂ &nbsp; HOME</button></nav></details>'
+  +'<details class="gatelog-main-menu" id="skipsMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open SKIP MANAGEMENT main menu" title="SKIP MANAGEMENT Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="SKIP MANAGEMENT Main Menu">'+(rights&&rights.manage?'<button id="skipsMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="skipsMenuRefresh" type="button">↻ &nbsp; REFRESH</button><button id="skipsMenuHome" type="button">⌂ &nbsp; HOME</button></nav></details>'
   +'<button class="gatelog-hero-icon" id="skipsHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
   +'</div></div>'
-  +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">SKI</span><span class="gatelog-title-light">PS</span></h1><p>SKIP COUNTS · SIZES, TYPES AND HIRE STATUS</p></div>'
+  +'<div class="gatelog-hero-title"><h1 style="flex-wrap:wrap;column-gap:.18em;font-size:clamp(40px,11vw,76px)"><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">SKIP</span><span class="gatelog-title-light">MANAGEMENT</span></h1><p>SKIP COUNTS · SIZES, TYPES AND HIRE STATUS</p></div>'
   +'</header>';
 }
 function render(){
@@ -245,12 +245,12 @@ function render(){
  const menuSettings=$('skipsMenuSettings');
  if(menuSettings)menuSettings.onclick=()=>{if(menu)menu.open=false;openSettings()};
  const menuRefresh=$('skipsMenuRefresh');
- if(menuRefresh)menuRefresh.onclick=()=>{if(menu)menu.open=false;load().catch(e=>message(e.message||'Skips could not be refreshed.',true))};
+ if(menuRefresh)menuRefresh.onclick=()=>{if(menu)menu.open=false;load().catch(e=>message(e.message||'Skip Management could not be refreshed.',true))};
  const menuHome=$('skipsMenuHome');
  if(menuHome)menuHome.onclick=()=>{if(menu)menu.open=false;showHome()};
  const sessionUserEl=$('skipsSessionUser');
  if(sessionUserEl){const s=window.DowntimeCentral?.session;sessionUserEl.textContent=String(s?.user?.displayName||s?.user?.username||s?.username||s?.name||'—').toUpperCase()}
- $('skipsRefresh').onclick=()=>{load().catch(e=>message(e.message||'Skips could not be refreshed.',true))};
+ $('skipsRefresh').onclick=()=>{load().catch(e=>message(e.message||'Skip Management could not be refreshed.',true))};
  const homeStats=$('skipsHomeStatsBtn');if(homeStats)homeStats.onclick=()=>openSettingsView('statistics');
  host.querySelectorAll('[data-skips-tile]').forEach(tile=>{tile.onclick=()=>{tileFilter=tile.dataset.skipsTile;view='summary';render()}});
  host.querySelectorAll('[data-skips-view]').forEach(btn=>{btn.onclick=()=>{view=btn.dataset.skipsView;render()}});
@@ -442,8 +442,8 @@ function backToSettingsHub(){presetAddOpen={types:false,sizes:false};inventoryAd
 // ---- Settings hub: TYPES, SIZES, INVENTORY, STATISTICS. (Round 6:
 // PAST BOOKINGS removed — BOOKING-only, via the BOOKING menu.)
 function settingsHubHtml(rights){
- if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
- const card=(key,accent,icon,title,desc)=>'<button type="button" class="settings-card '+accent+'" data-settings-open="'+key+'"><span class="settings-card-icon" aria-hidden="true">'+icon+'</span><span class="settings-card-copy"><strong>'+title+'</strong><small>'+desc+'</small><em>SKIPS SETTINGS</em></span><span class="settings-card-arrow">›</span></button>';
+ if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIP MANAGEMENT MANAGE.</div>';
+ const card=(key,accent,icon,title,desc)=>'<button type="button" class="settings-card '+accent+'" data-settings-open="'+key+'"><span class="settings-card-icon" aria-hidden="true">'+icon+'</span><span class="settings-card-copy"><strong>'+title+'</strong><small>'+desc+'</small><em>SKIP MANAGEMENT SETTINGS</em></span><span class="settings-card-arrow">›</span></button>';
  // Hub order (round 4, minus PAST BOOKINGS in round 6): TYPES,
  // SIZES, INVENTORY, STATISTICS. Accents repeat — there are only
  // three accent rules (yellow/cyan/violet; green has no rule, see
@@ -454,7 +454,7 @@ function settingsHubHtml(rights){
   +card('sizes','settings-accent-cyan','yd','SIZES','Preset skip sizes in yards')
   +card('inventory','settings-accent-cyan','▦','INVENTORY','Skip counts by size and type')
   +card('statistics','settings-accent-violet','%','STATISTICS','How many times each size was rented')
-  +'</div><p class="gatelog-muted">Each setting opens in its own window. Owned counts also live on the SKIPS summary — tap a group tile to edit them.</p><p class="gatelog-muted">ESC goes back to settings — CLOSE leaves settings.</p><div class="gatelog-form-actions"><button type="button" class="gatelog-action" style="min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>';
+  +'</div><p class="gatelog-muted">Each setting opens in its own window. Owned counts also live on the SKIP MANAGEMENT summary — tap a group tile to edit them.</p><p class="gatelog-muted">ESC goes back to settings — CLOSE leaves settings.</p><div class="gatelog-form-actions"><button type="button" class="gatelog-action" style="min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>';
 }
 function wireSettingsHub(){
  document.querySelectorAll('[data-settings-open]').forEach(btn=>{btn.onclick=()=>{
@@ -463,7 +463,7 @@ function wireSettingsHub(){
  document.querySelectorAll('[data-settings-close]').forEach(b=>{b.onclick=()=>closeSettings()});
 }
 function renderSettingsHub(){
- ensurePopup('skipsSettingsModal','SKIPS SETTINGS','skipsSettingsBody');
+ ensurePopup('skipsSettingsModal','SKIP MANAGEMENT SETTINGS','skipsSettingsBody');
  const body=$('skipsSettingsBody');
  if(body)body.innerHTML=settingsHubHtml(skipsRights());
  wireSettingsHub();
@@ -506,7 +506,7 @@ function ownedForType(type){
 let presetAddOpen={types:false,sizes:false};
 let inventoryAddOpen=false;
 function typesBodyHtml(rights){
- if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
+ if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIP MANAGEMENT MANAGE.</div>';
  const typeTiles=settings.types.map(tp=>{
   const used=inventory.filter(r=>String(r.type)===tp).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&String(b.type)===tp).length;
   return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+esc(tp)+'</strong><span>'+ownedForType(tp)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="width:100%;min-height:44px;margin-top:12px" data-preset-remove="type" data-preset-value="'+esc(tp)+'" aria-label="Remove type '+esc(tp)+'">REMOVE</button></div>'}).join('');
@@ -518,7 +518,7 @@ function typesBodyHtml(rights){
 }
 
 function sizesBodyHtml(rights){
- if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
+ if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIP MANAGEMENT MANAGE.</div>';
  const sizeTiles=settings.sizes.map(sz=>{
   const used=inventory.filter(r=>parseInt(r.sizeYards,10)===parseInt(sz,10)).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sz,10)).length;
   return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+sz+' yard</strong><span>'+ownedForSize(sz)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="width:100%;min-height:44px;margin-top:12px" data-preset-remove="size" data-preset-value="'+sz+'" aria-label="Remove '+sz+' yard size">REMOVE</button></div>'}).join('');
@@ -576,7 +576,7 @@ function wireSizes(rights){
 // form, validation and server action that used to live in the counts
 // editor pop-up.
 function inventoryBodyHtml(rights){
- if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
+ if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIP MANAGEMENT MANAGE.</div>';
  const rows=groups();
  const rowTiles=rows.map(g=>{
   return '<article class="gatelog-customer-card" data-inv-row-type="'+esc(g.type)+'" data-inv-row-size="'+g.sizeYards+'" tabindex="0" role="button" aria-label="Edit counts for '+g.sizeYards+' yard '+esc(g.type)+'"><div class="gatelog-customer-card-main"><strong>'+g.sizeYards+' yard</strong><span>'+esc(g.type)+'</span><small>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</small></div><div><span>AMOUNT</span><strong style="font-size:20px;color:#ffd21a">'+g.owned+'</strong></div></article>'}).join('');
@@ -676,7 +676,7 @@ function wireStats(rights){
   try{const result=await window.DowntimeCentral.skipsStatsReset(version);applyResult(result);renderSettingModal('statistics');render();message('Statistics reset — counts start again from now.');}catch(e){message(e.message||'Statistics could not be reset.',true)}finally{btn.disabled=false}
  };
 }
-const SETTING_TITLES={types:'SKIPS - TYPE',sizes:'SKIPS - SIZE',inventory:'SKIPS SETTINGS · INVENTORY',statistics:'SKIPS SETTINGS · STATISTICS'};
+const SETTING_TITLES={types:'SKIP MANAGEMENT - TYPE',sizes:'SKIP MANAGEMENT - SIZE',inventory:'SKIP MANAGEMENT SETTINGS · INVENTORY',statistics:'SKIP MANAGEMENT SETTINGS · STATISTICS'};
 const SETTING_BODY_IDS={types:'skipsSettingsTypesBody',sizes:'skipsSettingsSizesBody',inventory:'skipsSettingsInventoryBody',statistics:'skipsSettingsStatsBody'};
 const SETTING_MODAL_IDS={types:'skipsSettingsTypesModal',sizes:'skipsSettingsSizesModal',inventory:'skipsSettingsInventoryModal',statistics:'skipsSettingsStatsModal'};
 function renderSettingModal(key){
@@ -729,11 +729,11 @@ function filterPopOptionsHtml(){
 }
 function openFilterPop(kind){
  filterPopKind=kind;
- ensurePopup('skipsFilterModal',kind==='size'?'SKIPS · FILTER BY SIZE':'SKIPS · FILTER BY TYPE','skipsFilterBody');
+ ensurePopup('skipsFilterModal',kind==='size'?'SKIP MANAGEMENT · FILTER BY SIZE':'SKIP MANAGEMENT · FILTER BY TYPE','skipsFilterBody');
  // ensurePopup only sets the title when it creates the modal; a second
  // open for the other kind must refresh it.
  const title=$('skipsFilterModalTitle');
- if(title)title.textContent=kind==='size'?'SKIPS · FILTER BY SIZE':'SKIPS · FILTER BY TYPE';
+ if(title)title.textContent=kind==='size'?'SKIP MANAGEMENT · FILTER BY SIZE':'SKIP MANAGEMENT · FILTER BY TYPE';
  const body=$('skipsFilterBody');
  if(body)body.innerHTML=filterPopOptionsHtml();
  const modal=$('skipsFilterModal');
@@ -845,7 +845,7 @@ async function load(){
   bookings=Array.isArray(result.payload?.bookings?.bookings)?result.payload.bookings.bookings:[];
   version=parseInt(result.version,10)||version;loaded=true;render();
   if(offline)message('OFFLINE · CACHED DATA · READ ONLY — bookings and skip changes need a connection.',true);
- }catch(error){message(error.message||'Skips could not be loaded.',true);render();}
+ }catch(error){message(error.message||'Skip Management could not be loaded.',true);render();}
 }
 function open(){
  const disabled=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;

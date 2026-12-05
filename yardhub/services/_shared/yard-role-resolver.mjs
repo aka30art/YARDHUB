@@ -23,6 +23,12 @@ export const YARD_ROLE_BULLETIN_DEPARTMENT = "Bulletin";
  * manager re-saves that role in ACCESS AND RIGHTS. */
 export const YARD_ROLE_SKIPS_DEPARTMENT = "Skips";
 export const YARD_ROLE_BOOKING_DEPARTMENT = "Booking";
+/** VEHICLE MANAGEMENT is an optional ninth access row, same rule as
+ * Skips/Booking: never required, and a role stored WITHOUT a Vehicles row
+ * resolves to OFF — no existing role silently gains vehicle rights until
+ * a manager re-saves that role in ACCESS AND RIGHTS. No preset level is
+ * seeded for it. */
+export const YARD_ROLE_VEHICLES_DEPARTMENT = "Vehicles";
 /** Department-to-application mapping. A null value means no module is connected. */
 export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   SCPL: "DOWNTIME",
@@ -31,8 +37,9 @@ export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   SCFL: null,
   Traffic: "GATELOG",
   Bulletin: "Bulletin Board",
-  Skips: "SKIPS",
+  Skips: "SKIP MANAGEMENT",
   Booking: "BOOKING",
+  Vehicles: "VEHICLE MANAGEMENT",
 });
 
 /** Project department permissions onto connected modules without crossing access domains. */
@@ -51,7 +58,7 @@ export function resolveYardRoleModulePermissions(resolvedRole) {
       // Skips and Booking are optional the same way (their missing-row
       // default is OFF, not INPUT — see below); a role without those rows
       // simply has no SKIPS/BOOKING module rights.
-      if (department === "Bulletin" || department === "Skips" || department === "Booking") continue;
+      if (department === "Bulletin" || department === "Skips" || department === "Booking" || department === "Vehicles") continue;
       throw new Error("WORKSITE ROLE module mapping is missing its " + department + " department permissions.");
     }
     modules[module] = permissions;
@@ -86,7 +93,7 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
     if (!isObject(row)) throw new Error("WORKSITE ROLE department permission record is invalid.");
     if (String(row.yard_role_id || row.yardRoleId || "").toLowerCase() !== String(role.id).toLowerCase()) continue;
     const department = String(row.department || "").trim(), key = department.toLocaleLowerCase("en-GB");
-    if (!YARD_ROLE_DEPARTMENTS.includes(department) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
+    if (!YARD_ROLE_DEPARTMENTS.includes(department) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT && department !== YARD_ROLE_VEHICLES_DEPARTMENT) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
     if (seen.has(key)) throw new Error("A WORKSITE ROLE can have only one permission record per department.");
     const permissions = {};
     for (const permission of YARD_ROLE_PERMISSION_KEYS) {
@@ -119,6 +126,7 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
   // never granted by default; it must be set explicitly in ACCESS AND RIGHTS.
   if (!departments.Skips) departments.Skips = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
   if (!departments.Booking) departments.Booking = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
+  if (!departments.Vehicles) departments.Vehicles = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
   return Object.freeze({ yardRoleId: role.id, name: roleName, departments: Object.freeze({ ...departments }) });
 }
 

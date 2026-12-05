@@ -13,7 +13,7 @@
   // Canonical first-paint order for the built-in hub tiles. Published menu
   // metadata may still hide, title or add tiles, but it must not reshuffle
   // these built-in tiles and cause a visible reorder after load.
-  const hubLauncherOrder=['gatelog','downtime','check-sheets','repair-maintenance','skips','booking','bulletin','staff-management'];
+  const hubLauncherOrder=['gatelog','downtime','check-sheets','repair-maintenance','skips','booking','vehicles','bulletin','staff-management'];
   function hubLauncherRank(button){
     const app=String(button?.dataset?.app||'');
     const kind=String(button?.dataset?.structureKind||'');
@@ -29,7 +29,7 @@
   function key(){return String(window.DOWNTIME_CENTRAL_API_KEY||'').trim()}
   // Display only: the reserved check-sheets department is shown as DAILY. A structure saved with the
   // old default title (check sheets) keeps that title in the data; only the launcher text is mapped.
-  function launcherTitle(kind,title){return kind==='check-sheets'&&/^\s*check[\s_-]*sheets?\s*$/i.test(String(title||''))?'DAILY':title}
+  function launcherTitle(kind,title){if(kind==='check-sheets'&&/^\s*check[\s_-]*sheets?\s*$/i.test(String(title||'')))return 'DAILY';if(kind==='skips'&&/^\s*skips\s*$/i.test(String(title||'')))return 'SKIP MANAGEMENT';return title}
   function initials(title){return String(title||'').trim().split(/\s+/).map(part=>part[0]||'').join('').slice(0,2).toUpperCase()||'+'}
   function nativeButton(kind){
     if(kind==='downtime')return document.getElementById(nativeTargets.downtime);
@@ -157,7 +157,7 @@
     // but keep them out of the visible launcher when not registered in the published menu.
     current.forEach((button,app)=>{
       if(ordered.includes(button))return;
-      if(app==='staff-management'||app==='bulletin'||app==='skips'||app==='booking'){button.hidden=false;ordered.push(button);return;}
+      if(app==='staff-management'||app==='bulletin'||app==='skips'||app==='booking'||app==='vehicles'){button.hidden=false;ordered.push(button);return;}
       button.hidden=true;
       ordered.push(button);
     });

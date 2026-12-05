@@ -18,8 +18,9 @@ const PLATFORM_MODULES = [
   { key: "DAILY", label: "DAILY", note: "Inspections & compliance — not built yet" },
   { key: "R&M", label: "R&M", note: "Repairs & maintenance" },
   { key: "BULLETIN", label: "BULLETIN BOARD", note: "Ideas, reminders, messages and purchase requests" },
-  { key: "SKIPS", label: "SKIPS", note: "Skip register — containers, sizes and hire status" },
+  { key: "SKIPS", label: "SKIP MANAGEMENT", note: "Skip register — containers, sizes and hire status" },
   { key: "BOOKING", label: "BOOKING", note: "Skip hire bookings — customers, dates and collection" },
+  { key: "VEHICLES", label: "VEHICLE MANAGEMENT", note: "Vehicle register — assignments, inspections, documentation and mileage" },
   { key: "STAFF", label: "STAFF MANAGEMENT", note: "People, accounts and access — always on" }
 ];
 
