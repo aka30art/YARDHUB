@@ -241,8 +241,11 @@ async function exchangeBooking(bookingId,exchange){
 // locked), or null when opened from BOOKING → New booking.
 function openCreate(prefill){
  createPrefill=prefill&&parseInt(prefill.sizeYards,10)&&String(prefill.type||'').trim()?{sizeYards:parseInt(prefill.sizeYards,10),type:String(prefill.type).trim()}:null;
- createMode='pick';createOpen=true;view='create';editOpen=false;exchangeOpen=false;render();
+ createMode='pick';createOpen=true;view='list';editOpen=false;exchangeOpen=false;render();
  const el=$('bookingCustomer');if(el)el.focus();
+}
+function closeCreate(){
+ createOpen=false;render();
 }
 // List rows are tiles (point 4), reusing .gatelog-customer-card — the same
 // card style as the catalogue and settings rows. The whole tile is
@@ -267,7 +270,7 @@ function heroHtml(){
   +'<div class="gatelog-hero-actions">'
   +'<button class="gatelog-hero-icon" id="bookingRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
   +'<details class="gatelog-main-menu" id="bookingMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open BOOKING main menu" title="BOOKING Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu">'+(skipsManage?'<button id="bookingMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="bookingMenuPast" type="button">◷ &nbsp; PAST BOOKINGS</button><button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu">'+(skipsManage?'<button id="bookingMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
   +'<button class="gatelog-hero-icon" id="bookingHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
   +'</div></div>'
   +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BOOK</span><span class="gatelog-title-light">ING</span></h1><p>SKIP HIRE BOOKINGS · CUSTOMERS, DATES AND COLLECTION</p></div>'
@@ -277,8 +280,9 @@ function render(){
  const host=ensureWorkspace();if(!host)return;
  const rights=bookingRights();const today=todayISO();
  // The main page shows active bookings only now (past bookings live in
- // the MENU pop-up) — a stale COMPLETED/CANCELLED filter falls back to
- // UPCOMING rather than showing an empty list.
+ // the settings hub — SKIPS SETTINGS → PAST BOOKINGS) — a stale
+ // COMPLETED/CANCELLED filter falls back to UPCOMING rather than
+ // showing an empty list.
  if(filter!=='UPCOMING'&&filter!=='ON HIRE'&&filter!=='OVERDUE')filter='UPCOMING';
  const counts=filterCounts(today);
  const shown=shownBookings(today);
@@ -300,18 +304,16 @@ function render(){
   +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
   +(rights.create?'<div class="gatelog-toolbar-actions booking-main-actions"><button type="button" class="gatelog-action gatelog-action-primary" id="bookingNewBtn">＋ NEW BOOKING</button></div>':'')
   +'<div id="bookingMessage" class="gatelog-message" role="status"></div>'
-  +(view==='create'?createFormHtml(rights,skipsDisabled,today)
-    :listHtml(rights,counts,shown,today))
+  +listHtml(rights,counts,shown,today)
   +(detailOpen&&detail?detailModalHtml(detail,rights,today):'')
   +(statusPop?statusModalHtml(statusPop,rights,today):'')
+  +(createOpen?createFormHtml(rights,skipsDisabled,today):'')
   +'</div>';
  syncModalBodyClass();
  $('bookingHome').onclick=showHome;
  const menu=$('bookingMainMenu');
  const menuSettings=$('bookingMenuSettings');
  if(menuSettings)menuSettings.onclick=()=>{if(menu)menu.open=false;if(window.SKIPS&&typeof window.SKIPS.openSettings==='function')window.SKIPS.openSettings()};
- const menuPast=$('bookingMenuPast');
- if(menuPast)menuPast.onclick=()=>{if(menu)menu.open=false;openStatusPop('PAST')};
  const menuRefresh=$('bookingMenuRefresh');
  if(menuRefresh)menuRefresh.onclick=()=>{if(menu)menu.open=false;load().catch(e=>message(e.message||'Bookings could not be refreshed.',true))};
  const menuHome=$('bookingMenuHome');
@@ -361,31 +363,52 @@ function createFormHtml(rights,skipsDisabled,today){
  }else{
   sizeOptions=combos.map(c=>'<option value="'+c.sizeYards+'|'+esc(c.type)+'">'+c.sizeYards+' yard '+esc(c.type)+' — '+c.available+' available</option>').join('');
  }
- return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>NEW BOOKING</h2><span class="gatelog-muted">'+(createPrefill?createPrefill.sizeYards+' yard '+esc(createPrefill.type)+' is locked for this booking':'Pick a size with availability')+'</span></div>'
-  +'<div class="gatelog-register-body">'
+ // Round 4 (5 Dec 2026): the form opens in a .gatelog-modal pop-up over
+ // the BOOKING list (like the detail pop-up) — NOT as a full page on top
+ // of the list. The modal is rendered inside the booking screen, like
+ // the detail modal, so the same cascade applies. The fields are split
+ // into NECESSARY first, then OPTIONAL — never mixed. The NECESSARY
+ // section holds, in the user's specified order: customer, name, type,
+ // address, size, time period, phone, email, access restrictions,
+ // access instructions, placement instructions. The OPTIONAL section
+ // holds, in specified order: estimated waste, delivery location, site
+ // name. Delivery location is the only optional part of Delivery
+ // Instructions — the other two access fields sit in NECESSARY.
+ return '<div class="gatelog-modal" id="bookingCreateModal" role="dialog" aria-modal="true" aria-labelledby="bookingCreateModalTitle">'
+  +'<div class="gatelog-modal-backdrop" data-create-close></div>'
+  +'<section class="gatelog-modal-window"><header class="gatelog-modal-head">'
+  +'<div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="bookingCreateModalTitle">NEW BOOKING</h2></div>'
+  +'<button class="gatelog-modal-close" data-create-close aria-label="Close">×</button></header>'
+  +'<p class="gatelog-modal-intro">'+(createPrefill?createPrefill.sizeYards+' yard '+esc(createPrefill.type)+' is locked for this booking':'Pick a size with availability')+'</p>'
+  +'<div id="bookingCreateMessage" class="gatelog-message" role="status"></div>'
   +(skipsDisabled?'<div class="gatelog-message" role="note">SKIPS is disabled — no skips can be booked.</div>':'')
   +(!customers.length?'<div class="gatelog-message" role="note">No booking customers yet — enter a new customer below and they will be saved to the booking customer list.</div>':'')
+  +((!settings.types.length||!settings.sizes.length)?'<div class="gatelog-message" role="note">No skip types or sizes set yet — add them in SKIPS → MENU → SETTINGS.</div>':'')
+  +'<h3>NECESSARY</h3>'
   +'<div class="field"><label for="bookingCustomer">Customer</label><select id="bookingCustomer"><option value="">Choose a customer</option>'+customerOptions+'<option value="__new__">— Enter a new customer —</option></select></div>'
   +'<div class="field"><label for="bookingName">Full Name / Company name</label><input id="bookingName" maxlength="120" placeholder="Customer name"></div>'
   +'<div class="field"><label for="bookingCustomerType">Customer type</label><select id="bookingCustomerType"><option value="">Choose domestic or commercial</option><option value="domestic">Domestic</option><option value="commercial">Commercial</option></select></div>'
   +'<div class="field"><label for="bookingAddress">Address</label><input id="bookingAddress" maxlength="300" placeholder="Customer address"></div>'
-  +'<div class="field"><label for="bookingWaste">Estimated type of Waste (optional)</label><input id="bookingWaste" maxlength="200" placeholder="Estimated waste type"></div>'
-  +((!settings.types.length||!settings.sizes.length)?'<div class="gatelog-message" role="note">No skip types or sizes set yet — add them in SKIPS → MENU → SETTINGS.</div>':'')+'<div class="field"><label for="bookingSize">Size of skip</label><select id="bookingSize"'+(createPrefill?' disabled':'')+'>'+(sizeOptions||'<option value="">'+((!settings.types.length||!settings.sizes.length)?'No skip types or sizes set yet — add them in SKIPS → MENU → SETTINGS':'No skips available — set inventory in SKIPS → MENU → SETTINGS')+'</option>')+'</select></div>'
+  +'<div class="field"><label for="bookingSize">Size of skip</label><select id="bookingSize"'+(createPrefill?' disabled':'')+'>'+(sizeOptions||'<option value="">'+((!settings.types.length||!settings.sizes.length)?'No skip types or sizes set yet — add them in SKIPS → MENU → SETTINGS':'No skips available — set inventory in SKIPS → MENU → SETTINGS')+'</option>')+'</select></div>'
   +'<div class="field"><label for="bookingDeliveryDate">Time period — Delivery date</label><input id="bookingDeliveryDate" type="date" value="'+today+'"></div>'
   +'<div class="field"><label for="bookingHireEndDate">Time period — Hire end date</label><input id="bookingHireEndDate" type="date" value="'+addDaysISO(today,14)+'"></div>'
   +'<div class="field"><label for="bookingPhone">Phone number</label><input id="bookingPhone" type="tel" maxlength="30" placeholder="Phone"></div>'
   +'<div class="field"><label for="bookingEmail">Email</label><input id="bookingEmail" type="email" maxlength="120" placeholder="Email"></div>'
-  +'<h3>Delivery Instructions (optional)</h3>'
+  +'<h3>Delivery Instructions</h3>'
   +'<div class="field"><label for="bookingAccessRestrictions">Access restrictions</label><input id="bookingAccessRestrictions" maxlength="300" placeholder="e.g. No access before 8am"></div>'
   +'<div class="field"><label for="bookingAccessInstructions">Access instructions</label><input id="bookingAccessInstructions" maxlength="300" placeholder="e.g. Through the side gate"></div>'
-  +'<div class="field"><label for="bookingDeliveryLocation">Delivery location</label><input id="bookingDeliveryLocation" maxlength="300" placeholder="e.g. Front drive, left side"></div>'
   +'<div class="field"><label for="bookingPlacement">Placement instructions</label><textarea id="bookingPlacement" maxlength="500" rows="3" placeholder="Where the skip should sit"></textarea></div>'
+  +'<h3>OPTIONAL</h3>'
+  +'<div class="field"><label for="bookingWaste">Estimated type of Waste (optional)</label><input id="bookingWaste" maxlength="200" placeholder="Estimated waste type"></div>'
+  +'<div class="field"><label for="bookingDeliveryLocation">Delivery location (optional)</label><input id="bookingDeliveryLocation" maxlength="300" placeholder="e.g. Front drive, left side"></div>'
   +'<div class="field"><label for="bookingSiteName">Site name (optional)</label><input id="bookingSiteName" maxlength="200" placeholder="Site name"></div>'
   +'<div class="gatelog-form-actions"><button type="button" id="bookingCreateCancel">CANCEL</button><button type="button" class="gatelog-action gatelog-action-primary" id="bookingCreateBtn">SAVE BOOKING</button></div>'
-  +'</div></section>';
+  +'</section></div>';
 }
+
 function wireCreateForm(rights,today){
- const cancel=$('bookingCreateCancel');if(cancel)cancel.onclick=()=>{createOpen=false;view='list';render()};
+ const cancel=$('bookingCreateCancel');if(cancel)cancel.onclick=()=>closeCreate();
+ document.querySelectorAll('[data-create-close]').forEach(x=>{x.onclick=()=>closeCreate()});
  const deliveryEl=$('bookingDeliveryDate'),endEl=$('bookingHireEndDate');
  if(deliveryEl&&endEl)deliveryEl.onchange=()=>{if(isDateStr(deliveryEl.value))endEl.value=addDaysISO(deliveryEl.value,14)};
  const customerEl=$('bookingCustomer');
@@ -431,7 +454,7 @@ function wireCreateForm(rights,today){
    createOpen=false;view='list';
    message(booking?'Booking saved — '+booking.sizeYards+' yard '+booking.type+' booked until '+fmtDate(booking.hireEndDate)+'.':'Booking saved.');
    openDetail(booking?booking.id:null);
-  }catch(error){message(error.message||'Booking could not be saved.',true)}
+  }catch(error){message(error.message||'Booking could not be saved.',true);const cm=$('bookingCreateMessage');if(cm){cm.textContent=error.message||'Booking could not be saved.';cm.classList.add('error')}}
   finally{btn.disabled=false}
  };
 }
@@ -629,9 +652,11 @@ function syncModalBodyClass(){
  const sizes=$('skipsSettingsSizesModal');
  const stats=$('skipsSettingsStatsModal');
  const owned=$('skipsOwnedModal');
+ const inv=$('skipsSettingsInventoryModal');
  const d=$('bookingDetailModal');
  const st=$('bookingStatusModal');
- document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||(types&&!types.hidden)||(sizes&&!sizes.hidden)||(stats&&!stats.hidden)||(owned&&!owned.hidden)||d||st));
+ const c=$('bookingCreateModal');
+ document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||(types&&!types.hidden)||(sizes&&!sizes.hidden)||(stats&&!stats.hidden)||(owned&&!owned.hidden)||(inv&&!inv.hidden)||d||st||c));
 }
 function openDetail(id){
  detailId=id;detailOpen=true;detailExpanded=false;editOpen=false;exchangeOpen=false;render();
@@ -644,7 +669,10 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  // The settings pop-up's own listener (skips-app.js, registered first)
  // closes settings first and stops this listener when it did.
- if(detailOpen)closeDetail();
+ // The create pop-up is topmost when open (it opens over the list, and
+ // detail/status cannot be open with it), so it closes first here.
+ if(createOpen)closeCreate();
+ else if(detailOpen)closeDetail();
  else if(statusPop)closeStatusPop();
 });
 async function load(){
@@ -670,5 +698,5 @@ function open(){
  if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('booking',show).catch(()=>{});
  else show();
 }
-window.BOOKING={open,showHome,render,load,openDetail,closeDetail,openStatusPop,closeStatusPop,createSkipBooking,openCreate,markDelivered,markCollected,cancelBooking,updateBooking,exchangeBooking,deleteBooking,derivedOverdue,filterCounts,availableFor,availableCombos,shownBookings,statusBookings,rights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.bookings)bookings=o.bookings;if(o.customers)customers=o.customers;if(o.inventory)inventory=o.inventory;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.filter)filter=o.filter;if(o.search!==undefined)search=o.search;if(o.view)view=o.view;if(o.detailId!==undefined)detailId=o.detailId;if(o.detailOpen!==undefined)detailOpen=!!o.detailOpen;if(o.detailExpanded!==undefined)detailExpanded=!!o.detailExpanded;if(o.statusPop!==undefined)statusPop=o.statusPop;}};
+window.BOOKING={open,showHome,render,load,openDetail,closeDetail,openStatusPop,closeStatusPop,createSkipBooking,openCreate,closeCreate,markDelivered,markCollected,cancelBooking,updateBooking,exchangeBooking,deleteBooking,derivedOverdue,filterCounts,availableFor,availableCombos,shownBookings,statusBookings,rights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.bookings)bookings=o.bookings;if(o.customers)customers=o.customers;if(o.inventory)inventory=o.inventory;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.filter)filter=o.filter;if(o.search!==undefined)search=o.search;if(o.view)view=o.view;if(o.detailId!==undefined)detailId=o.detailId;if(o.detailOpen!==undefined)detailOpen=!!o.detailOpen;if(o.detailExpanded!==undefined)detailExpanded=!!o.detailExpanded;if(o.statusPop!==undefined)statusPop=o.statusPop;}};
 })();
