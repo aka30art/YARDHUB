@@ -14,6 +14,15 @@ export const YARD_ROLE_DEPARTMENTS = Object.freeze(["SCPL", "R&M", "Management",
  * uses the same four flags; MANAGE on Bulletin also approves purchase
  * requests (there is no separate approve flag in this model). */
 export const YARD_ROLE_BULLETIN_DEPARTMENT = "Bulletin";
+/** SKIPS and BOOKING are optional seventh/eighth access rows (DESIGN §5).
+ * Like Bulletin they are never required, so existing roles with only the
+ * five department rows (or five + Bulletin) keep resolving. Unlike Bulletin,
+ * a role stored WITHOUT a Skips/Booking row resolves to OFF, not INPUT
+ * (DESIGN §5.3 / D4): the safe default — no existing role, including an
+ * existing Manager role, silently gains skip or booking rights until a
+ * manager re-saves that role in ACCESS AND RIGHTS. */
+export const YARD_ROLE_SKIPS_DEPARTMENT = "Skips";
+export const YARD_ROLE_BOOKING_DEPARTMENT = "Booking";
 /** Department-to-application mapping. A null value means no module is connected. */
 export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   SCPL: "DOWNTIME",
@@ -22,6 +31,8 @@ export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   SCFL: null,
   Traffic: "GATELOG",
   Bulletin: "Bulletin Board",
+  Skips: "SKIPS",
+  Booking: "BOOKING",
 });
 
 /** Project department permissions onto connected modules without crossing access domains. */
@@ -37,7 +48,10 @@ export function resolveYardRoleModulePermissions(resolvedRole) {
       // Bulletin is optional: a role without a Bulletin row is given INPUT
       // by resolveYardRolePermissions, so this skip is only a safety net for
       // roles resolved elsewhere — it must never fail the whole lookup.
-      if (department === "Bulletin") continue;
+      // Skips and Booking are optional the same way (their missing-row
+      // default is OFF, not INPUT — see below); a role without those rows
+      // simply has no SKIPS/BOOKING module rights.
+      if (department === "Bulletin" || department === "Skips" || department === "Booking") continue;
       throw new Error("WORKSITE ROLE module mapping is missing its " + department + " department permissions.");
     }
     modules[module] = permissions;
@@ -72,7 +86,7 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
     if (!isObject(row)) throw new Error("WORKSITE ROLE department permission record is invalid.");
     if (String(row.yard_role_id || row.yardRoleId || "").toLowerCase() !== String(role.id).toLowerCase()) continue;
     const department = String(row.department || "").trim(), key = department.toLocaleLowerCase("en-GB");
-    if (!YARD_ROLE_DEPARTMENTS.includes(department) && department !== YARD_ROLE_BULLETIN_DEPARTMENT) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
+    if (!YARD_ROLE_DEPARTMENTS.includes(department) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
     if (seen.has(key)) throw new Error("A WORKSITE ROLE can have only one permission record per department.");
     const permissions = {};
     for (const permission of YARD_ROLE_PERMISSION_KEYS) {
@@ -100,6 +114,11 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
   // silently having no board rights at all. MANAGE is never granted by
   // default; it must be set explicitly in ACCESS AND RIGHTS.
   if (!departments.Bulletin) departments.Bulletin = Object.freeze({ view: true, enter: true, edit: false, manage: false, level: "INPUT" });
+  // SKIPS and BOOKING default to OFF when no row is stored (DESIGN §5.3):
+  // an existing role gains nothing here until it is re-saved. MANAGE is
+  // never granted by default; it must be set explicitly in ACCESS AND RIGHTS.
+  if (!departments.Skips) departments.Skips = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
+  if (!departments.Booking) departments.Booking = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
   return Object.freeze({ yardRoleId: role.id, name: roleName, departments: Object.freeze({ ...departments }) });
 }
 
