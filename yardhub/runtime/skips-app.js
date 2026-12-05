@@ -142,24 +142,26 @@ function render(){
  const rights=skipsRights();const bRights=bookingRights();const today=todayISO();
  const counts=summaryCounts(null,today);
  const list=filteredGroups(today);
- // OVERDUE tile turns red when > 0. No new CSS class exists for it, so the
- // red uses an inline style in the existing danger palette (#ff9d8f, as
- // used for danger buttons in the shared stylesheet); inline style wins
- // the cascade outright, so it renders.
- const overdueStrong=counts.overdue>0?'<strong style="color:#ff9d8f">'+counts.overdue+'</strong>':'<strong>'+counts.overdue+'</strong>';
+ // Round 5 (5 Dec 2026): the OVERDUE tile is gone from the hero —
+ // overdue lives in BOOKING. (The red-number helper that lived here
+ // went with it; BOOKING keeps its own.)
  host.innerHTML='<div class="gatelog-screen skips-screen">'
   +heroHtml(rights)
-  +'<div class="gatelog-toolbar skips-stats"><div class="gatelog-kpis">'
+  // Round 5 (5 Dec 2026): one row of three tiles — TOTAL, AVAILABLE,
+  // RENTED. The OVERDUE tile is gone (overdue lives in BOOKING). The
+  // inline 3-column grid wins outright over the shared 2-column rule
+  // (.gatelog-kpis in gatelog-app.css); each tile is min-width:0, so
+  // three fit a phone width in one row.
+  +'<div class="gatelog-toolbar skips-stats"><div class="gatelog-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
   +'<div class="gatelog-kpi" data-skips-tile="ALL"><strong>'+counts.total+'</strong><span>TOTAL SKIPS</span></div>'
   +'<div class="gatelog-kpi" data-skips-tile="AVAILABLE"><strong>'+counts.available+'</strong><span>AVAILABLE</span></div>'
   +'<div class="gatelog-kpi" data-skips-tile="RENTED"><strong>'+counts.rented+'</strong><span>RENTED</span></div>'
-  +'<div class="gatelog-kpi" data-skips-tile="OVERDUE">'+overdueStrong+'<span>OVERDUE</span></div>'
   +'</div></div>'
   +'<div class="gatelog-toolbar"><span class="gatelog-muted">OUT OF SERVICE: '+counts.outOfService+' unit'+(counts.outOfService===1?'':'s')+'</span></div>'
   +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
   +'<div id="skipsMessage" class="gatelog-message" role="status"></div>'
-  +(view==='available'?availableHtml(bRights)
-    :view==='rented'?rentedHtml(bRights,today)
+  +(view==='available'?availableHtml(bRights,sizeFilter)
+    :view==='rented'?rentedHtml(bRights,today,sizeFilter)
     :summaryHtml(rights,list,counts,today))
   +'</div>';
  $('skipsHome').onclick=showHome;
@@ -177,7 +179,6 @@ function render(){
  host.querySelectorAll('[data-skips-view]').forEach(btn=>{btn.onclick=()=>{view=btn.dataset.skipsView;render()}});
  host.querySelectorAll('[data-filter-open]').forEach(btn=>{btn.onclick=()=>openFilterPop(btn.dataset.filterOpen)});
  const clearBtn=$('skipsClearFilters');if(clearBtn)clearBtn.onclick=()=>{sizeFilter='ALL';typeFilter='ALL';tileFilter='ALL';render()};
- const addInv=$('skipsAddInventoryBtn');if(addInv)addInv.onclick=()=>openInventoryAdd();
  wireAvailable(bRights);
  wireRented(bRights);
  wireGroupTiles();
@@ -192,27 +193,30 @@ function summaryHtml(rights,list,counts,today){
  // specific sizes/types plus an "All" option (see openFilterPop). Each
  // control shows the current selection: "All sizes" when unfiltered, the
  // chosen size ("2 yard") when filtered, yellow when filtered — the same
- // is-active language the old chips used. The AVAILABLE / RENTED buttons
- // and the group list below are unchanged, and the "Clear filters"
- // button stays: it also clears the KPI-tile filter, which the pop-ups
- // do not touch.
+ // is-active language the old chips used. Round 5 (5 Dec 2026): the
+ // AVAILABLE / RENTED buttons below appear ONLY once a specific SIZE is
+ // picked (type alone never shows them), with counts for that size only.
+ // The "Clear filters" button stays: it also clears the KPI-tile
+ // filter, which the pop-ups do not touch.
  const sizeLabel=sizeFilter==='ALL'?'All sizes':sizeFilter+' yard';
  const typeLabel=typeFilter==='ALL'?'All types':typeFilter;
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>SKIP SUMMARY</h2><span class="gatelog-muted">'+today+' · '+list.length+' group'+(list.length===1?'':'s')+'</span></div>'
   +'<div class="gatelog-register-body">'
   +'<div class="gatelog-filters" role="group" aria-label="Filter skips by size or type"><button type="button" class="gatelog-period-tab'+(sizeFilter!=='ALL'?' is-active':'')+'" data-filter-open="size">'+sizeLabel+'</button><button type="button" class="gatelog-period-tab'+(typeFilter!=='ALL'?' is-active':'')+'" data-filter-open="type">'+typeLabel+'</button></div>'
   +(filtersActive?'<button type="button" id="skipsClearFilters">Clear filters</button>':'')
-  +'<div class="gatelog-toolbar-actions skips-main-actions"><button type="button" class="gatelog-action" data-skips-view="available">AVAILABLE ('+counts.available+')</button><button type="button" class="gatelog-action" data-skips-view="rented">RENTED ('+counts.rented+')</button></div>'
+  +(sizeFilter!=='ALL'?'<div class="gatelog-toolbar-actions skips-main-actions"><button type="button" class="gatelog-action" data-skips-view="available">AVAILABLE ('+summaryCounts(groups().filter(g=>String(g.sizeYards)===String(sizeFilter)),today).available+')</button><button type="button" class="gatelog-action" data-skips-view="rented">RENTED ('+summaryCounts(groups().filter(g=>String(g.sizeYards)===String(sizeFilter)),today).rented+')</button></div>':'')
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
   +'<div class="gatelog-list" id="skipsList">'+(groups().length===0?summaryEmptyHtml(rights):(list.length?list.map(g=>groupRow(g)).join(''):'<div class="gatelog-empty" role="status">No groups match these filters.</div>'))+'</div>'
   +'</div></section>';
 }
-// No inventory rows yet, so there is no group tile to tap: the add-row
-// form lives in the INVENTORY pop-up, opened from this button.
+// Round 5 (5 Dec 2026): when there is no inventory the summary shows
+// nothing at all — no dashed box, no ADD INVENTORY ROW button. The
+// first row is added only via MENU → SETTINGS → INVENTORY → ADD.
+// (The types/sizes guidance stays: without presets there is nothing
+// to add a row from.)
 function summaryEmptyHtml(rights){
  if(settings.types.length===0||settings.sizes.length===0)return '<div class="gatelog-empty" role="status">No skip types or sizes set yet — add them in MENU → SETTINGS.</div>';
- return '<div class="gatelog-empty" role="status">No skip inventory yet — add the first row.</div>'
-  +(rights.manage?'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="skipsAddInventoryBtn">ADD INVENTORY ROW</button></div>':'');
+ return '';
 }
 function groupByKey(type,sizeYards){return groups().find(g=>String(g.type)===String(type)&&parseInt(g.sizeYards,10)===parseInt(sizeYards,10))||null}
 // A summary group tile is a button (same article + role=button pattern
@@ -230,8 +234,8 @@ function wireGroupTiles(){
   tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
  });
 }
-function availableHtml(bRights){
- const avail=groups().filter(g=>g.available>0);
+function availableHtml(bRights,sizeFilter){
+ const avail=groups().filter(g=>g.available>0&&(sizeFilter==='ALL'||String(g.sizeYards)===String(sizeFilter)));
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>AVAILABLE SKIPS</h2><span class="gatelog-muted">'+avail.reduce((n,g)=>n+g.available,0)+' available</span></div>'
   +'<div class="gatelog-register-body"><div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" data-skips-view="summary">← SUMMARY</button></div>'
   +(bRights.create?'':'<div class="gatelog-message" role="note">You can view skips but not book them — booking needs BOOKING INPUT permission.</div>')
@@ -240,8 +244,8 @@ function availableHtml(bRights){
    +'</div></article>').join(''):'<div class="gatelog-empty" role="status">'+(settings.types.length===0||settings.sizes.length===0?'No skip types or sizes set yet — add them in MENU → SETTINGS.':'No skips available — everything owned is rented or out of service.')+'</div>')
   +'</div></section>';
 }
-function rentedHtml(bRights,today){
- const rows=rentedRows(today);
+function rentedHtml(bRights,today,sizeFilter){
+ const rows=rentedRows(today).filter(r=>sizeFilter==='ALL'||String(r.sizeYards)===String(sizeFilter));
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>RENTED SKIPS</h2><span class="gatelog-muted">'+rows.length+' out on hire · size + due date only</span></div>'
   +'<div class="gatelog-register-body"><div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" data-skips-view="summary">← SUMMARY</button></div>'
   +(rows.length?rows.map(r=>'<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+r.sizeYards+' yard '+esc(r.type)+'</strong><span>Due back '+fmtDate(r.hireEndDate)+' · '+esc(r.daysLabel)+'</span></div><div class="gatelog-row-side">'
@@ -524,17 +528,27 @@ function wireInventory(rights){
 // directly without ever being delivered becomes COMPLETED and DOES count,
 // even though its deliveredDate is null. Per size only, never stored —
 // derived from the bookings already loaded, like filterCounts().
+// Round 5 (5 Dec 2026): STATISTICS RESET stores a reset point
+// (settings.statsResetAt) and counts only bookings created after it —
+// the reset deletes nothing, and a later preset change must not wipe
+// the point (the server threads it through the preset handlers).
 function rentedCountsBySize(){
  const counts={};
+ // Round 5 (5 Dec 2026): STATISTICS RESET sets settings.statsResetAt
+ // (an ISO timestamp). After a reset only bookings created after that
+ // point count — the bookings themselves are never deleted, so a reset
+ // reads 0 immediately and counts new hires from then on.
+ const resetAt=typeof settings.statsResetAt==='string'&&settings.statsResetAt?settings.statsResetAt:null;
  (bookings||[]).forEach(b=>{
   const st=String(b.status||'').toUpperCase();
   if(st!=='ON_HIRE'&&st!=='COMPLETED')return;
+  if(resetAt&&!(String(b.createdAt||'')>resetAt))return;
   const size=parseInt(b.sizeYards,10)||0;
   counts[size]=(counts[size]||0)+1;
  });
  return counts;
 }
-function statsBodyHtml(){
+function statsBodyHtml(rights){
  const counts=rentedCountsBySize();
  // Every preset size is listed (even at 0), plus any size that appears
  // on a hired/completed booking whose preset has since been removed.
@@ -542,9 +556,27 @@ function statsBodyHtml(){
  Object.keys(counts).forEach(k=>sizes.add(parseInt(k,10)||0));
  const ordered=[...sizes].filter(sz=>sz>0).sort((a,b)=>a-b);
  const tiles=ordered.map(sz=>'<div class="gatelog-stat"><span>'+sz+' YARD</span><strong>'+(counts[sz]||0)+'</strong><small>'+((counts[sz]||0)===1?'time rented':'times rented')+'</small></div>').join('');
+ const resetAt=typeof settings.statsResetAt==='string'&&settings.statsResetAt?settings.statsResetAt:null;
+ const resetLine=resetAt?'Statistics reset on '+new Date(resetAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' — only bookings created after that count.':'Counting every hired booking — no reset yet.';
  return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
   +'<p class="gatelog-muted">Counts bookings that were actually hired — ON HIRE or COMPLETED — per size. Upcoming (BOOKED) and cancelled bookings do not count.</p>'
-  +(tiles?'<div class="gatelog-statistics-grid">'+tiles+'</div>':'<p class="gatelog-muted">No sizes set yet — add them in TYPES / SIZES.</p>');
+  +(tiles?'<div class="gatelog-statistics-grid">'+tiles+'</div>':'<p class="gatelog-muted">No sizes set yet — add them in TYPES / SIZES.</p>')
+  +'<p class="gatelog-muted">'+resetLine+'</p>'
+  +(rights&&rights.manage?'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="skipsStatsResetBtn">STATISTICS RESET</button></div>':'');
+}
+// ---- STATISTICS RESET (round 5): a plain confirm, not a typed
+// confirmation — the reset deletes nothing (the bookings stay), it only
+// moves the counting baseline to now, and it is undone only by new
+// bookings being hired. MANAGE-only, same gate as the rest of settings.
+function wireStats(rights){
+ if(!rights.manage)return;
+ const btn=$('skipsStatsResetBtn');
+ if(!btn)return;
+ btn.onclick=async()=>{
+  if(!window.confirm('Reset the booking statistics to 0? The bookings themselves stay — only bookings created after now will count.'))return;
+  btn.disabled=true;
+  try{const result=await window.DowntimeCentral.skipsStatsReset(version);applyResult(result);renderSettingModal('statistics');render();message('Statistics reset — counts start again from now.');}catch(e){message(e.message||'Statistics could not be reset.',true)}finally{btn.disabled=false}
+ };
 }
 const SETTING_TITLES={types:'SKIPS - TYPE',sizes:'SKIPS - SIZE',inventory:'SKIPS SETTINGS · INVENTORY',statistics:'SKIPS SETTINGS · STATISTICS'};
 const SETTING_BODY_IDS={types:'skipsSettingsTypesBody',sizes:'skipsSettingsSizesBody',inventory:'skipsSettingsInventoryBody',statistics:'skipsSettingsStatsBody'};
@@ -557,7 +589,7 @@ function renderSettingModal(key){
  if(key==='types'){body.innerHTML=typesBodyHtml(rights);wireTypes(rights)}
  else if(key==='sizes'){body.innerHTML=sizesBodyHtml(rights);wireSizes(rights)}
  else if(key==='inventory'){body.innerHTML=inventoryBodyHtml(rights);wireInventory(rights)}
- else{body.innerHTML=statsBodyHtml()}
+ else{body.innerHTML=statsBodyHtml(rights);wireStats(rights)}
  wireSettingsBack();
 }
 function openSettingsView(key){
@@ -577,9 +609,9 @@ function openPastFromSettings(){
  if(window.BOOKING&&typeof window.BOOKING.openStatusPop==='function')window.BOOKING.openStatusPop('PAST');
  if(window.BOOKING&&typeof window.BOOKING.open==='function')window.BOOKING.open();
 }
-// ---- The summary's empty-state ADD button, and openOwned(null), open
-// the INVENTORY pop-up with its add form already open — the add form
-// moved there from the counts editor (round 4).
+// ---- openOwned(null) opens the INVENTORY pop-up with its add form
+// already open. (Round 5 removed the summary's empty-state ADD button,
+// so the first row is added only from settings → INVENTORY → ADD.)
 async function openInventoryAdd(){
  if(!skipsRights().manage){alert('SKIPS MANAGE permission is required to change owned counts.');return}
  if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
