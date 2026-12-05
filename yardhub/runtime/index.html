@@ -658,6 +658,14 @@ body.overview-overlay-open{overflow:hidden}
 .skips-screen .gatelog-filters .gatelog-period-tab,.booking-screen .gatelog-filters .gatelog-period-tab{flex:1 1 140px;max-width:320px;min-height:44px}
 .skips-screen .gatelog-toolbar-actions.skips-main-actions,.booking-screen .gatelog-toolbar-actions.booking-main-actions{justify-content:center}
 .skips-screen .gatelog-toolbar-actions.skips-main-actions .gatelog-action,.booking-screen .gatelog-toolbar-actions.booking-main-actions .gatelog-action{flex:1 1 0;max-width:420px}
+/* SKIPS & BOOKING round 2 (5 Dec 2026): the BOOKING KPI tiles are real
+   button elements. .gatelog-kpi sets background/border/padding but
+   not the button defaults — without this reset a button centres its
+   text and uses the system font. No author rule anywhere sets font /
+   appearance / text-align / cursor on .gatelog-kpi, so this (0,1,1)
+   rule wins those properties outright (the UA stylesheet only). */
+button.gatelog-kpi{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.gatelog-kpi:focus-visible{outline:2px solid #55a9ff;outline-offset:3px}
 .bulletin-register-body{padding:14px 16px}
 .bulletin-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
 .bulletin-filters::-webkit-scrollbar{display:none}
@@ -1346,7 +1354,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
   </div>
 </div>
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.YARD_HUB_SETTINGS_API='https://github-native.invalid/functions/v1/yard-hub-settings-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';window.GATELOG_API='https://github-native.invalid/functions/v1/gatelog-api';</script>
-<script src="central-bank-client.js?v=20261125-operator-duty-compat1"></script>
+<script src="central-bank-client.js?v=20261205-2"></script>
 <script src="yardhub-auto-refresh.js?v=20261129-1"></script>
 <script src="assets/staff/staff-image-library.js"></script>
 <script>
@@ -3045,8 +3053,8 @@ window.addEventListener('yardhub:github-connected',()=>{
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
 <script src="gatelog-app.js?v=20261129-4"></script>
 <script src="bulletin-board-app.js?v=20261203-2"></script>
-<script src="skips-app.js?v=20261205-1"></script>
-<script src="booking-app.js?v=20261205-1"></script>
+<script src="skips-app.js?v=20261205-2"></script>
+<script src="booking-app.js?v=20261205-2"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
