@@ -110,7 +110,7 @@ function normalizeBank(p:any){
  b.bulletin=b.bulletin&&Array.isArray(b.bulletin.pins)?{pins:b.bulletin.pins.filter((pin:any)=>pin&&typeof pin==="object")}:{pins:[]};
  b.skips=(()=>{const raw=b.skips&&typeof b.skips==="object"&&!Array.isArray(b.skips)?b.skips:{};const seen=new Set<string>();const inventory=(Array.isArray(raw.inventory)?raw.inventory:[]).filter((r:any)=>r&&typeof r==="object"&&typeof r.type==="string"&&String(r.type).trim()&&Number.isInteger(Number(r.sizeYards))).map((r:any)=>({type:String(r.type).trim(),sizeYards:Number(r.sizeYards),owned:Math.max(0,Number(r.owned)||0),outOfService:Math.max(0,Number(r.outOfService)||0)})).filter((r:any)=>{const key=r.type.toLowerCase()+"|"+r.sizeYards;if(seen.has(key))return false;seen.add(key);return true;});const types=Array.isArray(raw.settings?.types)&&raw.settings.types.length?raw.settings.types.filter((x:any)=>typeof x==="string"&&String(x).trim()).map((x:any)=>String(x).trim()):[];const sizes=Array.isArray(raw.settings?.sizes)&&raw.settings.sizes.length?raw.settings.sizes.map((x:any)=>Number(x)).filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=60):[];return {inventory,settings:{types,sizes,statsResetAt:typeof raw.settings?.statsResetAt==="string"&&raw.settings.statsResetAt&&!isNaN(Date.parse(raw.settings.statsResetAt))?raw.settings.statsResetAt:null}};})();
  b.bookings=(()=>{const raw=b.bookings&&typeof b.bookings==="object"&&!Array.isArray(b.bookings)?b.bookings:{};return {bookings:Array.isArray(raw.bookings)?raw.bookings.filter((bk:any)=>bk&&typeof bk==="object"):[],customers:Array.isArray(raw.customers)?raw.customers.filter((c:any)=>c&&typeof c==="object"):[]};})();
- b.vehicles=(()=>{const raw=b.vehicles&&typeof b.vehicles==="object"&&!Array.isArray(b.vehicles)?b.vehicles:{};const list=(value:any)=>Array.isArray(value)?value.filter((r:any)=>r&&typeof r==="object"&&!Array.isArray(r)):[];return {vehicles:list(raw.vehicles),assignments:list(raw.assignments),inspections:list(raw.inspections),mileage:list(raw.mileage)};})();
+ b.vehicles=(()=>{const raw=b.vehicles&&typeof b.vehicles==="object"&&!Array.isArray(b.vehicles)?b.vehicles:{};const list=(value:any)=>Array.isArray(value)?value.filter((r:any)=>r&&typeof r==="object"&&!Array.isArray(r)):[];const presetList=(value:any)=>Array.isArray(value)?[...new Set(value.filter((x:any)=>typeof x==="string"&&String(x).trim()).map((x:any)=>String(x).trim()))]:[];return {vehicles:list(raw.vehicles),assignments:list(raw.assignments),inspections:list(raw.inspections),mileage:list(raw.mileage),presets:{brands:presetList(raw.presets?.brands),types:presetList(raw.presets?.types),sizes:presetList(raw.presets?.sizes)}};})();
  b.statsSource=b.statsSource||{weeks:b.appData.weeks||{}};
  return b;
 }
@@ -928,12 +928,15 @@ Deno.serve(async(req)=>{
    }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be removed."},(error as any)?.status||400);}
  }
  // VEHICLE MANAGEMENT (company-bound, top-level bank.vehicles).
- // Simple register only, exactly as specified 5 Dec 2026: Brand, Reg,
- // Type (body/equipment type, free text), Size (GVW, free text — no
- // built-in type or size list), Assigned driver, Availability (free
- // text — no built-in status list), plus assignment, inspection/
- // documentation and weekly mileage records. Commit via direct
- // conditional update, as skips/bookings and bulletin do.
+ // Round 2 (5 Dec 2026 23:44 GMT): Brand/Type/Size from user-filled
+ // presets in bank.vehicles.presets (start empty; validation mirrors
+ // SKIP MANAGEMENT preset validation, legacy values grandfathered on
+ // edit), Availability as boolean onRoad (legacy free text read as
+ // off-road only when it contains "off"), mileage on the vehicle
+ // updated by weekly readings, Assigned driver from the STAFF database
+ // (staffId + name snapshot; minimal id+name list to Vehicles viewers
+ // in get-state). Commit via direct conditional update, as
+ // skips/bookings and bulletin do.
  // __VEHICLES_PURE_BEGIN__
  const vehErr=(message,status)=>Object.assign(new Error(message),{status:status||400});
  const vehText=(value,label,max,required)=>{
@@ -946,30 +949,80 @@ Deno.serve(async(req)=>{
    if(!text){if(required)throw vehErr(label+" is required.",400);return "";}
    if(!skipsIsDate(text))throw vehErr(label+" must be a valid date.",400);
    return text;};
- const vehVehicleShape=(v)=>({id:String(v?.id||""),brand:String(v?.brand||""),reg:String(v?.reg||""),type:String(v?.type||""),size:String(v?.size||""),assignedDriver:String(v?.assignedDriver||""),availability:String(v?.availability||""),createdAt:String(v?.createdAt||""),updatedAt:String(v?.updatedAt||""),createdBy:String(v?.createdBy||""),updatedBy:String(v?.updatedBy||"")});
+ const vehOnRoad=(v)=>typeof v?.onRoad==="boolean"?v.onRoad:!String(v?.availability||"").toLowerCase().includes("off");
+ const vehVehicleShape=(v)=>({id:String(v?.id||""),brand:String(v?.brand||""),reg:String(v?.reg||""),type:String(v?.type||""),size:String(v?.size||""),assignedDriver:String(v?.assignedDriver||""),assignedDriverStaffId:String(v?.assignedDriverStaffId||""),onRoad:vehOnRoad(v),availability:vehOnRoad(v)?"On road":"Off road",mileage:v?.mileage===null||v?.mileage===undefined||v?.mileage===""?null:(Number.isFinite(Number(v.mileage))?Number(v.mileage):null),createdAt:String(v?.createdAt||""),updatedAt:String(v?.updatedAt||""),createdBy:String(v?.createdBy||""),updatedBy:String(v?.updatedBy||"")});
  const vehAssignmentShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),driver:String(r?.driver||""),date:String(r?.date||""),notes:String(r?.notes||""),createdAt:String(r?.createdAt||""),createdBy:String(r?.createdBy||"")});
  const vehInspectionShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),name:String(r?.name||""),date:String(r?.date||""),dueDate:String(r?.dueDate||""),notes:String(r?.notes||""),createdAt:String(r?.createdAt||""),createdBy:String(r?.createdBy||"")});
  const vehMileageShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),driver:String(r?.driver||""),weekStarting:String(r?.weekStarting||""),mileage:Number(r?.mileage)||0,enteredBy:String(r?.enteredBy||""),enteredByName:String(r?.enteredByName||""),createdAt:String(r?.createdAt||"")});
- const vehDataShape=(data)=>({vehicles:(data?.vehicles||[]).map(vehVehicleShape),assignments:(data?.assignments||[]).map(vehAssignmentShape),inspections:(data?.inspections||[]).map(vehInspectionShape),mileage:(data?.mileage||[]).map(vehMileageShape)});
- const vehVehicleFields=(input)=>({
-   brand:vehText(input.brand,"Brand",80,true),
+ const vehPresetsShape=(presets)=>({brands:Array.isArray(presets?.brands)?presets.brands.map((x)=>String(x)):[],types:Array.isArray(presets?.types)?presets.types.map((x)=>String(x)):[],sizes:Array.isArray(presets?.sizes)?presets.sizes.map((x)=>String(x)):[]});
+ const vehDataShape=(data)=>({vehicles:(data?.vehicles||[]).map(vehVehicleShape),assignments:(data?.assignments||[]).map(vehAssignmentShape),inspections:(data?.inspections||[]).map(vehInspectionShape),mileage:(data?.mileage||[]).map(vehMileageShape),presets:vehPresetsShape(data?.presets)});
+ const vehPresetValue=(presets,listName,value,label,max,required,existingValue)=>{
+   const text=vehText(value,label,max,required);
+   if(!text)return "";
+   if((presets?.[listName]||[]).includes(text))return text;
+   // Legacy free-text value already on the vehicle stays valid on edit,
+   // so editing never loses it (mirrors the client keeping it selectable).
+   if(existingValue!==undefined&&text===String(existingValue||""))return text;
+   throw vehErr(label+" must be one of the preset "+listName+".",400);};
+ const vehDriverFields=(input,drivers,existing)=>{
+   const staffId=String(input.assignedDriverStaffId||"").trim();
+   if(staffId){
+     const driver=(drivers||[]).find((d)=>String(d.id)===staffId);
+     if(!driver)throw vehErr("Assigned driver must be selected from the STAFF database.",400);
+     return {assignedDriver:String(driver.name),assignedDriverStaffId:String(driver.id)};
+   }
+   const legacy=vehText(input.assignedDriver,"Assigned driver",80,false);
+   if(legacy&&existing&&legacy===String(existing.assignedDriver||""))return {assignedDriver:legacy,assignedDriverStaffId:String(existing.assignedDriverStaffId||"")};
+   if(legacy)throw vehErr("Assigned driver must be selected from the STAFF database.",400);
+   return {assignedDriver:"",assignedDriverStaffId:""};};
+ const vehMileageValue=(value)=>{
+   if(value===null||value===undefined||value==="")return null;
+   const mileage=Number(value);
+   if(!Number.isFinite(mileage)||mileage<0||mileage>9999999)throw vehErr("Mileage must be a number, 0 or more.",400);
+   return mileage;};
+ const vehVehicleFields=(input,presets,existing,drivers)=>{
+   const onRoad=typeof input.onRoad==="boolean"?input.onRoad:input.onRoad!==undefined?input.onRoad==="true":vehOnRoad(input);
+   return {
+   brand:vehPresetValue(presets,"brands",input.brand,"Brand",80,true,existing?.brand),
    reg:vehText(input.reg,"Reg",20,true),
-   type:vehText(input.type,"Type",80,false),
-   size:vehText(input.size,"Size (GVW)",40,false),
-   assignedDriver:vehText(input.assignedDriver,"Assigned driver",80,false),
-   availability:vehText(input.availability,"Availability",80,false)});
+   type:vehPresetValue(presets,"types",input.type,"Type",80,false,existing?.type),
+   size:vehPresetValue(presets,"sizes",input.size,"Size (GVW)",40,false,existing?.size),
+   ...vehDriverFields(input,drivers,existing),
+   onRoad,availability:onRoad?"On road":"Off road",
+   mileage:vehMileageValue(input.mileage)};};
  const vehFindVehicle=(vehicles,vehicleId)=>{
    const vehicle=(vehicles||[]).find((v)=>String(v&&v.id)===String(vehicleId||""));
    if(!vehicle)throw vehErr("Vehicle not found. Refresh and try again.",404);
    return vehicle;};
  const vehLabel=(vehicle)=>String(vehicle.brand||"")+" "+String(vehicle.reg||"");
  const applyVehicleCreate=(data,input,opts)=>{
-   const vehicle={id:opts.newId,...vehVehicleFields(input),createdAt:opts.nowISO,updatedAt:opts.nowISO,createdBy:opts.username,updatedBy:opts.username};
+   const vehicle={id:opts.newId,...vehVehicleFields(input,data.presets,null,opts.drivers),createdAt:opts.nowISO,updatedAt:opts.nowISO,createdBy:opts.username,updatedBy:opts.username};
    return {data:{...data,vehicles:[...(data.vehicles||[]),vehicle]},vehicle};};
  const applyVehicleUpdate=(data,input,opts)=>{
    const existing=vehFindVehicle(data.vehicles,input.vehicleId);
-   const vehicle={...existing,...vehVehicleFields(input),updatedAt:opts.nowISO,updatedBy:opts.username};
+   const vehicle={...existing,...vehVehicleFields(input,data.presets,existing,opts.drivers),updatedAt:opts.nowISO,updatedBy:opts.username};
    return {data:{...data,vehicles:(data.vehicles||[]).map((v)=>String(v.id)===String(existing.id)?vehicle:v)},vehicle};};
+ const applyVehicleSetOnRoad=(data,input,opts)=>{
+   const existing=vehFindVehicle(data.vehicles,input.vehicleId);
+   if(typeof input.onRoad!=="boolean")throw vehErr("On road / off road must be ON or OFF.",400);
+   const vehicle={...existing,onRoad:input.onRoad,availability:input.onRoad?"On road":"Off road",updatedAt:opts.nowISO,updatedBy:opts.username};
+   return {data:{...data,vehicles:(data.vehicles||[]).map((v)=>String(v.id)===String(existing.id)?vehicle:v)},vehicle};};
+ const vehPresetKinds={brand:{list:"brands",field:"brand",label:"Brand",max:80},type:{list:"types",field:"type",label:"Type",max:80},size:{list:"sizes",field:"size",label:"Size",max:40}};
+ const applyVehiclePresetAdd=(data,input)=>{
+   const config=vehPresetKinds[String(input.kind||"")];
+   if(!config)throw vehErr("Preset kind must be brand, type or size.",400);
+   const value=vehText(input.value,config.label,config.max,true);
+   const presets=vehPresetsShape(data.presets);
+   if(presets[config.list].some((x)=>String(x).toLowerCase()===value.toLowerCase()))throw vehErr("That "+config.label.toLowerCase()+" already exists.",409);
+   return {data:{...data,presets:{...presets,[config.list]:[...presets[config.list],value]}},kind:String(input.kind),value};};
+ const applyVehiclePresetRemove=(data,input)=>{
+   const config=vehPresetKinds[String(input.kind||"")];
+   if(!config)throw vehErr("Preset kind must be brand, type or size.",400);
+   const value=String(input.value||"");
+   const used=(data.vehicles||[]).filter((v)=>String(v[config.field]||"")===value).length;
+   if(used)throw vehErr(value+" is used by "+used+" vehicle"+(used===1?"":"s")+" — change those vehicles first.",409);
+   const presets=vehPresetsShape(data.presets);
+   return {data:{...data,presets:{...presets,[config.list]:presets[config.list].filter((x)=>String(x)!==value)}},kind:String(input.kind),value};};
  const applyVehicleDelete=(data,input)=>{
    const vehicle=vehFindVehicle(data.vehicles,input.vehicleId);
    // Assignment/inspection/mileage history stays: each record carries a
@@ -1002,7 +1055,8 @@ Deno.serve(async(req)=>{
      mileage,
      enteredBy:opts.username,enteredByName:opts.displayName,
      createdAt:opts.nowISO};
-   return {data:{...data,mileage:[...(data.mileage||[]),record]},record};};
+   const vehicles=(data.vehicles||[]).map((v)=>String(v.id)===String(vehicle.id)?{...v,mileage,updatedAt:opts.nowISO,updatedBy:opts.username}:v);
+   return {data:{...data,vehicles,mileage:[...(data.mileage||[]),record]},record};};
  const applyVehicleRecordDelete=(data,listName,input,label)=>{
    const record=(data[listName]||[]).find((r)=>String(r&&r.id)===String(input.recordId||""));
    if(!record)throw vehErr(label+" not found. Refresh and try again.",404);
@@ -1020,7 +1074,11 @@ Deno.serve(async(req)=>{
    if(!Number.isInteger(Number(body.version))||Number(body.version)!==Number(row.version))return json({error:"Vehicle Management changed in another session. Refresh and try again."},409);
    return null;
  };
- const vehOpts=()=>({newId:crypto.randomUUID(),nowISO:new Date().toISOString(),username:String(currentUser.username||""),displayName:String(currentUser.displayName||currentUser.username||"")});
+ const vehDriverList=()=>{
+   const roster=Array.isArray(bank.staff?.roster)?bank.staff.roster:[];
+   const profiles=bank.staff?.profiles&&typeof bank.staff.profiles==="object"?bank.staff.profiles:{};
+   return roster.map((name:any)=>({id:String(profiles[name]?.staffId||name),name:String(name)}));};
+ const vehOpts=()=>({newId:crypto.randomUUID(),nowISO:new Date().toISOString(),username:String(currentUser.username||""),displayName:String(currentUser.displayName||currentUser.username||""),drivers:vehDriverList()});
  if(action==="vehicles-create"){
    if(!priv.canAddVehicles)return json({error:"VEHICLE MANAGEMENT INPUT permission is required to add a vehicle."},403);
    const versionError=vehiclesVersionCheck();if(versionError)return versionError;
@@ -1047,6 +1105,33 @@ Deno.serve(async(req)=>{
      bank.vehicles=result.data;
      return commitVehicles("vehicles-delete",{vehicleId:result.vehicle.id,reg:result.vehicle.reg},{deletedVehicleId:result.vehicle.id});
    }catch(error){return json({error:error instanceof Error?error.message:"Vehicle could not be deleted."},(error as any)?.status||400);}
+ }
+ if(action==="vehicles-set-on-road"){
+   if(!priv.canEditVehicles&&!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT EDIT permission is required to change on road / off road."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleSetOnRoad(bank.vehicles,body,vehOpts());
+     bank.vehicles=result.data;
+     return commitVehicles("vehicles-set-on-road",{vehicleId:result.vehicle.id,reg:result.vehicle.reg,onRoad:result.vehicle.onRoad},{vehicle:result.vehicle});
+   }catch(error){return json({error:error instanceof Error?error.message:"Vehicle could not be updated."},(error as any)?.status||400);}
+ }
+ if(action==="vehicles-settings-add-preset"){
+   if(!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT MANAGE permission is required to change vehicle presets."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehiclePresetAdd(bank.vehicles,body);
+     bank.vehicles=result.data;
+     return commitVehicles("vehicles-settings-add-preset",{kind:result.kind,value:result.value},{});
+   }catch(error){return json({error:error instanceof Error?error.message:"Preset could not be added."},(error as any)?.status||400);}
+ }
+ if(action==="vehicles-settings-remove-preset"){
+   if(!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT MANAGE permission is required to change vehicle presets."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehiclePresetRemove(bank.vehicles,body);
+     bank.vehicles=result.data;
+     return commitVehicles("vehicles-settings-remove-preset",{kind:result.kind,value:result.value},{});
+   }catch(error){return json({error:error instanceof Error?error.message:"Preset could not be removed."},(error as any)?.status||400);}
  }
  if(action==="vehicle-assignments-create"){
    if(!priv.canAddVehicles)return json({error:"VEHICLE MANAGEMENT INPUT permission is required to add an assignment."},403);
@@ -1324,7 +1409,8 @@ Deno.serve(async(req)=>{
 if(!priv.canViewSkips)delete publicBank.skips;
 if(!priv.canViewBooking&&!priv.canViewSkips)delete publicBank.bookings;
 else if(!priv.canViewBooking&&publicBank.bookings&&Array.isArray(publicBank.bookings.bookings))publicBank.bookings={bookings:redactBookingsForSkips(publicBank.bookings.bookings)};
-if(!priv.canViewVehicles)delete publicBank.vehicles;
+if(!priv.canViewVehicles){delete publicBank.vehicles;delete publicBank.vehicleDrivers;}
+else{publicBank.vehicles=vehDataShape(bank.vehicles);publicBank.vehicleDrivers=vehDriverList();}
 publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDashboards?(restrictedData.weeks||{}):{}};const {data:dailyOperators,error:dailyOperatorError}=await db.from("downtime_daily_operator_assignments").select("duty_date,operator_name,is_locked,assigned_by,assigned_at,locked_by,locked_at,updated_by,updated_at").order("duty_date",{ascending:false}).limit(400);if(dailyOperatorError)return json({error:"Daily operator register is unavailable"},503);const scopedDailyOperators=hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view?[]:(dailyOperators||[]);publicBank.dailyOperators=scopedDailyOperators;return json({payload:publicBank,dailyOperators:scopedDailyOperators,user:safeUser({...currentUser,rootsAuthority,yardRolePermissions:resolvedYardRole?.departments||null}),version:row?.version||0,updatedAt:row?.updated_at});}
  if(action==="save-state"){
    if(!priv.canEditTracker)return json({error:"Permission denied"},403);

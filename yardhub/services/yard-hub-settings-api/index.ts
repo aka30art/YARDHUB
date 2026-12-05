@@ -65,7 +65,8 @@ const levelFlags = (level: string) => ({
   can_edit: ["EDIT", "MANAGE"].includes(level),
   can_manage: level === "MANAGE",
 });
-const worksiteRolePresets = ([
+const worksiteRolePresets = [
+  ...([
   ["Manager", "Management"],
   ["Mechanic", "R&M"],
   ["Picking Line Crew", "SCPL"],
@@ -79,7 +80,22 @@ const worksiteRolePresets = ([
     const level = department === home ? worksiteRoleHomeLevels[name] : "OFF";
     return { department, ...levelFlags(level) };
   }), bulletinPresetRow(name), ...skipsBookingPresetRows(name)],
-}));
+})),
+  // Driver (user request 5 Dec 2026 23:44 GMT): Vehicles EDIT so a driver
+  // can flip the on/off-road toggle and enter weekly mileage; every other
+  // row OFF, no delete/manage. Seed-only — existing stored roles unchanged.
+  {
+    name: "Driver",
+    description: "Preset Worksite Role · Vehicles",
+    permissions: [
+      ...worksiteRoleDepartments.map(department => ({ department, ...levelFlags("OFF") })),
+      { department: "Bulletin", ...levelFlags("OFF") },
+      { department: "Skips", ...levelFlags("OFF") },
+      { department: "Booking", ...levelFlags("OFF") },
+      { department: "Vehicles", ...levelFlags("EDIT") },
+    ],
+  },
+];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 const digest = async (value: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
