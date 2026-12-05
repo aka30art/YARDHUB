@@ -270,7 +270,7 @@ function heroHtml(){
   +'<div class="gatelog-hero-actions">'
   +'<button class="gatelog-hero-icon" id="bookingRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
   +'<details class="gatelog-main-menu" id="bookingMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open BOOKING main menu" title="BOOKING Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu">'+(skipsManage?'<button id="bookingMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu">'+(skipsManage?'<button id="bookingMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="bookingMenuPast" type="button">◷ &nbsp; PAST BOOKINGS</button><button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
   +'<button class="gatelog-hero-icon" id="bookingHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
   +'</div></div>'
   +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BOOK</span><span class="gatelog-title-light">ING</span></h1><p>SKIP HIRE BOOKINGS · CUSTOMERS, DATES AND COLLECTION</p></div>'
@@ -280,7 +280,7 @@ function render(){
  const host=ensureWorkspace();if(!host)return;
  const rights=bookingRights();const today=todayISO();
  // The main page shows active bookings only now (past bookings live in
- // the settings hub — SKIPS SETTINGS → PAST BOOKINGS) — a stale
+ // the BOOKING menu — MENU → PAST BOOKINGS) — a stale
  // COMPLETED/CANCELLED filter falls back to UPCOMING rather than
  // showing an empty list.
  if(filter!=='UPCOMING'&&filter!=='ON HIRE'&&filter!=='OVERDUE')filter='UPCOMING';
@@ -297,7 +297,7 @@ function render(){
   +heroHtml()
   // Round 5 (5 Dec 2026): one row of three tiles — UPCOMING, ON HIRE,
   // OVERDUE. The COMPLETED tile is gone (completed bookings live in
-  // SKIPS SETTINGS → PAST BOOKINGS). The inline 3-column grid wins
+  // the BOOKING menu — MENU → PAST BOOKINGS). The inline 3-column grid wins
   // outright over the shared 2-column rule (.gatelog-kpis in
   // gatelog-app.css); each tile is min-width:0, so three fit a phone
   // width in one row. The three that remain are still buttons opening
@@ -320,6 +320,8 @@ function render(){
  const menu=$('bookingMainMenu');
  const menuSettings=$('bookingMenuSettings');
  if(menuSettings)menuSettings.onclick=()=>{if(menu)menu.open=false;if(window.SKIPS&&typeof window.SKIPS.openSettings==='function')window.SKIPS.openSettings()};
+ const menuPast=$('bookingMenuPast');
+ if(menuPast)menuPast.onclick=()=>{if(menu)menu.open=false;openStatusPop('PAST')};
  const menuRefresh=$('bookingMenuRefresh');
  if(menuRefresh)menuRefresh.onclick=()=>{if(menu)menu.open=false;load().catch(e=>message(e.message||'Bookings could not be refreshed.',true))};
  const menuHome=$('bookingMenuHome');
@@ -703,7 +705,7 @@ function open(){
  const disabled=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;
  if(Array.isArray(disabled)&&disabled.map(v=>String(v).toUpperCase()).includes('BOOKING')){window.alert('BOOKING is disabled for this company by the platform administrator.');return}
  const hub=$('yardHub');if(!hub||hub.hidden)return;
- const show=()=>{ensureWorkspace();document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=true);$('bookingWorkspace').hidden=false;window.scrollTo({top:0,behavior:'instant'});return load().catch(e=>message(e.message,true))};
+ const show=()=>{if(window.SKIPS&&typeof window.SKIPS.showHome==='function')window.SKIPS.showHome();const skipsMsg=$('skipsMessage');if(skipsMsg){skipsMsg.textContent='';skipsMsg.classList.remove('error')}ensureWorkspace();document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=true);$('bookingWorkspace').hidden=false;window.scrollTo({top:0,behavior:'instant'});return load().catch(e=>message(e.message,true))};
  if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('booking',show).catch(()=>{});
  else show();
 }
