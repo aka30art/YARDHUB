@@ -255,7 +255,7 @@ body{
   .hero-tag{font-size:9px;letter-spacing:1.6px;margin-top:6px}
   .hero-actions{gap:7px}
   .icon-button{height:40px;min-width:40px;font-size:19px}
-  .session-label{font-size:8px;max-width:120px}
+  .session-label{font-size:11px;max-width:120px}
   .session-label strong{font-size:11px}
   .machinebar{
     grid-template-columns:64px minmax(0,1fr);
@@ -295,6 +295,34 @@ body{
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat{min-height:68px}
   .statnum{font-size:23px}
+}
+/* BATCH 2 (H1/H2): one shared modal shell + in-app confirm.
+   The shell: bottom-docked on phones (align-items:end), dvh heights,
+   safe-area padding, 44px close, sticky footer, danger rows on their own
+   line below the safe actions. Every shell below reuses these rules. */
+.yardhub-modal-shell{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;overflow-y:auto}
+.yardhub-modal-shell .yardhub-modal-window{width:min(720px,100%);max-height:calc(100dvh - 36px);overflow-y:auto}
+.yardhub-modal-close{min-width:44px;min-height:44px}
+.yardhub-modal-foot{position:sticky;bottom:0;z-index:2}
+.yardhub-danger-row{display:grid;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid #30495c}
+.yardhub-danger-row .yardhub-danger-btn{min-height:44px;width:100%;border:1px solid #874b43;border-radius:9px;background:#2b1a17;color:#ff9d8f;font-size:12px;font-weight:950;letter-spacing:.5px}
+.yardhub-confirm-back{position:fixed;inset:0;z-index:100900;display:grid;place-items:center;padding:18px;background:#020a10d9;backdrop-filter:blur(5px)}
+.yardhub-confirm-box{width:min(480px,100%);max-height:calc(100dvh - 36px);overflow-y:auto;padding:20px;border:1px solid #496176;border-radius:14px;background:linear-gradient(145deg,#1b3040,#101e2a);box-shadow:0 24px 90px #0009}
+.yardhub-confirm-box h2{margin:0 0 10px;font-size:19px;font-weight:950;letter-spacing:.4px;color:#f3f6f8}
+.yardhub-confirm-box p{margin:0 0 14px;color:#b8c6d0;font-size:13px;line-height:1.55}
+.yardhub-confirm-label{display:grid;gap:8px;color:#9eafbe;font-size:12px;font-weight:850;margin-bottom:14px}
+.yardhub-confirm-label input{width:100%;min-height:44px;padding:10px;border:1px solid #334b5c;border-radius:8px;background:#091721;color:#f3f6f8;font-size:14px}
+.yardhub-confirm-actions{display:flex;gap:9px;flex-wrap:wrap}
+.yardhub-confirm-btn{flex:1;min-width:140px;min-height:44px;padding:12px 14px;border:1px solid #526a7c;border-radius:10px;background:#102638;color:#e8edf1;font-size:12px;font-weight:950;letter-spacing:.5px}
+.yardhub-confirm-btn.yardhub-confirm-ok{background:#ffd21a;border-color:#ffd21a;color:#102033}
+.yardhub-confirm-btn.yardhub-confirm-danger{background:#b3261e;border-color:#e0605a;color:#fff}
+.yardhub-confirm-btn:disabled{opacity:.45;cursor:not-allowed}
+.yardhub-confirm-btn:focus-visible{outline:3px solid #58a9ff;outline-offset:2px}
+@media(max-width:520px){
+ .yardhub-modal-shell{align-items:end;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .yardhub-modal-shell .yardhub-modal-window{max-height:94dvh}
+ .yardhub-confirm-back{align-items:end;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .yardhub-confirm-box{max-height:94dvh}
 }
 @media(prefers-reduced-motion:reduce){
   .machine-card,.faultrow,.btn,.yard-tile{transition:none!important}

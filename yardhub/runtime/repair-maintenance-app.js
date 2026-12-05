@@ -1,5 +1,77 @@
 (()=>{
   'use strict';
+
+/* BATCH 2 (H2/H5/H4): shared in-app confirm / alert / prompt + plain-language
+   wording map + back-gesture registry. First definition on a page wins. */
+if(!window.yardhubConfirm){
+window.YARDHUB_WORDING={
+ 'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
+ 'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
+ 'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
+ 'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
+ 'ROLE_INPUT':'INPUT means this person can add new things, but cannot change or delete what is already there.',
+ 'ROLE_EDIT':'EDIT means this person can add and change things, but cannot delete them or change who can do what.',
+ 'ROLE_MANAGE':'MANAGE means this person can do everything in this part of the app, including deleting things and changing who can do what.'
+};
+window.YARDHUB_MODAL_CLOSERS=[];
+window.YARDHUB_MODAL_HISTORY={pushed:0,suppress:false,
+ push(){if(this.suppress)return;try{history.pushState({yardhubModal:1},'');this.pushed++}catch(e){}},
+ back(){if(this.pushed>0){this.pushed--;this.suppress=true;try{history.back()}catch(e){this.suppress=false}}}};
+window.addEventListener('popstate',()=>{
+ if(window.YARDHUB_MODAL_HISTORY.suppress){window.YARDHUB_MODAL_HISTORY.suppress=false;return}
+ const closers=window.YARDHUB_MODAL_CLOSERS;
+ for(let i=closers.length-1;i>=0;i--){try{if(closers[i]()){if(window.YARDHUB_MODAL_HISTORY.pushed>0)window.YARDHUB_MODAL_HISTORY.pushed--;return}}catch(e){}}
+});
+function yardhubConfirmDialog(opts){
+ opts=opts||{};
+ return new Promise(resolve=>{
+  const back=document.createElement('div');back.className='yardhub-confirm-back';
+  const box=document.createElement('div');box.className='yardhub-confirm-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  const h=document.createElement('h2');h.textContent=opts.title||'Are you sure?';box.appendChild(h);
+  if(opts.body){const p=document.createElement('p');p.textContent=opts.body;box.appendChild(p)}
+  let input=null;
+  if(opts.input||opts.typed){
+   const lab=document.createElement('label');lab.className='yardhub-confirm-label';
+   lab.textContent=opts.typed?('Type "'+opts.typed+'" exactly to confirm'):(opts.inputLabel||'Type here');
+   input=document.createElement('input');input.type='text';input.placeholder=opts.typed?opts.typed:(opts.inputPlaceholder||'');input.value=opts.value||'';input.autocomplete='off';
+   lab.appendChild(input);box.appendChild(lab);
+  }
+  const row=document.createElement('div');row.className='yardhub-confirm-actions';
+  const ok=document.createElement('button');ok.type='button';ok.className='yardhub-confirm-btn'+(opts.danger?' yardhub-confirm-danger':' yardhub-confirm-ok');ok.textContent=opts.confirmLabel||'OK';
+  if(!opts.hideCancel){
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='yardhub-confirm-btn yardhub-confirm-cancel';cancel.textContent=opts.cancelLabel||'CANCEL';
+   cancel.onclick=()=>finish(opts.input||opts.typed?null:false);row.appendChild(cancel);
+  }
+  if(opts.typed){ok.disabled=true;input.addEventListener('input',()=>{ok.disabled=input.value.trim()!==opts.typed})}
+  row.appendChild(ok);box.appendChild(row);back.appendChild(box);document.body.appendChild(back);
+  let done=false,pushed=false;
+  if(window.YARDHUB_MODAL_HISTORY){window.YARDHUB_MODAL_HISTORY.push();pushed=true}
+  const closer=()=>{if(back.isConnected){finish(false,true);return true}return false};
+  window.YARDHUB_MODAL_CLOSERS.push(closer);
+  const finish=(v,viaBack)=>{
+   if(done)return;done=true;document.removeEventListener('keydown',onKey,true);back.remove();
+   if(pushed&&!viaBack)window.YARDHUB_MODAL_HISTORY.back();
+   resolve(v)};
+  const onKey=e=>{if(e.key==='Escape'){e.stopPropagation();finish(opts.input||opts.typed?null:false)}};
+  document.addEventListener('keydown',onKey,true);
+  back.addEventListener('click',e=>{if(e.target===back)finish(opts.input||opts.typed?null:false)});
+  ok.onclick=()=>finish(opts.input?input.value:true);
+  (opts.danger?row.querySelector('.yardhub-confirm-cancel')||ok:ok).focus();
+ });
+}
+window.yardhubConfirm=function(opts){return yardhubConfirmDialog(opts)};
+window.yardhubAlert=function(msg){return yardhubConfirmDialog({title:'Please note',body:String(msg),confirmLabel:'OK',hideCancel:true}).then(()=>{})};
+window.yardhubPrompt=function(opts){return yardhubConfirmDialog(Object.assign({input:true},opts))};
+window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.assign({typed:opts.expected},opts))};
+}
+
   const API=window.REPAIR_MAINTENANCE_API||'https://github-native.invalid/functions/v1/repair-maintenance-api';
   const API_KEY=window.DOWNTIME_CENTRAL_API_KEY||'';
   const MACHINES=[
@@ -87,8 +159,11 @@
   function priorityClass(value){return String(value||'LOW').toLowerCase()}
   function statusClass(value){return {'OPEN':'open','SOLVED':'solved','PERM. FIX':'perm-fix','IN PROGRESS':'in-progress','REPAIRED':'repaired'}[String(value||'').toUpperCase()]||'other'}
   function setView(id){['selectorView','settingsView','dashboardView','customCategoryView'].forEach(view=>$(view).hidden=view!==id);}
-  function showOverlay(id){$(id)?.classList.add('open');document.body.style.overflow='hidden'}
-  function closeOverlay(id){$(id)?.classList.remove('open');if(!document.querySelector('.overlay.open'))document.body.style.overflow=''}
+  let rmOverlayHistoryPushed=false;
+  function showOverlay(id){const el=$(id);const wasOpen=!!el?.classList.contains('open');el?.classList.add('open');document.body.style.overflow='hidden';if(!wasOpen&&window.YARDHUB_MODAL_HISTORY&&!rmOverlayHistoryPushed){window.YARDHUB_MODAL_HISTORY.push();rmOverlayHistoryPushed=true}}
+  function closeOverlay(id){$(id)?.classList.remove('open');if(!document.querySelector('.overlay.open')){document.body.style.overflow='';if(rmOverlayHistoryPushed){rmOverlayHistoryPushed=false;if(window.YARDHUB_MODAL_HISTORY)window.YARDHUB_MODAL_HISTORY.back()}}}
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const open=document.querySelector('.overlay.open');if(open)closeOverlay(open.id)});
+  if(window.YARDHUB_MODAL_CLOSERS)window.YARDHUB_MODAL_CLOSERS.push(()=>{const open=document.querySelector('.overlay.open');if(open){const id=open.id;open.classList.remove('open');if(!document.querySelector('.overlay.open')){document.body.style.overflow='';rmOverlayHistoryPushed=false}return true}return false});
   function setBusy(value){busy=value;document.querySelectorAll('button').forEach(b=>{if(b.dataset.busyControl==='true')b.disabled=value})}
   function renderSelector(){setView('selectorView');$('selectorStatus').textContent='Select a machinery category to view its fault register.';}
   function canOpenMachineryConfiguration(){return access?.canReadRepairMaintenanceMachinery===true||access?.canAddRepairMaintenanceMachinery===true||access?.canEditRepairMaintenance===true||access?.canManageRepairMaintenanceMachinery===true||access?.canManageRepairMaintenancePresets===true;}
@@ -338,7 +413,7 @@
     if(!currentMachine||!asset){say('Select a machinery category and machine before deleting.','machineSettingsModalStatus','error');return}
     if(access?.canDeleteRepairMaintenance!==true){say('You do not have MANAGE access to permanently delete R&M Machinery.','machineSettingsModalStatus','error');return}
     const name=asset.make_model||asset.name||'this machine';
-    if(!window.confirm('Permanently delete “'+name+'” from '+currentMachine.label+'? This is only allowed when the machine has no linked fault history. Machines with history must be archived instead.'))return;
+    if(!(await window.yardhubConfirm({title:'Permanently delete this machine?',body:'Permanently delete “'+name+'” from '+currentMachine.label+'? This is only allowed when the machine has no linked fault history. Machines with history must be archived instead.',confirmLabel:'PERMANENTLY DELETE',danger:true})))return;
     try{
       await api('asset-delete',{machineType:currentMachine.key,assetId:asset.id});
       if(settingsSelectedAssetId===asset.id)settingsSelectedAssetId='';
@@ -405,7 +480,7 @@
   }
   async function removeMachineModel(model){
     if(!currentMachine||!model)return;
-    if(!window.confirm('Archive “'+model.name+'” from '+currentMachine.label+'? Its fault history will be preserved.'))return;
+    if(!(await window.yardhubConfirm({title:'Archive this machine model?',body:'Archive “'+model.name+'” from '+currentMachine.label+'? Its fault history will be preserved.',confirmLabel:'ARCHIVE MODEL'})))return;
     try{
       await api('model-delete',{machineType:currentMachine.key,modelId:model.id});
       await refreshMachineConfiguration();
@@ -574,7 +649,7 @@
   async function archiveCurrentAsset(){
     const asset=editingAssetRecord;
     if(!currentMachine||!asset||access?.canManageRepairMaintenanceMachinery!==true)return;
-    if(!window.confirm('Archive “'+asset.name+'”? Its fault history and evidence will be retained, but new faults cannot be added.'))return;
+    if(!(await window.yardhubConfirm({title:'Archive this machine?',body:'Archive “'+asset.name+'”? Its fault history and evidence will be kept, but new faults cannot be added.',confirmLabel:'ARCHIVE MACHINE'})))return;
     const button=$('archiveAssetButton');button.disabled=true;button.textContent='ARCHIVING…';
     try{
       await api('asset-archive',{machineType:currentMachine.key,assetId:asset.id});
@@ -650,7 +725,7 @@
   }
   async function removeMachinePreset(preset){
     if(!currentMachine||!preset||preset.is_other)return;
-    if(!window.confirm(`Remove “${preset.name}” from ${currentMachine.label}? Existing fault records will be retained.`))return;
+    if(!(await window.yardhubConfirm({title:'Remove this preset?',body:'Remove “'+preset.name+'” from '+currentMachine.label+'? Existing fault records will be kept.',confirmLabel:'REMOVE PRESET',danger:true})))return;
     try{
       await api('preset-delete',{machineType:currentMachine.key,presetId:preset.id});
       await refreshMachinePresets();
@@ -686,7 +761,7 @@
   async function saveNote(){const note=$('noteText').value.trim();if(!currentFault||!note)return;const button=$('saveNote');button.disabled=true;try{await api('note-add',{faultId:currentFault.id,note});$('noteText').value='';$('noteComposer').classList.remove('open');await refreshDetails()}catch(error){say(error.message,'dashboardStatus','error')}finally{button.disabled=false}}
   async function doUpload(file,kind){if(!currentFault||!file)return;const button=kind==='PHOTO'?$('addPhoto'):$('attachFile');button.disabled=true;try{await uploadFile(currentFault.id,file,kind);await refreshDetails();say(`${kind==='PHOTO'?'Photo':'File'} attached successfully.`,'dashboardStatus','ok')}catch(error){say(error.message,'dashboardStatus','error')}finally{button.disabled=false;$('photoInput').value='';$('fileInput').value=''}}
   async function solveFault(){if(!currentFault||busy)return;const button=$('solveFaultButton');button.disabled=true;try{$('detailStatus').value='SOLVED';await updateFault();if(currentFault&&currentFault.status==='SOLVED'){if(faults.some(fault=>fault.id===currentFault.id))say('Fault marked SOLVED. It remains in the fault register.','dashboardStatus','ok');else say('Fault was marked SOLVED but is no longer in the fault register. It may have been deleted — contact an administrator before re-creating it.','dashboardStatus','error')}}finally{button.disabled=false}}
-  async function deleteFault(){if(!currentFault||busy)return;if(access?.canDeleteRepairMaintenance!==true){say('Only accounts with R&M delete access can delete a fault.','detailUpdateStatus','error');return}const label=currentFault.fault_name||'this fault';if(!window.confirm('Permanently delete \u201c'+label+'\u201d? This cannot be undone.'))return;const button=$('deleteFaultButton');button.disabled=true;try{await api('delete',{faultId:currentFault.id});closeOverlay('detailsOverlay');await reloadCurrentRegister();say('Fault deleted.','dashboardStatus','ok')}catch(error){say(error.message,'detailUpdateStatus','error');say(error.message,'dashboardStatus','error')}finally{button.disabled=false}}
+  async function deleteFault(){if(!currentFault||busy)return;if(access?.canDeleteRepairMaintenance!==true){say('Only accounts with R&M delete access can delete a fault.','detailUpdateStatus','error');return}const label=currentFault.fault_name||'this fault';if(!(await window.yardhubConfirm({title:'Permanently delete this fault?',body:'Permanently delete “'+label+'”? This cannot be undone.',confirmLabel:'DELETE THIS FAULT',danger:true})))return;const button=$('deleteFaultButton');button.disabled=true;try{await api('delete',{faultId:currentFault.id});closeOverlay('detailsOverlay');await reloadCurrentRegister();say('Fault deleted.','dashboardStatus','ok')}catch(error){say(error.message,'detailUpdateStatus','error');say(error.message,'dashboardStatus','error')}finally{button.disabled=false}}
   async function populateAssetFilter(typeId,assetId,includeUnassigned=false){
     const typeSelect=$(typeId),assetSelect=$(assetId);if(!typeSelect||!assetSelect)return;
     const machineType=typeSelect.value||'';
@@ -721,8 +796,8 @@
   function renderPdfExports(reports){const host=$('pdfExportList');reports.forEach(report=>{const row=document.createElement('article');row.className='pdf-export-row';const main=document.createElement('div');main.className='pdf-export-main';const name=document.createElement('strong');name.className='pdf-export-name';name.textContent=report.file_name||'R&M PDF REPORT';main.appendChild(name);const meta=document.createElement('span');meta.className='pdf-export-meta';meta.textContent=(report.asset_name|| (report.machine_type?machine(report.machine_type).label:'ALL MACHINERY'))+' · '+(Number(report.record_count)||0)+' record(s) · '+reportDate(report.created_at)+' · '+reportFileSize(report.file_size_bytes);main.appendChild(meta);const actions=document.createElement('div');actions.className='pdf-export-actions';[['display','DISPLAY','btn'],['print','PRINT','btn'],['delete','DELETE','btn delete-export']].forEach(([action,label,cls])=>{if(action==='delete'&&access?.canDeleteRepairMaintenance!==true)return;const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.addEventListener('click',()=>action==='delete'?deletePdfExport(report):openPdfExport(report,action));actions.appendChild(b)});row.append(main,actions);host.appendChild(row)})}
   async function loadPdfExports(reset=true){if(exportsLoading)return;exportsLoading=true;const host=$('pdfExportList'),more=$('loadMoreExports');if(reset){exportOffset=0;host.replaceChildren();const loading=document.createElement('div');loading.className='empty';loading.textContent='Loading PDF exports…';host.appendChild(loading);more.hidden=true}try{const result=await api('export-list',{machineType:$('pdfExportsMachineType').value||'',assetId:$('pdfExportsAssetId').value||'',offset:exportOffset});const reports=Array.isArray(result.reports)?result.reports:[];if(reset)host.replaceChildren();renderPdfExports(reports);exportOffset+=reports.length;more.hidden=result.hasMore!==true;if(reset&&!reports.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No PDF exports found for this machinery filter.';host.appendChild(empty)}}catch(error){if(reset){host.replaceChildren();const e=document.createElement('div');e.className='empty';e.textContent=error.message;host.appendChild(e)}say(error.message,'dashboardStatus','error')}finally{exportsLoading=false}}
   function openReports(){if(access?.canExportRepairMaintenanceReports!==true){say('R&M PDF reports require export permission.','dashboardStatus','error');return}$('pdfExportsMachineType').value='';$('pdfExportsAssetId').value='';showOverlay('exportsOverlay');populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>loadPdfExports(true))}
-  async function openPdfExport(report,mode){const popup=window.open('about:blank','_blank');if(!popup){say('Allow pop-ups to open the selected PDF export.','dashboardStatus','error');return}popup.document.write('<!doctype html><title>Opening PDF export</title><p style="font:15px Arial;padding:28px">Opening stored R&amp;M PDF…</p>');try{const r=await api('export-url',{reportId:report.id});if(mode==='print')popup.addEventListener('load',()=>{try{popup.focus();popup.print()}catch{}},{once:true});popup.location.replace(r.signedUrl)}catch(error){popup.close();say(error.message,'dashboardStatus','error')}}
-  async function deletePdfExport(report){if(access?.canDeleteRepairMaintenance!==true){say('Only R&M MANAGE accounts can delete PDF exports.','dashboardStatus','error');return}if(!window.confirm('Delete “'+report.file_name+'” from PDF EXPORTS? This cannot be undone.'))return;try{await api('export-delete',{reportId:report.id});say('PDF export deleted.','dashboardStatus','ok');await loadPdfExports(true)}catch(error){say(error.message,'dashboardStatus','error')}}
+  async function openPdfExport(report,mode){const frame=$('pdfPreviewFrame');if(!frame){say('The PDF preview is unavailable. Refresh and try again.','dashboardStatus','error');return}$('pdfPreviewTitle').textContent=report.file_name||'PDF EXPORT';frame.src='about:blank';showOverlay('pdfPreviewOverlay');try{const r=await api('export-url',{reportId:report.id});frame.src=r.signedUrl;if(mode==='print')frame.addEventListener('load',()=>{try{frame.contentWindow.print()}catch{}},{once:true})}catch(error){closeOverlay('pdfPreviewOverlay');say(error.message,'dashboardStatus','error')}}
+  async function deletePdfExport(report){if(access?.canDeleteRepairMaintenance!==true){say('Only R&M MANAGE accounts can delete PDF exports.','dashboardStatus','error');return}if(!(await window.yardhubConfirm({title:'Delete this PDF export?',body:'Delete “'+report.file_name+'” from PDF EXPORTS? This cannot be undone.',confirmLabel:'DELETE PDF',danger:true})))return;try{await api('export-delete',{reportId:report.id});say('PDF export deleted.','dashboardStatus','ok');await loadPdfExports(true)}catch(error){say(error.message,'dashboardStatus','error')}}
   async function generatePdfReport(){if(access?.canExportRepairMaintenanceReports!==true){say('R&M PDF reports require export permission.','dashboardStatus','error');return}const b=$('generatePdfReport'),machineType=$('reportMachineType').value||'',assetChoice=$('reportAssetId').value||'';const filters=machineType?{machineType}:{};if(assetChoice==='__UNASSIGNED__')filters.unassigned=true;else if(assetChoice)filters.assetId=assetChoice;b.disabled=true;b.textContent='CREATING PDF…';try{const r=await api('export-create',filters,90000);closeOverlay('reportOverlay');$('pdfExportsMachineType').value=machineType;$('pdfExportsAssetId').value=assetChoice&&!assetChoice.startsWith('__')?assetChoice:'';say('PDF report saved to PDF EXPORTS · '+(r.report?.file_name||'Report created'),'dashboardStatus','ok');showOverlay('exportsOverlay');await populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>{$('pdfExportsAssetId').value=$('reportAssetId').value==='__UNASSIGNED__'?'':$('reportAssetId').value});await loadPdfExports(true)}catch(error){say(error.message,'dashboardStatus','error')}finally{b.disabled=false;b.textContent='GENERATE PDF REPORT'}}
   function applyPermissions(){
     const edit=access.canEditRepairMaintenance===true,del=access.canDeleteRepairMaintenance===true,exp=access.canExportRepairMaintenanceReports===true;
@@ -817,6 +892,7 @@
     $('addPhoto').addEventListener('click',()=>$('photoInput').click());$('photoInput').addEventListener('change',e=>doUpload(e.target.files?.[0],'PHOTO'));
     $('attachFile')?.addEventListener('click',()=>$('fileInput').click());$('fileInput').addEventListener('change',e=>doUpload(e.target.files?.[0],'FILE'));
     $('solveFaultButton').addEventListener('click',solveFault);$('deleteFaultButton').addEventListener('click',deleteFault);
+    $('pdfPreviewPrint')?.addEventListener('click',()=>{const f=$('pdfPreviewFrame');if(f&&f.contentWindow)try{f.contentWindow.print()}catch{}});
     $('openReports').addEventListener('click',openReports);$('pdfExportsButton').addEventListener('click',openReports);$('exportReportButton').addEventListener('click',openReportGenerator);$('generatePdfReport').addEventListener('click',generatePdfReport);$('pdfExportsMachineType').addEventListener('change',()=>populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>loadPdfExports(true)));$('pdfExportsAssetId').addEventListener('change',()=>loadPdfExports(true));$('reportMachineType').addEventListener('change',()=>populateAssetFilter('reportMachineType','reportAssetId',true));$('loadMoreExports').addEventListener('click',()=>loadPdfExports(false));
     document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>closeOverlay(button.dataset.close)));
     document.querySelectorAll('.overlay').forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)closeOverlay(overlay.id)}));

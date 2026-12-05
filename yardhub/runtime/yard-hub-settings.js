@@ -1,5 +1,77 @@
 (()=>{
   'use strict';
+
+/* BATCH 2 (H2/H5/H4): shared in-app confirm / alert / prompt + plain-language
+   wording map + back-gesture registry. First definition on a page wins. */
+if(!window.yardhubConfirm){
+window.YARDHUB_WORDING={
+ 'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
+ 'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
+ 'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
+ 'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
+ 'ROLE_INPUT':'INPUT means this person can add new things, but cannot change or delete what is already there.',
+ 'ROLE_EDIT':'EDIT means this person can add and change things, but cannot delete them or change who can do what.',
+ 'ROLE_MANAGE':'MANAGE means this person can do everything in this part of the app, including deleting things and changing who can do what.'
+};
+window.YARDHUB_MODAL_CLOSERS=[];
+window.YARDHUB_MODAL_HISTORY={pushed:0,suppress:false,
+ push(){if(this.suppress)return;try{history.pushState({yardhubModal:1},'');this.pushed++}catch(e){}},
+ back(){if(this.pushed>0){this.pushed--;this.suppress=true;try{history.back()}catch(e){this.suppress=false}}}};
+window.addEventListener('popstate',()=>{
+ if(window.YARDHUB_MODAL_HISTORY.suppress){window.YARDHUB_MODAL_HISTORY.suppress=false;return}
+ const closers=window.YARDHUB_MODAL_CLOSERS;
+ for(let i=closers.length-1;i>=0;i--){try{if(closers[i]()){if(window.YARDHUB_MODAL_HISTORY.pushed>0)window.YARDHUB_MODAL_HISTORY.pushed--;return}}catch(e){}}
+});
+function yardhubConfirmDialog(opts){
+ opts=opts||{};
+ return new Promise(resolve=>{
+  const back=document.createElement('div');back.className='yardhub-confirm-back';
+  const box=document.createElement('div');box.className='yardhub-confirm-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  const h=document.createElement('h2');h.textContent=opts.title||'Are you sure?';box.appendChild(h);
+  if(opts.body){const p=document.createElement('p');p.textContent=opts.body;box.appendChild(p)}
+  let input=null;
+  if(opts.input||opts.typed){
+   const lab=document.createElement('label');lab.className='yardhub-confirm-label';
+   lab.textContent=opts.typed?('Type "'+opts.typed+'" exactly to confirm'):(opts.inputLabel||'Type here');
+   input=document.createElement('input');input.type='text';input.placeholder=opts.typed?opts.typed:(opts.inputPlaceholder||'');input.value=opts.value||'';input.autocomplete='off';
+   lab.appendChild(input);box.appendChild(lab);
+  }
+  const row=document.createElement('div');row.className='yardhub-confirm-actions';
+  const ok=document.createElement('button');ok.type='button';ok.className='yardhub-confirm-btn'+(opts.danger?' yardhub-confirm-danger':' yardhub-confirm-ok');ok.textContent=opts.confirmLabel||'OK';
+  if(!opts.hideCancel){
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='yardhub-confirm-btn yardhub-confirm-cancel';cancel.textContent=opts.cancelLabel||'CANCEL';
+   cancel.onclick=()=>finish(opts.input||opts.typed?null:false);row.appendChild(cancel);
+  }
+  if(opts.typed){ok.disabled=true;input.addEventListener('input',()=>{ok.disabled=input.value.trim()!==opts.typed})}
+  row.appendChild(ok);box.appendChild(row);back.appendChild(box);document.body.appendChild(back);
+  let done=false,pushed=false;
+  if(window.YARDHUB_MODAL_HISTORY){window.YARDHUB_MODAL_HISTORY.push();pushed=true}
+  const closer=()=>{if(back.isConnected){finish(false,true);return true}return false};
+  window.YARDHUB_MODAL_CLOSERS.push(closer);
+  const finish=(v,viaBack)=>{
+   if(done)return;done=true;document.removeEventListener('keydown',onKey,true);back.remove();
+   if(pushed&&!viaBack)window.YARDHUB_MODAL_HISTORY.back();
+   resolve(v)};
+  const onKey=e=>{if(e.key==='Escape'){e.stopPropagation();finish(opts.input||opts.typed?null:false)}};
+  document.addEventListener('keydown',onKey,true);
+  back.addEventListener('click',e=>{if(e.target===back)finish(opts.input||opts.typed?null:false)});
+  ok.onclick=()=>finish(opts.input?input.value:true);
+  (opts.danger?row.querySelector('.yardhub-confirm-cancel')||ok:ok).focus();
+ });
+}
+window.yardhubConfirm=function(opts){return yardhubConfirmDialog(opts)};
+window.yardhubAlert=function(msg){return yardhubConfirmDialog({title:'Please note',body:String(msg),confirmLabel:'OK',hideCancel:true}).then(()=>{})};
+window.yardhubPrompt=function(opts){return yardhubConfirmDialog(Object.assign({input:true},opts))};
+window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.assign({typed:opts.expected},opts))};
+}
+
   const $=id=>document.getElementById(id);
   const API=()=>window.YARD_HUB_SETTINGS_API||'';
   const roles=['OWNER','DEVACC','ADMIN','MANAGER','SUPERVISOR','MECHANIC','USER','SPECTATOR'];
@@ -17,6 +89,7 @@
   const allRoles=()=>[...roles.filter(role=>!(workingPayload?.retiredTiers||[]).includes(role)),...(Array.isArray(workingPayload?.customTiers)?workingPayload.customTiers:[])];
   let state=null,workingPayload=null,editingUsername=null,saving=false,myHubTier=null,myCanManageSettings=false,accessRefresh=null;
   let editingYardRoleId=null,editingYardRoleVersion=0,workingYardRolePermissions=[],yardRoleOriginal=null,myRootsAuthority=null,rootsState=null,editingYardRoleBulletinDefaulted=false;
+  let yardUserOriginal=null; // F-S19: ADD/EDIT USER dirty-check snapshot (copied from the worksite-role form).
 
   function currentSession(){return window.DowntimeCentral?.session||null}
   function currentUser(){return currentSession()?.user||null}
@@ -203,6 +276,9 @@
     if(view==='roles')renderYardRoleCards();
     if(view==='roots')loadRootsState().catch(error=>setStatus(error.message||'Unable to load ROOTS directory.','error'));
   }
+  let settingsModalHistoryPushed=false;
+  function settingsModalHistoryPush(){if(settingsModalHistoryPushed)return;if(window.YARDHUB_MODAL_HISTORY){window.YARDHUB_MODAL_HISTORY.push();settingsModalHistoryPushed=true}}
+  function settingsModalHistoryBack(){if(!settingsModalHistoryPushed)return;settingsModalHistoryPushed=false;if(window.YARDHUB_MODAL_HISTORY)window.YARDHUB_MODAL_HISTORY.back()}
   async function openSettings(){
     setStatus('VERIFYING STAFF MANAGEMENT ACCESS…');
     try{
@@ -239,8 +315,8 @@
     }catch(error){setStatus(error.message||'Unable to open USER management.','error')}
   }
   window.openYardHubStaffManagementUsers=openStaffUserManagement;
-  function closeSettings(){
-    if(hasUnsavedTierChanges()&&!window.confirm('Discard unsaved WS PILOT permission changes?'))return;
+  async function closeSettings(){
+    if(hasUnsavedTierChanges()&&!(await window.yardhubConfirm({title:'Discard unsaved permission changes?',body:'You changed WS PILOT permissions but did not save them. Leave without saving?',confirmLabel:'DISCARD CHANGES',danger:true})))return;
     setHomeVisible(false);showSettingsHome();setStatus('');
   }
   function closeStaffManagementWorkspace(){
@@ -371,7 +447,7 @@
       if(rootAuthority()==='DEV1'&&user.userId&&user.staffId&&!user.rootsClass&&user.enabled!==false&&user.provisioningState!=='YARD_ROLE_PENDING'){
         const rootButton=element('button','yard-hub-small-button','ASSIGN ADMIN ROOTS');rootButton.type='button';rootButton.disabled=saving;
         rootButton.addEventListener('click',async()=>{
-          if(!window.confirm('Assign protected ADMIN authority to '+user.username+'?'))return;
+          if(!(await window.yardhubConfirm({title:'Assign ADMIN authority?',body:'Assign protected ADMIN authority to '+user.username+'? They will be able to manage admins.',confirmLabel:'ASSIGN ADMIN',danger:true})))return;
           setBusy(true);setStatus('ASSIGNING ADMIN ROOTS…');
           try{await callApi('roots-manage',{userId:user.userId,staffId:user.staffId,lifecycleAction:'ASSIGN',rootsClass:'ADMIN',version:user.rootsStatus==='REVOKED'?user.rootsVersion:undefined});await loadState();setStatus('ADMIN ROOTS ASSIGNED.','ok')}
           catch(error){setStatus(error.message||'Unable to assign ADMIN ROOTS.','error')}
@@ -436,7 +512,7 @@
     $('yardHubStaffStationLocked').checked=false;$('yardHubStaffOnSite').checked=true;
     const hasRoles=populateYardRoles(user?.requestedYardRoleId||user?.yardRoleId||'');
     $('yardHubUserYardRole').disabled=isPending||state?.canAssignUserRoles!==true;
-    $('yardHubUserModal').hidden=false;
+    $('yardHubUserModal').hidden=false;settingsModalHistoryPush();
     $('yardHubUserModalTitle').textContent=user?'EDIT USER':'ADD USER';
     $('yardHubUserUsername').value=user?.username||'';
     $('yardHubUserUsername').disabled=!!user||(!canManageCentralUsers&&state?.canManageStaffUsers!==true);
@@ -465,6 +541,7 @@
           :hasRoles
             ?'A new user gets a staff profile and one job role. No old tier is given.'
             :'No job roles are active yet, so new users cannot be added. Create or turn on a Worksite Role first.';
+    yardUserOriginal=JSON.stringify({username:$('yardHubUserUsername').value,display:$('yardHubUserDisplay').value,yardRole:$('yardHubUserYardRole').value,enabled:$('yardHubUserEnabled').checked,department:$('yardHubStaffDepartment').value,staffRole:$('yardHubStaffRole').value,station:$('yardHubStaffStation').value,stationLocked:$('yardHubStaffStationLocked').checked,onSite:$('yardHubStaffOnSite').checked});
     $('yardHubUserSave').textContent=user?'SAVE USER':'ADD USER';
     $('yardHubUserSave').disabled=!user&&!hasRoles;
     $('yardHubUserStatus').hidden=!user||state?.canManageUserAccounts!==true;
@@ -481,10 +558,10 @@
     const input=$('yardHubUserRemoveConfirm');input.value='';input.placeholder=user.username;
     const staffInput=$('yardHubUserRemoveStaffConfirm');if(staffInput)staffInput.value='';
     $('yardHubUserRemoveExecute').disabled=true;$('yardHubUserRemoveHint').textContent='';
-    $('yardHubUserRemoveModal').hidden=false;input.focus();
+    $('yardHubUserRemoveModal').hidden=false;settingsModalHistoryPush();input.focus();
   }
   function closeRemoveUserModal(){
-    $('yardHubUserRemoveModal').hidden=true;removingUser=null;
+    $('yardHubUserRemoveModal').hidden=true;removingUser=null;settingsModalHistoryBack();
     $('yardHubUserRemoveForm').reset();
   }
   async function removeUser(event){
@@ -514,8 +591,11 @@
       $('yardHubUserRemoveExecute').disabled=String($('yardHubUserRemoveConfirm').value||'')!==user.username;
     }finally{setBusy(false);if(removingUser)$('yardHubUserRemoveExecute').disabled=String($('yardHubUserRemoveConfirm').value||'')!==removingUser.username}
   }
-  function closeUserModal(){
-    $('yardHubUserModal').hidden=true;editingUsername=null;
+  function userFormSnapshot(){return JSON.stringify({username:$('yardHubUserUsername').value,display:$('yardHubUserDisplay').value,yardRole:$('yardHubUserYardRole').value,enabled:$('yardHubUserEnabled').checked,department:$('yardHubStaffDepartment').value,staffRole:$('yardHubStaffRole').value,station:$('yardHubStaffStation').value,stationLocked:$('yardHubStaffStationLocked').checked,onSite:$('yardHubStaffOnSite').checked})}
+  async function closeUserModal(){
+    const modal=$('yardHubUserModal');if(!modal||modal.hidden)return;
+    if(yardUserOriginal!==null&&userFormSnapshot()!==yardUserOriginal&&!(await window.yardhubConfirm({title:'Discard unsaved user changes?',body:'You changed this user but did not save. Leave without saving?',confirmLabel:'DISCARD CHANGES',danger:true})))return;
+    modal.hidden=true;editingUsername=null;yardUserOriginal=null;settingsModalHistoryBack();
     $('yardHubUserForm').reset();
   }
   async function saveUser(event){
@@ -605,7 +685,7 @@
       if(!canonicalIdentity&&String(persistedUser.hubTier||'').toUpperCase()!==hubTier){
         throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the WS PILOT tier. The change is NOT confirmed as saved.');
       }
-      closeUserModal();
+      yardUserOriginal=null;closeUserModal();
       setStatus((isNew||pendingProvisioning)&&!enabled
         ?'USER + STAFF SAVED WITH A PENDING WORKSITE ROLE AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY. ACCOUNT REMAINS INACTIVE.'
         :(isNew||pendingProvisioning)?'USER, STAFF AND CANONICAL WORKSITE ROLE VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.'
@@ -621,7 +701,7 @@
   async function setUserEnabled(user,enabled){
     if(saving||!state||state.canManageUserAccounts!==true||String(user.username).toLowerCase()===String(currentUser()?.username||'').toLowerCase())return;
     const action=enabled?'RE-ENABLE':'DISABLE';
-    if(!window.confirm(action+' '+user.username+'? This will revoke their current sessions.'))return;
+    if(!(await window.yardhubConfirm({title:action+' this account?',body:action+' '+user.username+'? This will sign them out of every device they are signed in on.',confirmLabel:action+' ACCOUNT',danger:true})))return;
     setBusy(true);setStatus((enabled?'RE-ENABLING ':'DISABLING ')+user.username+'…');
     try{
       if(user.provisioningState==='YARD_ROLE_PENDING'&&enabled){
@@ -708,7 +788,7 @@
         classification.addEventListener('change',()=>{change.disabled=saving||classification.value===item.rootsClass});
         change.addEventListener('click',()=>manageRoot(item,'RECLASSIFY',classification.value));
         const revoke=element('button','yard-hub-small-button danger','REVOKE');revoke.type='button';revoke.disabled=saving;
-        revoke.addEventListener('click',()=>{if(window.confirm('Revoke protected ROOTS authority for '+item.username+'?'))manageRoot(item,'REVOKE',item.rootsClass)});
+        revoke.addEventListener('click',async()=>{if(await window.yardhubConfirm({title:'Revoke this authority?',body:'Revoke protected ROOTS authority for '+item.username+'? They will lose the ability to manage admins.',confirmLabel:'REVOKE AUTHORITY',danger:true}))manageRoot(item,'REVOKE',item.rootsClass)});
         actions.append(classification,change,revoke);
       }else{
         const restore=element('button','yard-hub-small-button','RESTORE');restore.type='button';restore.disabled=saving;
@@ -836,7 +916,10 @@
         const target=workingYardRolePermissions.find(item=>item.department===department);
         if(target)applyYardRoleLevel(target,select.value);
       });
-      label.appendChild(select);row.appendChild(label);
+      const explainer=element('p','yardhub-role-explainer','');
+      const explain=()=>{const v=select.value;explainer.textContent=v==='OFF'?window.YARDHUB_WORDING.ROLE_OFF:v==='READ ONLY'?window.YARDHUB_WORDING.ROLE_READ:v==='INPUT'?window.YARDHUB_WORDING.ROLE_INPUT:v==='EDIT'?window.YARDHUB_WORDING.ROLE_EDIT:v==='MANAGE'?window.YARDHUB_WORDING.ROLE_MANAGE:''};
+      select.addEventListener('change',explain);explain();
+      label.appendChild(select);row.appendChild(label);row.appendChild(explainer);
       host.appendChild(row);
     });
   }
@@ -902,14 +985,14 @@
     setRoleModalError('');
     renderYardRolePermissionControls();
     renderRoleModalNotes();
-    $('yardHubRoleModal').hidden=false;
+    $('yardHubRoleModal').hidden=false;settingsModalHistoryPush();
     $('yardHubRoleName').focus();
   }
-  function closeYardRoleModal(){
+  async function closeYardRoleModal(){
     const modal=$('yardHubRoleModal');if(!modal||modal.hidden)return;
     const current=JSON.stringify({name:$('yardHubRoleName').value.trim(),description:$('yardHubRoleDescription').value.trim(),status:$('yardHubRoleStatus').value,permissions:workingYardRolePermissions});
-    if(current!==yardRoleOriginal&&!window.confirm('Discard unsaved WORKSITE ROLE changes?'))return;
-    modal.hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
+    if(current!==yardRoleOriginal&&!(await window.yardhubConfirm({title:'Discard unsaved role changes?',body:'You changed this worksite role but did not save. Leave without saving?',confirmLabel:'DISCARD CHANGES',danger:true})))return;
+    modal.hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;settingsModalHistoryBack();
   }
   async function saveYardRole(event){
     event?.preventDefault();
@@ -927,7 +1010,7 @@
         const consequence=status!=='ACTIVE'
           ?'A '+status+' role cannot be resolved, so those users will not be able to sign in to modules until the role is ACTIVE again (or they are reassigned).'
           :'The changed matrix changes what those users can open.';
-        if(!window.confirm('This role is assigned to '+assignees+' user'+(assignees===1?'':'s')+'. '+consequence+' Save anyway?'))return;
+        if(!(await window.yardhubConfirm({title:'Save this role anyway?',body:'This role is given to '+assignees+' user'+(assignees===1?'':'s')+'. '+consequence,confirmLabel:'SAVE ROLE ANYWAY',danger:true})))return;
       }
     }
     setBusy(true);setStatus('SAVING WORKSITE ROLE…');
@@ -940,7 +1023,7 @@
         JSON.stringify(normalisePermissions(persistedRole.permissions||[]))!==JSON.stringify(normalisePermissions(workingYardRolePermissions))){
         throw new Error('GitHub accepted the WORKSITE ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. WORKSITE ROLE is NOT confirmed as saved.');
       }
-      $('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
+      settingsModalHistoryBack();$('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
       setStatus('WORKSITE ROLE AND EIGHT-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
       setRoleModalError(error.message||'Unable to save WORKSITE ROLE.');
@@ -990,9 +1073,9 @@
       card.appendChild(table);host.appendChild(card);
     });
   }
-  function addCustomTier(){
+  async function addCustomTier(){
     if(!isRootAdmin()||!workingPayload)return;
-    const raw=window.prompt('NEW CUSTOM WS PILOT TIER — use 2–24 letters, numbers or underscores.');
+    const raw=await window.yardhubPrompt({title:'New custom WS PILOT tier',body:'Use 2–24 letters, numbers or underscores.',inputLabel:'TIER NAME',confirmLabel:'ADD TIER'});
     if(raw===null)return;
     const name=raw.trim().toUpperCase().replace(/[ -]+/g,'_');
     if(!/^[A-Z][A-Z0-9_]{1,23}$/.test(name)||roles.includes(name)){setStatus('Tier name invalid or reserved.','error');return}
@@ -1001,11 +1084,11 @@
     workingPayload.tiers[name]={floor:'NONE',checkSheets:'NONE',repairMaintenance:'NONE',repairMaintenanceMachinery:'NONE'};
     renderTierCards();updateTierSaveState();setStatus('CUSTOM TIER ADDED. SAVE PERMISSIONS TO PUBLISH IT.','ok');
   }
-  function deleteTier(role){
+  async function deleteTier(role){
     if(!isRootAdmin()||['OWNER','DEVACC'].includes(role)||!allRoles().includes(role))return;
     const assigned=Object.entries(state?.userTiers||{}).filter(([,tier])=>String(tier).toUpperCase()===role).length;
     if(assigned){setStatus('REASSIGN '+assigned+' USER(S) BEFORE DELETING '+role+'.','error');return}
-    if(!window.confirm('Delete '+role+' tier? Its permission profile will be removed when you save.'))return;
+    if(!(await window.yardhubConfirm({title:'Delete this tier?',body:'Delete '+role+' tier? Its permission profile will be removed when you save.',confirmLabel:'DELETE TIER',danger:true})))return;
     if(roles.includes(role))workingPayload.retiredTiers=[...(workingPayload.retiredTiers||[]),role];
     else workingPayload.customTiers=(workingPayload.customTiers||[]).filter(name=>name!==role);
     delete workingPayload.tiers[role];
@@ -1046,12 +1129,12 @@
     if(confirmation!=='KEEP DEV - CLEAR USERS STAFF PHOTOS'){
       setStatus('Type KEEP DEV - CLEAR USERS STAFF PHOTOS exactly to confirm.','error');return;
     }
-    if(!window.confirm('PERMANENT DIRECTORY RESET: remove every USER except the existing DEV, every STAFF profile and roster entry, every STAFF photo object, and all GitHub STAFF original PNGs. DEV keeps the same immutable ID, PIN and current session. DEV1 and ADMIN remain role definitions only. Operational records, ordinary WORKSITE ROLE definitions and department permissions are retained. Continue?'))return;
+    if(!(await window.yardhubConfirm({title:'Wipe every user and staff record?',body:'This removes every USER except DEV, every STAFF profile and roster entry, every STAFF photo, and all GitHub STAFF original photos. DEV keeps the same ID, PIN and session. DEV1 and ADMIN stay as role names only. Work records, worksite roles and department permissions stay.',confirmLabel:'YES — WIPE EVERYTHING',cancelLabel:'CANCEL — DO NOTHING',danger:true})))return;
     setBusy(true);setStatus('VERIFYING DEV AND CLEARING USER / STAFF DATA…');
     try{
       if(!window.DowntimeCentral?.resetIdentities)throw new Error('Central identity reset action is unavailable. Refresh the application.');
       const result=await window.DowntimeCentral.resetIdentities({confirmation,currentDevPin});
-      window.alert('RESET COMPLETE.\n\nExisting DEV identity retained: '+(result.devUserId||currentUser()?.userId||'verified')+'\nRemoved USER accounts: '+(result.removedUserCount??'verified')+'\nRemoved STAFF profiles: '+(result.removedStaffProfileCount??'verified')+'\nRemoved STAFF roster entries: '+(result.removedStaffRosterCount??'verified')+'\nDeleted STAFF photo objects: '+(result.staffPhotoObjectsRemoved??'verified')+'\nDeleted GitHub STAFF originals: '+(result.staffOriginalsDeleted??'verified')+'\n\nDEV credentials and this session remain unchanged. DEV1 and ADMIN are protected ROOTED role definitions only.');
+      await window.yardhubAlert('RESET COMPLETE. DEV identity kept: '+(result.devUserId||currentUser()?.userId||'verified')+'. Removed USER accounts: '+(result.removedUserCount??'verified')+'. Removed STAFF profiles: '+(result.removedStaffProfileCount??'verified')+'. Removed STAFF roster entries: '+(result.removedStaffRosterCount??'verified')+'. Deleted STAFF photo objects: '+(result.staffPhotoObjectsRemoved??'verified')+'. Deleted GitHub STAFF originals: '+(result.staffOriginalsDeleted??'verified')+'. DEV credentials and this session are unchanged. DEV1 and ADMIN stay as role names only.');
       window.location.reload();
     }catch(error){
       setStatus(error.message||'Identity reset failed. Verify the server response before retrying.','error');
@@ -1095,13 +1178,13 @@
     $('yardHubStaffDepartment')?.addEventListener('change',syncStaffRoleOptions);
     $('yardHubUserStatus')?.addEventListener('click',()=>{
       const user=state?.users?.find(item=>item.username===editingUsername);
-      if(user)setUserEnabled(user,user.enabled===false).then(()=>closeUserModal());
+      if(user)setUserEnabled(user,user.enabled===false).then(()=>{yardUserOriginal=null;closeUserModal()});
     });
     $('yardHubTierSave')?.addEventListener('click',saveTierSettings);
     $('yardHubCustomTierAdd')?.addEventListener('click',addCustomTier);
-    $('yardHubTierReset')?.addEventListener('click',()=>{
+    $('yardHubTierReset')?.addEventListener('click',async()=>{
       if(!state||!hasUnsavedTierChanges())return;
-      if(!window.confirm('Discard unsaved permission changes?'))return;
+      if(!(await window.yardhubConfirm({title:'Discard unsaved permission changes?',body:'You changed WS PILOT permissions but did not save them. Throw the changes away?',confirmLabel:'DISCARD CHANGES',danger:true})))return;
       workingPayload=JSON.parse(JSON.stringify(state.tierPermissions));
       renderTierCards();updateTierSaveState();setStatus('');
     });
@@ -1111,6 +1194,7 @@
     window.addEventListener('yardhub:manual-refresh',event=>{const screen=$('yardHubSettingsScreen');if(screen&&!screen.hidden)event.detail?.waitUntil?.(loadState().then(()=>renderUsers()).catch(error=>setStatus(error.message||'Manual refresh failed.','error')))});
     if(window.YARDHUB_GITHUB_CONNECTED)configureButton().catch(()=>{});
   }
+  if(window.YARDHUB_MODAL_CLOSERS)window.YARDHUB_MODAL_CLOSERS.push(()=>{const u=$('yardHubUserModal');if(u&&!u.hidden){u.hidden=true;editingUsername=null;yardUserOriginal=null;$('yardHubUserForm').reset();settingsModalHistoryPushed=false;return true}const r=$('yardHubUserRemoveModal');if(r&&!r.hidden){r.hidden=true;removingUser=null;settingsModalHistoryPushed=false;return true}const m=$('yardHubRoleModal');if(m&&!m.hidden){m.hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;settingsModalHistoryPushed=false;return true}return false});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
   else bind();
 })();

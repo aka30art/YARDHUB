@@ -10,10 +10,17 @@
 .gatelog-kpis{display:grid;grid-template-columns:repeat(2,minmax(145px,1fr));gap:10px;flex:0 1 440px;min-width:0}
 .gatelog-kpi{background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;padding:12px 16px;min-width:0;box-shadow:0 5px 16px #0002}
 .gatelog-kpi strong{display:block;font-size:26px;color:#ffd21a;font-weight:950;line-height:1.1}
+.gatelog-kpi.is-active{border-color:#ffd21a;background:linear-gradient(145deg,#3b3217,#241d0e)}
+button.gatelog-kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.gatelog-kpi:focus-visible{outline:3px solid #58a9ff;outline-offset:2px}
+.skips-row .gatelog-row-chevron{flex:0 0 auto;color:#ffd21a;font-size:22px;font-weight:950;line-height:1}
+.gatelog-row.skips-row{grid-template-columns:minmax(0,1fr) auto}
+.gatelog-row.skips-row:focus-visible{outline:3px solid #58a9ff;outline-offset:2px}
+.gatelog-kpi.is-active span{color:#ffd21a}
 .gatelog-kpi span{display:block;margin-top:5px;font-size:10px;color:#9eafbe;font-weight:850;letter-spacing:.65px}
 .gatelog-toolbar-spacer{flex:1 1 auto;min-width:18px}
 .gatelog-toolbar-actions{display:flex;align-items:stretch;gap:9px}
-.gatelog-action{min-width:132px;padding:12px 17px;border:1px solid #63768a;border-radius:10px;background:linear-gradient(145deg,#10273d,#0a1d30);color:#f4f7fa;font-size:11px;font-weight:950;letter-spacing:.6px}
+.gatelog-action{min-width:132px;min-height:44px;padding:12px 17px;border:1px solid #63768a;border-radius:10px;background:linear-gradient(145deg,#10273d,#0a1d30);color:#f4f7fa;font-size:11px;font-weight:950;letter-spacing:.6px}
 .gatelog-action:hover{border-color:#ffd21a;background:#142b40}
 .gatelog-action-primary{background:#ffd21a;border-color:#ffd21a;color:#102033}
 .gatelog-action-primary:hover{background:#ffe05a;color:#102033}
@@ -39,7 +46,7 @@
 .gatelog-panel{background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #344d60;border-radius:13px;padding:15px;min-width:0;box-shadow:0 8px 22px #0002}
 .gatelog-panel h2{margin:0 0 12px}
 .gatelog-field{display:grid;gap:5px;margin:9px 0}
-.gatelog-field label{font-size:10px;color:#9eafbe;font-weight:850;letter-spacing:.45px}
+.gatelog-field label{font-size:12px;color:#9eafbe;font-weight:850;letter-spacing:.45px}
 .gatelog-field input,.gatelog-field select,.gatelog-field textarea,.gatelog-search{width:100%;min-height:42px;background:#091721;color:var(--text);border:1px solid #334b5c;border-radius:8px;padding:9px 10px}
 .gatelog-waste{display:flex;flex-wrap:wrap;gap:7px}
 .gatelog-chip{display:flex;gap:6px;align-items:center;padding:7px 9px;border:1px solid #344d60;border-radius:8px;font-size:11px;background:#091721}
@@ -52,7 +59,7 @@
 .gatelog-message{padding:9px 11px;border-radius:8px;background:#102c3a;color:#b8d9e8;margin:8px 0}
 .gatelog-message.error{background:#351c20;color:#ffb7ad}
 @media(max-width:760px){.gatelog-toolbar{flex-wrap:wrap}.gatelog-kpis{flex:1 1 100%}.gatelog-toolbar-spacer{display:none}.gatelog-toolbar-actions{width:100%}.gatelog-action{flex:1}.gatelog-lower-grid{grid-template-columns:1fr}}
-@media(max-width:520px){.gatelog-screen{padding:10px}.gatelog-kpi{padding:11px}.gatelog-kpi strong{font-size:23px}.gatelog-kpi span{font-size:9px}.gatelog-toolbar-actions{gap:7px}.gatelog-action{min-width:0;padding:12px 8px;font-size:10px}.gatelog-register-heading{padding:12px}.gatelog-table{min-width:640px}.gatelog-table th,.gatelog-table td{padding:10px 9px}.gatelog-panel{padding:12px}}
+@media(max-width:520px){.gatelog-screen{padding:10px}.gatelog-kpi{padding:11px}.gatelog-kpi strong{font-size:23px}.gatelog-kpi span{font-size:9px}.gatelog-toolbar-actions{gap:7px}.gatelog-action{min-width:0;padding:12px 8px;font-size:12px}.gatelog-register-heading{padding:12px}.gatelog-table{min-width:640px}.gatelog-table th,.gatelog-table td{padding:10px 9px}.gatelog-panel{padding:12px}}
 
 .gatelog-statistics{margin-top:14px;padding:15px;border:1px solid #344d60;border-radius:13px;background:linear-gradient(145deg,#142735,#0d1b26);box-shadow:0 8px 22px #0002}
 .gatelog-statistics-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
@@ -65,47 +72,52 @@
 .gatelog-stat small{display:block;margin-top:5px;color:#91a4b5;font-size:10px}
 .gatelog-modal[hidden]{display:none}
 .gatelog-modal{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px}
+@media(max-width:520px){.gatelog-modal{place-items:end center;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 .gatelog-modal-backdrop{position:absolute;inset:0;background:#020a10d9;backdrop-filter:blur(5px)}
-.gatelog-modal-window{position:relative;z-index:1;width:min(720px,100%);max-height:min(88vh,900px);overflow:auto;border:1px solid #496176;border-radius:16px;background:linear-gradient(145deg,#142b3b,#091722);box-shadow:0 24px 90px #0009;padding:clamp(16px,3vw,24px)}
+.gatelog-modal-window{position:relative;z-index:1;width:min(720px,100%);max-height:min(88dvh,900px);overflow:auto;border:1px solid #496176;border-radius:16px;background:linear-gradient(145deg,#142b3b,#091722);box-shadow:0 24px 90px #0009;padding:clamp(16px,3vw,24px)}
 .gatelog-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #344d60;margin-bottom:16px}
 .gatelog-modal-head h2{font-size:20px;margin:3px 0 0;font-weight:950;letter-spacing:.5px}
-.gatelog-modal-close{width:38px;height:38px;border:1px solid #526a7c;border-radius:9px;background:#0a1b28;color:#fff;font-size:25px;line-height:1}
+.gatelog-modal-close{width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #526a7c;border-radius:9px;background:#0a1b28;color:#fff;font-size:25px;line-height:1}
 .gatelog-modal-intro{color:#b8c6d0;font-size:13px;margin:0 0 14px}
 .gatelog-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .gatelog-choice{display:grid;gap:10px;text-align:left;min-height:132px;padding:18px;border:1px solid #526a7c;border-radius:12px;background:#0a1b28;color:#f4f7fa}
 .gatelog-choice:hover{border-color:#ffd21a}
 .gatelog-choice strong{font-size:13px;color:#ffd21a;letter-spacing:.5px}
 .gatelog-choice span{font-size:12px;line-height:1.5;color:#aebdca}
-.gatelog-modal-toolbar{display:flex;gap:8px;margin-bottom:12px}
+.gatelog-modal-toolbar{display:flex;gap:8px;margin-bottom:12px;position:sticky;top:0;z-index:2;padding-top:4px;background:linear-gradient(180deg,#142b3bee,#091722)}
 .gatelog-modal-toolbar .gatelog-search{flex:1;min-width:0}
-.gatelog-secondary{padding:10px 14px;border:1px solid #526a7c;border-radius:8px;background:#102638;color:#e8edf1;font-size:11px;font-weight:850}
+.gatelog-secondary{min-height:44px;padding:10px 14px;border:1px solid #526a7c;border-radius:8px;background:#102638;color:#e8edf1;font-size:11px;font-weight:850}
 .gatelog-catalogue-list{display:grid;gap:8px}
 .gatelog-customer-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border:1px solid #344d60;border-radius:10px;background:#0a1b28}
 .gatelog-customer-card-main{min-width:0}
 .gatelog-customer-card strong,.gatelog-customer-card span,.gatelog-customer-card small{display:block;overflow-wrap:anywhere}
 .gatelog-customer-card strong{font-size:13px;color:#f4f7fa}
 .gatelog-customer-card span{margin-top:4px;font-size:11px;color:#c1cdd6}
-.gatelog-customer-card small{margin-top:5px;font-size:10px;color:#91a4b5}
+.gatelog-customer-card small{margin-top:5px;font-size:12px;color:#91a4b5}
 .gatelog-customer-card button{white-space:nowrap}
 .gatelog-visit-form{display:grid;gap:12px}
 .gatelog-visit-form .gatelog-field{margin:0}
 .gatelog-visit-form input[readonly]{opacity:.78}
 .gatelog-waste-fieldset{border:1px solid #344d60;border-radius:10px;padding:12px;min-width:0}
-.gatelog-waste-fieldset legend{padding:0 5px;color:#9eafbe;font-size:10px;font-weight:850;letter-spacing:.45px}
+.gatelog-waste-fieldset legend{padding:0 5px;color:#9eafbe;font-size:12px;font-weight:850;letter-spacing:.45px}
 .gatelog-custom-waste{margin:12px 0 0}
-.gatelog-custom-waste span{font-size:10px;color:#9eafbe;font-weight:850}
+.gatelog-custom-waste span{font-size:12px;color:#9eafbe;font-weight:850}
 .gatelog-form-actions{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap}
-/* BATCH 1 (F-B4): keep SAVE / CANCEL visible while a long form scrolls — the same
-   sticky pattern as the DOWNTIME entry modal, with the window's own background. */
-.gatelog-modal-window .gatelog-form-actions{position:sticky;bottom:0;z-index:2;margin-top:12px;padding-top:12px;background:linear-gradient(180deg,#142b3bee,#091722)}
+/* BATCH 2 (H1, supersedes Batch 1 F-B4): the Batch 1 per-pattern sticky
+   footer is now the shared shell footer — same pinned SAVE/CANCEL
+   behaviour, but the selector also covers any .gatelog-form-actions inside
+   the shared .yardhub-modal-shell, so future shells get it for free. */
+.gatelog-modal-window .gatelog-form-actions,.yardhub-modal-shell .gatelog-form-actions{position:sticky;bottom:0;z-index:2;margin-top:12px;padding-top:12px;background:linear-gradient(180deg,#142b3bee,#091722)}
 .gatelog-modal-window .gatelog-detail-actions{display:grid;gap:12px}
 /* BATCH 1 (F-B5/F-B8): a real danger style for REMOVE / PERMANENTLY DELETE inside the shared modal. */
 .gatelog-modal-window .gatelog-action.danger,.gatelog-screen .gatelog-modal-window .gatelog-action.danger{border-color:#874b43;color:#ff9d8f;background:#2b1a17}
-.gatelog-form-note{margin:0;color:#91a4b5;font-size:10px}
+.gatelog-form-note{margin:0;color:#91a4b5;font-size:12px}
+.yardhub-required-tag{display:inline-block;margin-left:8px;padding:2px 7px;border:1px solid #d9ad19;border-radius:6px;background:#3b3217;color:#ffd21a;font-size:10px;font-weight:950;letter-spacing:.6px;vertical-align:middle}
+.yardhub-field-error{margin:6px 0 0;color:#ffb7ad;font-size:12px;font-weight:850}
 .gatelog-form-error{padding:9px 11px;border-radius:8px;background:#351c20;color:#ffb7ad;font-size:12px}
 body.gatelog-modal-open{overflow:hidden}
 @media(max-width:760px){.gatelog-statistics-grid{grid-template-columns:1fr}.gatelog-stat{padding:11px}.gatelog-stat strong{margin-top:4px}.gatelog-choice-grid{grid-template-columns:1fr}.gatelog-choice{min-height:95px}}
-@media(max-width:520px){.gatelog-statistics{padding:12px}.gatelog-statistics-heading{align-items:flex-start;flex-direction:column}.gatelog-modal{padding:8px}.gatelog-modal-window{max-height:94vh;border-radius:12px;padding:14px}.gatelog-customer-card{grid-template-columns:1fr}.gatelog-customer-card button{width:100%}.gatelog-modal-toolbar{flex-wrap:wrap}.gatelog-modal-toolbar .gatelog-search{flex-basis:100%}}
+@media(max-width:520px){.gatelog-statistics{padding:12px}.gatelog-statistics-heading{align-items:flex-start;flex-direction:column}.gatelog-modal{padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));align-items:end}.gatelog-modal-window{max-height:94dvh;border-radius:12px;padding:14px}.gatelog-customer-card{grid-template-columns:1fr}.gatelog-customer-card button{width:100%}.gatelog-modal-toolbar{flex-wrap:wrap}.gatelog-modal-toolbar .gatelog-search{flex-basis:100%}}
 
 
 /* GATELOG — R&M HERO HEADER ALIGNMENT */
@@ -132,7 +144,7 @@ body.gatelog-modal-open{overflow:hidden}
  .gatelog-hero-top{gap:8px}
  .gatelog-brand-name{font-size:18px}
  .gatelog-hero-actions{gap:6px}
- .gatelog-session-label{max-width:116px;font-size:8px;letter-spacing:.45px}
+ .gatelog-session-label{max-width:116px;font-size:11px;letter-spacing:.45px}
  .gatelog-session-label strong{font-size:13px}
  .gatelog-hero-icon{width:48px;height:48px;min-width:48px;border-radius:11px}
  .gatelog-hero-icon svg{width:23px;height:23px}
@@ -141,9 +153,10 @@ body.gatelog-modal-open{overflow:hidden}
  .gatelog-hero-title p{font-size:clamp(9px,2.4vw,12px);letter-spacing:1.5px;line-height:1.4}
 }
 @media(max-width:380px){
+ .gatelog-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .gatelog-hero{padding-left:12px;padding-right:12px}
- .gatelog-session-label{max-width:88px;font-size:7px}
- .gatelog-hero-icon{width:43px;height:43px;min-width:43px}
+ .gatelog-session-label{max-width:88px;font-size:11px}
+ .gatelog-hero-icon{width:44px;height:44px;min-width:44px}
  .gatelog-hero-title{margin-top:48px}
 }
 
@@ -164,16 +177,17 @@ body.gatelog-modal-open{overflow:hidden}
 .gatelog-new-visit-row{display:flex;justify-content:flex-end;margin:0 0 14px}
 .gatelog-new-visit-row .gatelog-action{min-width:180px}
 .gatelog-period-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:13px 0}
-.gatelog-period-tab{min-width:0;min-height:38px;padding:8px 5px;border:1px solid #40586a;border-radius:8px;background:#091b28;color:#b9c7d0;font-size:9px;font-weight:950;letter-spacing:.45px}
+.gatelog-period-tab{min-width:0;min-height:44px;padding:8px 5px;border:1px solid #40586a;border-radius:8px;background:#091b28;color:#b9c7d0;font-size:12px;font-weight:950;letter-spacing:.45px}
 .gatelog-period-tab.is-active{border-color:#ffd21a;background:#ffd21a;color:#102033}
 .gatelog-statistics-panel{margin-top:14px}
-@media(max-width:520px){.gatelog-collapsible>summary{min-height:54px;padding:12px}.gatelog-collapsible-body{padding:0 11px 12px}.gatelog-period-tabs{gap:5px}.gatelog-period-tab{font-size:8px;letter-spacing:.2px}.gatelog-new-visit-row .gatelog-action{width:100%}.gatelog-day-row{font-size:11px}}
+@media(max-width:520px){.gatelog-collapsible>summary{min-height:54px;padding:12px}.gatelog-collapsible-body{padding:0 11px 12px}.gatelog-period-tabs{gap:5px}.gatelog-period-tab{font-size:12px;letter-spacing:.2px}.gatelog-new-visit-row .gatelog-action{width:100%}.gatelog-day-row{font-size:11px}}
 
 /* GATELOG Day-to-Day: date-specific visit register, Gateman assignment and PDF export */
 .gatelog-day-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:2px 0 14px}
 .gatelog-weekbar{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;margin:2px 0 8px}
 .gatelog-week-nav{display:flex;align-items:center;justify-content:center;min-height:42px;padding:9px 4px;border:1px solid #3b566a;border-radius:10px;background:linear-gradient(145deg,#172c3b,#0b1b27);color:#eaf0f5;font-size:18px;cursor:pointer;touch-action:manipulation}
 .gatelog-weeklabel{display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 4px;border:1px solid #3b566a;border-radius:9px;background:#0b1b27;color:#eaf0f5;font-size:12px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden}
+@media(max-width:380px){.gatelog-weeklabel{white-space:normal;line-height:1.3;font-size:11px}.gatelog-week-nav{min-height:44px}}
 .gatelog-day-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:94px;padding:10px 5px;border:1px solid #3b566a;border-radius:12px;background:linear-gradient(145deg,#172c3b,#0b1b27);color:#eaf0f5;text-align:center;cursor:pointer;touch-action:manipulation}
 .gatelog-day-card strong{font-size:13px;font-weight:950;letter-spacing:.8px}
 .gatelog-day-card span{font-size:10px;color:#b8c6d1;font-variant-numeric:tabular-nums}
@@ -193,7 +207,11 @@ body.gatelog-modal-open{overflow:hidden}
 .gatelog-new-visit-row{justify-content:flex-end;flex-wrap:wrap}
 .gatelog-new-visit-row #gatelogReports{min-width:180px}
 .gatelog-period-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.gatelog-period-tab{padding:9px 16px;border:1px solid #405b70;border-radius:8px;background:#102434;color:#d8e2e9;font-size:10px;font-weight:950;letter-spacing:.7px}
+.gatelog-chip-row{scrollbar-width:none}
+.bulletin-filters{display:flex;flex-wrap:wrap;gap:8px}
+.bulletin-filters .bulletin-filter{white-space:nowrap;min-height:44px}
+.gatelog-chip-row::-webkit-scrollbar{display:none}
+.gatelog-period-tab{padding:9px 16px;min-height:44px;border:1px solid #405b70;border-radius:8px;background:#102434;color:#d8e2e9;font-size:12px;font-weight:950;letter-spacing:.7px}
 .gatelog-period-tab.is-active{background:#ffd21a;border-color:#ffd21a;color:#102033}
 .gatelog-statistics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .gatelog-statistics-grid .gatelog-stat{min-width:0;padding:15px;border:1px solid #354f63;border-radius:11px;background:linear-gradient(145deg,#192e3e,#0c1c28)}
@@ -231,7 +249,7 @@ body.gatelog-modal-open{overflow:hidden}
 .gatelog-visit-actions button:disabled{opacity:.45;cursor:wait}
 .gatelog-visit-action-spacer{min-width:0}
 .gatelog-visit-form .gatelog-field input[type="datetime-local"]{width:100%;min-height:44px;background:#091721;color:var(--text);border:1px solid #334b5c;border-radius:8px;padding:9px 10px}
-@media(max-width:390px){.gatelog-visit-list{padding:9px;gap:8px}.gatelog-visit-card{padding:11px;gap:9px}.gatelog-visit-customer strong{font-size:13px}.gatelog-visit-actions{gap:5px}.gatelog-visit-actions button{font-size:9px;padding:7px 3px}.gatelog-visit-times{gap:6px}}
+@media(max-width:390px){.gatelog-visit-list{padding:9px;gap:8px}.gatelog-visit-card{padding:11px;gap:9px}.gatelog-visit-customer strong{font-size:13px}.gatelog-visit-actions{gap:5px}.gatelog-visit-actions button{font-size:12px;padding:7px 3px;min-height:44px}.gatelog-visit-times{gap:6px}}
 
 
 /* GATELOG dedicated settings and report archive pages */
@@ -282,6 +300,7 @@ body.gatelog-modal-open{overflow:hidden}
  .gatelog-catalogue-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
  .gatelog-catalogue-card-actions button{width:100%}
  .gatelog-catalogue-card-actions button[data-use-customer]{grid-column:1/-1}
+ .gatelog-catalogue-card-actions button.danger{grid-column:1/-1;margin-top:6px}
 }
 
 
@@ -296,7 +315,7 @@ body.gatelog-modal-open{overflow:hidden}
 .gatelog-screen .gatelog-hero-actions .gatelog-session-label{white-space:nowrap;max-width:none}
 .gatelog-screen .gatelog-hero-actions .gatelog-session-label strong{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:340px){
- .gatelog-screen .gatelog-hero-actions .gatelog-session-label{font-size:6.5px;letter-spacing:0}
+ .gatelog-screen .gatelog-hero-actions .gatelog-session-label{font-size:11px;letter-spacing:0}
  .gatelog-screen .gatelog-hero .gatelog-hero-top{gap:3px}
  .gatelog-screen .gatelog-hero .gatelog-hero-actions{gap:3px}
  .gatelog-screen header.gatelog-hero{padding-left:8px;padding-right:8px}
@@ -308,13 +327,13 @@ body.gatelog-modal-open{overflow:hidden}
    word under each icon, icons centred, and HUB AUTHENTICATED AS + name on one line under the
    WS PILOT wordmark, so the name never sits in or wraps into the icon row. The hero is unchanged. */
 .gatelog-screen .gatelog-hero-actions .gatelog-hero-icon{position:relative}
-.gatelog-screen .gatelog-hero-actions .ws-head-word{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:.5px;line-height:1;color:#9aafbd;white-space:nowrap;text-transform:uppercase;pointer-events:none}
+.gatelog-screen .gatelog-hero-actions .ws-head-word{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);font-size:11px;font-weight:900;letter-spacing:.5px;line-height:1;color:#9aafbd;white-space:nowrap;text-transform:uppercase;pointer-events:none}
 .gatelog-screen .gatelog-main-menu[open]>summary .ws-head-word{color:#ffc400}
 .gatelog-screen .gatelog-brand{position:relative;min-width:0}
-.gatelog-screen .gatelog-brand .ws-head-person{position:absolute;left:0;top:calc(100% + 5px);display:block;max-width:min(62vw,420px);padding:0;margin:0;font-size:9px;font-weight:850;letter-spacing:.6px;line-height:1;color:#9aafbd;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gatelog-screen .gatelog-brand .ws-head-person{position:absolute;left:0;top:calc(100% + 5px);display:block;max-width:min(62vw,420px);padding:0;margin:0;font-size:11px;font-weight:850;letter-spacing:.6px;line-height:1;color:#9aafbd;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gatelog-screen .gatelog-brand .ws-head-person strong{display:inline;margin:0 0 0 5px;color:#ffc400;font-size:11px;letter-spacing:.4px;line-height:1;white-space:nowrap}
-@media(max-width:600px){.gatelog-screen .gatelog-brand .ws-head-person{top:calc(100% + 3px);font-size:8px;letter-spacing:.45px}.gatelog-screen .gatelog-brand .ws-head-person strong{font-size:10px}}
-@media(max-width:380px){.gatelog-screen .gatelog-hero-actions .ws-head-word{font-size:8px;letter-spacing:.3px}.gatelog-screen .gatelog-brand .ws-head-person{font-size:7px;letter-spacing:.3px}.gatelog-screen .gatelog-brand .ws-head-person strong{font-size:9px;margin-left:4px}}
+@media(max-width:600px){.gatelog-screen .gatelog-brand .ws-head-person{top:calc(100% + 3px);font-size:11px;letter-spacing:.45px}.gatelog-screen .gatelog-brand .ws-head-person strong{font-size:11px}}
+@media(max-width:380px){.gatelog-screen .gatelog-hero-actions .ws-head-word{font-size:11px;letter-spacing:.3px}.gatelog-screen .gatelog-brand .ws-head-person{font-size:11px;letter-spacing:.3px}.gatelog-screen .gatelog-brand .ws-head-person strong{font-size:11px;margin-left:4px}}
 /* Small phones (320px): the MENU drop-down stays inside the screen (it is anchored under the MENU
    icon, which is not the last icon), so it cannot push the page sideways. */
 @media(max-width:380px){.gatelog-main-menu-panel{width:min(260px,calc(100vw - 76px))}}
@@ -333,7 +352,7 @@ body.gatelog-modal-open{overflow:hidden}
 .gatelog-waste-picker-back.show{display:grid}
 .gatelog-waste-picker{position:relative;width:min(560px,100%);max-height:min(86dvh,760px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #496176;border-radius:16px;background:linear-gradient(145deg,#142b3b,#091722);box-shadow:0 24px 90px #0009;padding:clamp(16px,3vw,24px)}
 .gatelog-waste-picker-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.gatelog-waste-picker-top small{color:#ffd21a;font-size:10px;font-weight:950;letter-spacing:2px}
+.gatelog-waste-picker-top small{color:#ffd21a;font-size:12px;font-weight:950;letter-spacing:2px}
 .gatelog-waste-picker-top button{width:44px;height:44px;min-width:44px;border:1px solid #526a7c;border-radius:9px;background:#0a1b28;color:#fff;font-size:25px;line-height:1}
 .gatelog-waste-picker h2{margin:10px 0 4px;font-size:20px;font-weight:950;letter-spacing:.5px}
 .gatelog-waste-picker-note{margin:0 0 12px;color:#91a4b5;font-size:12px}
@@ -346,4 +365,4 @@ body.gatelog-modal-open{overflow:hidden}
 .gatelog-waste-row.is-selected .gatelog-waste-box{border-color:#ffd21a;background:#ffd21a;color:#102033}
 .gatelog-waste-picker-actions{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:14px}
 .gatelog-waste-picker-actions .gatelog-action{flex:1}
-@media(max-width:520px){.gatelog-waste-picker-back{padding:8px}.gatelog-waste-picker{max-height:94vh;border-radius:12px;padding:14px}}
+@media(max-width:520px){.gatelog-waste-picker-back{padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));align-items:end}.gatelog-waste-picker{max-height:94dvh;border-radius:12px;padding:14px}}

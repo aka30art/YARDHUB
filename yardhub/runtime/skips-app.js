@@ -1,4 +1,77 @@
-(()=>{'use strict';
+(()=>{
+'use strict';
+
+/* BATCH 2 (H2/H5/H4): shared in-app confirm / alert / prompt + plain-language
+   wording map + back-gesture registry. First definition on a page wins. */
+if(!window.yardhubConfirm){
+window.YARDHUB_WORDING={
+ 'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
+ 'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
+ 'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
+ 'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
+ 'ROLE_INPUT':'INPUT means this person can add new things, but cannot change or delete what is already there.',
+ 'ROLE_EDIT':'EDIT means this person can add and change things, but cannot delete them or change who can do what.',
+ 'ROLE_MANAGE':'MANAGE means this person can do everything in this part of the app, including deleting things and changing who can do what.'
+};
+window.YARDHUB_MODAL_CLOSERS=[];
+window.YARDHUB_MODAL_HISTORY={pushed:0,suppress:false,
+ push(){if(this.suppress)return;try{history.pushState({yardhubModal:1},'');this.pushed++}catch(e){}},
+ back(){if(this.pushed>0){this.pushed--;this.suppress=true;try{history.back()}catch(e){this.suppress=false}}}};
+window.addEventListener('popstate',()=>{
+ if(window.YARDHUB_MODAL_HISTORY.suppress){window.YARDHUB_MODAL_HISTORY.suppress=false;return}
+ const closers=window.YARDHUB_MODAL_CLOSERS;
+ for(let i=closers.length-1;i>=0;i--){try{if(closers[i]()){if(window.YARDHUB_MODAL_HISTORY.pushed>0)window.YARDHUB_MODAL_HISTORY.pushed--;return}}catch(e){}}
+});
+function yardhubConfirmDialog(opts){
+ opts=opts||{};
+ return new Promise(resolve=>{
+  const back=document.createElement('div');back.className='yardhub-confirm-back';
+  const box=document.createElement('div');box.className='yardhub-confirm-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  const h=document.createElement('h2');h.textContent=opts.title||'Are you sure?';box.appendChild(h);
+  if(opts.body){const p=document.createElement('p');p.textContent=opts.body;box.appendChild(p)}
+  let input=null;
+  if(opts.input||opts.typed){
+   const lab=document.createElement('label');lab.className='yardhub-confirm-label';
+   lab.textContent=opts.typed?('Type "'+opts.typed+'" exactly to confirm'):(opts.inputLabel||'Type here');
+   input=document.createElement('input');input.type='text';input.placeholder=opts.typed?opts.typed:(opts.inputPlaceholder||'');input.value=opts.value||'';input.autocomplete='off';
+   lab.appendChild(input);box.appendChild(lab);
+  }
+  const row=document.createElement('div');row.className='yardhub-confirm-actions';
+  const ok=document.createElement('button');ok.type='button';ok.className='yardhub-confirm-btn'+(opts.danger?' yardhub-confirm-danger':' yardhub-confirm-ok');ok.textContent=opts.confirmLabel||'OK';
+  if(!opts.hideCancel){
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='yardhub-confirm-btn yardhub-confirm-cancel';cancel.textContent=opts.cancelLabel||'CANCEL';
+   cancel.onclick=()=>finish(opts.input||opts.typed?null:false);row.appendChild(cancel);
+  }
+  if(opts.typed){ok.disabled=true;input.addEventListener('input',()=>{ok.disabled=input.value.trim()!==opts.typed})}
+  row.appendChild(ok);box.appendChild(row);back.appendChild(box);document.body.appendChild(back);
+  let done=false,pushed=false;
+  if(window.YARDHUB_MODAL_HISTORY){window.YARDHUB_MODAL_HISTORY.push();pushed=true}
+  const closer=()=>{if(back.isConnected){finish(false,true);return true}return false};
+  window.YARDHUB_MODAL_CLOSERS.push(closer);
+  const finish=(v,viaBack)=>{
+   if(done)return;done=true;document.removeEventListener('keydown',onKey,true);back.remove();
+   if(pushed&&!viaBack)window.YARDHUB_MODAL_HISTORY.back();
+   resolve(v)};
+  const onKey=e=>{if(e.key==='Escape'){e.stopPropagation();finish(opts.input||opts.typed?null:false)}};
+  document.addEventListener('keydown',onKey,true);
+  back.addEventListener('click',e=>{if(e.target===back)finish(opts.input||opts.typed?null:false)});
+  ok.onclick=()=>finish(opts.input?input.value:true);
+  (opts.danger?row.querySelector('.yardhub-confirm-cancel')||ok:ok).focus();
+ });
+}
+window.yardhubConfirm=function(opts){return yardhubConfirmDialog(opts)};
+window.yardhubAlert=function(msg){return yardhubConfirmDialog({title:'Please note',body:String(msg),confirmLabel:'OK',hideCancel:true}).then(()=>{})};
+window.yardhubPrompt=function(opts){return yardhubConfirmDialog(Object.assign({input:true},opts))};
+window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.assign({typed:opts.expected},opts))};
+}
+
 // SKIPS — skip inventory counts by size + type (WS PILOT / YARDHUB).
 // Count-based model (4 Dec 2026 correction): no individual skip records and
 // no per-skip identifiers anywhere in this file. Inventory is counts:
@@ -60,7 +133,8 @@ function noticeText(){
  if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your SKIPS rights. Close this tab, open a fresh tab and sign in again.';
  return 'You can read the skip counts. Changing inventory needs SKIPS MANAGE permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.';
 }
-function message(text,isError){const node=$('skipsMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
+let lastSkipsMessage={text:'',error:false};
+function message(text,isError){lastSkipsMessage={text:text||'',error:!!isError};const node=$('skipsMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
 function ensureWorkspace(){let host=$('skipsWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='skipsWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
 function showHome(){const host=$('skipsWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
@@ -132,7 +206,7 @@ function heroHtml(rights){
   +'<div class="gatelog-hero-actions">'
   +'<button class="gatelog-hero-icon" id="skipsRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
   +'<details class="gatelog-main-menu" id="skipsMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open SKIPS main menu" title="SKIPS Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-  +'<nav class="gatelog-main-menu-panel" aria-label="SKIPS Main Menu">'+(rights&&rights.manage?'<button id="skipsMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="skipsMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="skipsMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="SKIPS Main Menu">'+(rights&&rights.manage?'<button id="skipsMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="skipsMenuRefresh" type="button">↻ &nbsp; REFRESH</button><button id="skipsMenuHome" type="button">⌂ &nbsp; HOME</button></nav></details>'
   +'<button class="gatelog-hero-icon" id="skipsHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
   +'</div></div>'
   +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">SKI</span><span class="gatelog-title-light">PS</span></h1><p>SKIP COUNTS · SIZES, TYPES AND HIRE STATUS</p></div>'
@@ -154,9 +228,9 @@ function render(){
   // (.gatelog-kpis in gatelog-app.css); each tile is min-width:0, so
   // three fit a phone width in one row.
   +'<div class="gatelog-toolbar skips-stats"><div class="gatelog-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
-  +'<div class="gatelog-kpi" data-skips-tile="ALL"><strong>'+counts.total+'</strong><span>TOTAL SKIPS</span></div>'
-  +'<div class="gatelog-kpi" data-skips-tile="AVAILABLE"><strong>'+counts.available+'</strong><span>AVAILABLE</span></div>'
-  +'<div class="gatelog-kpi" data-skips-tile="RENTED"><strong>'+counts.rented+'</strong><span>RENTED</span></div>'
+  +'<button type="button" class="gatelog-kpi'+(tileFilter==='ALL'?' is-active':'')+'" data-skips-tile="ALL" aria-pressed="'+(tileFilter==='ALL')+'"><strong>'+counts.total+'</strong><span>TOTAL SKIPS</span></button>'
+  +'<button type="button" class="gatelog-kpi'+(tileFilter==='AVAILABLE'?' is-active':'')+'" data-skips-tile="AVAILABLE" aria-pressed="'+(tileFilter==='AVAILABLE')+'"><strong>'+counts.available+'</strong><span>AVAILABLE</span></button>'
+  +'<button type="button" class="gatelog-kpi'+(tileFilter==='RENTED'?' is-active':'')+'" data-skips-tile="RENTED" aria-pressed="'+(tileFilter==='RENTED')+'"><strong>'+counts.rented+'</strong><span>RENTED</span></button>'
   +'</div></div>'
   +'<div class="gatelog-toolbar"><span class="gatelog-muted">OUT OF SERVICE: '+counts.outOfService+' unit'+(counts.outOfService===1?'':'s')+'</span></div>'
   +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
@@ -165,6 +239,7 @@ function render(){
     :view==='rented'?rentedHtml(bRights,today,sizeFilter)
     :summaryHtml(rights,list,counts,today))
   +'</div>';
+ if(lastSkipsMessage.text){const mn=$('skipsMessage');if(mn){mn.textContent=lastSkipsMessage.text;mn.classList.toggle('error',lastSkipsMessage.error)}}
  $('skipsHome').onclick=showHome;
  const menu=$('skipsMainMenu');
  const menuSettings=$('skipsMenuSettings');
@@ -176,6 +251,7 @@ function render(){
  const sessionUserEl=$('skipsSessionUser');
  if(sessionUserEl){const s=window.DowntimeCentral?.session;sessionUserEl.textContent=String(s?.user?.displayName||s?.user?.username||s?.username||s?.name||'—').toUpperCase()}
  $('skipsRefresh').onclick=()=>{load().catch(e=>message(e.message||'Skips could not be refreshed.',true))};
+ const homeStats=$('skipsHomeStatsBtn');if(homeStats)homeStats.onclick=()=>openSettingsView('statistics');
  host.querySelectorAll('[data-skips-tile]').forEach(tile=>{tile.onclick=()=>{tileFilter=tile.dataset.skipsTile;view='summary';render()}});
  host.querySelectorAll('[data-skips-view]').forEach(btn=>{btn.onclick=()=>{view=btn.dataset.skipsView;render()}});
  host.querySelectorAll('[data-filter-open]').forEach(btn=>{btn.onclick=()=>openFilterPop(btn.dataset.filterOpen)});
@@ -203,10 +279,12 @@ function summaryHtml(rights,list,counts,today){
  const typeLabel=typeFilter==='ALL'?'All types':typeFilter;
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>SKIP SUMMARY</h2><span class="gatelog-muted">'+today+' · '+list.length+' group'+(list.length===1?'':'s')+'</span></div>'
   +'<div class="gatelog-register-body">'
+  +'<div class="gatelog-toolbar-actions" style="margin-bottom:12px"><button type="button" class="gatelog-action" id="skipsHomeStatsBtn">STATISTICS</button></div>'
   +'<div class="gatelog-filters" role="group" aria-label="Filter skips by size or type"><button type="button" class="gatelog-period-tab'+(sizeFilter!=='ALL'?' is-active':'')+'" data-filter-open="size">'+sizeLabel+'</button><button type="button" class="gatelog-period-tab'+(typeFilter!=='ALL'?' is-active':'')+'" data-filter-open="type">'+typeLabel+'</button></div>'
   +(filtersActive?'<button type="button" id="skipsClearFilters">Clear filters</button>':'')
   +(sizeFilter!=='ALL'?'<div class="gatelog-toolbar-actions skips-main-actions"><button type="button" class="gatelog-action" data-skips-view="available">AVAILABLE ('+summaryCounts(groups().filter(g=>String(g.sizeYards)===String(sizeFilter)),today).available+')</button><button type="button" class="gatelog-action" data-skips-view="rented">RENTED ('+summaryCounts(groups().filter(g=>String(g.sizeYards)===String(sizeFilter)),today).rented+')</button></div>':'')
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
+  +(rights.manage?'':'<p class="gatelog-muted">Only a Manager can change skip counts — tap a group to see its counts.</p>')
   +'<div class="gatelog-list" id="skipsList">'+(groups().length===0?summaryEmptyHtml(rights):(list.length?list.map(g=>groupRow(g)).join(''):'<div class="gatelog-empty" role="status">No groups match these filters.</div>'))+'</div>'
   +'</div></section>';
 }
@@ -226,7 +304,7 @@ function groupByKey(type,sizeYards){return groups().find(g=>String(g.type)===Str
 function groupRow(g){
  const plain='<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</span></div></article>';
  if(!skipsRights().manage)return plain;
- return '<article class="gatelog-row skips-row" data-group-type="'+esc(g.type)+'" data-group-size="'+g.sizeYards+'" tabindex="0" role="button" aria-label="Edit owned counts for '+g.sizeYards+' yard '+esc(g.type)+'"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+' · Tap to edit counts</span></div></article>';
+ return '<article class="gatelog-row skips-row" data-group-type="'+esc(g.type)+'" data-group-size="'+g.sizeYards+'" tabindex="0" role="button" aria-label="Edit owned counts for '+g.sizeYards+' yard '+esc(g.type)+'"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+' · EDIT OWNED — tap to edit counts</span></div><span class="gatelog-row-chevron" aria-hidden="true">›</span></article>';
 }
 function wireGroupTiles(){
  document.querySelectorAll('[data-group-type]').forEach(tile=>{
@@ -258,8 +336,8 @@ function rentedHtml(bRights,today,sizeFilter){
 }
 function wireAvailable(bRights){
  document.querySelectorAll('[data-skips-book-size]').forEach(btn=>{btn.onclick=()=>{
-  if(!bRights.create){alert('BOOKING INPUT permission is required to book a skip.');return}
-  if(!window.BOOKING||typeof window.BOOKING.openCreate!=='function'){alert('The BOOKING module is not loaded yet. Refresh and try again.');return}
+  if(!bRights.create){window.yardhubAlert(window.YARDHUB_WORDING.BOOKING_INPUT);return}
+  if(!window.BOOKING||typeof window.BOOKING.openCreate!=='function'){window.yardhubAlert(window.YARDHUB_WORDING.MODULE_NOT_LOADED);return}
   // The shared booking form opens with this size + type pre-filled and locked.
   window.BOOKING.openCreate({sizeYards:parseInt(btn.dataset.skipsBookSize,10),type:btn.dataset.skipsBookType});
  }});
@@ -272,8 +350,8 @@ function wireRented(bRights){
   const first=document.querySelector('[data-skips-collect-damaged]');if(first)first.focus();
  }});
  const runCollect=async(choiceBtn,bookingId,damaged)=>{
-  if(!bRights.create){alert('BOOKING INPUT permission is required to mark a skip collected.');return}
-  if(!window.BOOKING||typeof window.BOOKING.markCollected!=='function'){alert('The BOOKING module is not loaded yet. Refresh and try again.');return}
+  if(!bRights.create){window.yardhubAlert(window.YARDHUB_WORDING.BOOKING_INPUT);return}
+  if(!window.BOOKING||typeof window.BOOKING.markCollected!=='function'){window.yardhubAlert(window.YARDHUB_WORDING.MODULE_NOT_LOADED);return}
   collectChoiceId=null;
   choiceBtn.disabled=true;
   try{await window.BOOKING.markCollected(bookingId,damaged);await load();message(damaged?'Skip collected — one more out of service (damaged).':'Skip collected — back to available.')}catch(e){message(e.message||'Skip could not be collected.',true)}finally{choiceBtn.disabled=false}
@@ -321,7 +399,7 @@ function ensurePopup(id,title,bodyId){
  let modal=$(id);
  if(modal)return modal;
  modal=document.createElement('div');
- modal.className='gatelog-modal';
+ modal.className='gatelog-modal yardhub-modal-shell';
  modal.id=id;
  modal.hidden=true;
  modal.setAttribute('role','dialog');
@@ -343,8 +421,12 @@ function popupClose(id){
  if(id==='skipsSettingsModal'||id==='skipsOwnedModal'){syncModalBodyClass();return}
  backToSettingsHub();
 }
+let skipsModalHistoryPushed=false;
+function skipsModalHistoryPush(){if(skipsModalHistoryPushed)return;if(SETTINGS_MODAL_IDS.some(id=>{const m=$(id);return m&&!m.hidden}))return;const f=$('skipsFilterModal');if(f&&!f.hidden)return;if(window.YARDHUB_MODAL_HISTORY){window.YARDHUB_MODAL_HISTORY.push();skipsModalHistoryPushed=true}}
+function skipsModalHistoryBack(){if(!skipsModalHistoryPushed)return;skipsModalHistoryPushed=false;if(window.YARDHUB_MODAL_HISTORY)window.YARDHUB_MODAL_HISTORY.back()}
 function showPopup(id){
  const modal=$(id);if(!modal)return;
+ skipsModalHistoryPush();
  document.body.appendChild(modal);
  modal.hidden=false;syncModalBodyClass();
  const closeBtn=modal.querySelector('.gatelog-modal-close');
@@ -372,12 +454,13 @@ function settingsHubHtml(rights){
   +card('sizes','settings-accent-cyan','yd','SIZES','Preset skip sizes in yards')
   +card('inventory','settings-accent-cyan','▦','INVENTORY','Skip counts by size and type')
   +card('statistics','settings-accent-violet','%','STATISTICS','How many times each size was rented')
-  +'</div><p class="gatelog-muted">Each setting opens in its own window. Owned counts also live on the SKIPS summary — tap a group tile to edit them.</p>';
+  +'</div><p class="gatelog-muted">Each setting opens in its own window. Owned counts also live on the SKIPS summary — tap a group tile to edit them.</p><p class="gatelog-muted">ESC goes back to settings — CLOSE leaves settings.</p><div class="gatelog-form-actions"><button type="button" class="gatelog-action" style="min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>';
 }
 function wireSettingsHub(){
  document.querySelectorAll('[data-settings-open]').forEach(btn=>{btn.onclick=()=>{
   openSettingsView(btn.dataset.settingsOpen);
  }});
+ document.querySelectorAll('[data-settings-close]').forEach(b=>{b.onclick=()=>closeSettings()});
 }
 function renderSettingsHub(){
  ensurePopup('skipsSettingsModal','SKIPS SETTINGS','skipsSettingsBody');
@@ -394,7 +477,9 @@ function closeSettings(){
  presetAddOpen={types:false,sizes:false};inventoryAddOpen=false;
  hideAllSettingsModals();
  syncModalBodyClass();
+ skipsModalHistoryBack();
 }
+if(window.YARDHUB_MODAL_CLOSERS)window.YARDHUB_MODAL_CLOSERS.push(()=>{const f=$('skipsFilterModal');if(f&&!f.hidden){closeFilterPop();return true}const o=$('skipsOwnedModal');if(o&&!o.hidden){closeOwned();return true}const settingOpen=['skipsSettingsTypesModal','skipsSettingsSizesModal','skipsSettingsInventoryModal','skipsSettingsStatsModal'].find(id=>{const m=$(id);return m&&!m.hidden});if(settingOpen){backToSettingsHub();return true}const h=$('skipsSettingsModal');if(h&&!h.hidden){presetAddOpen={types:false,sizes:false};inventoryAddOpen=false;hideAllSettingsModals();syncModalBodyClass();skipsModalHistoryPushed=false;return true}return false});
 // ---- Owned totals per preset, for the settings tiles (round 3, 5 Dec
 // 2026): a size tile shows the total OWNED of that size across ALL types;
 // a type tile shows the total OWNED of that type across ALL sizes. Owned
@@ -450,13 +535,13 @@ function wireTypes(rights){
  if(showAddType)showAddType.onclick=()=>{presetAddOpen.types=!presetAddOpen.types;renderSettingModal('types');if(presetAddOpen.types){const el=$('skipsNewType');if(el)el.focus()}};
  const addType=$('skipsAddTypeBtn');
  if(addType)addType.onclick=async()=>{
-  const value=$('skipsNewType').value.trim();if(!value){alert('Type a type label first.');return}
+  const value=$('skipsNewType').value.trim();if(!value){window.yardhubAlert('Type a type label first.');return}
   addType.disabled=true;
   try{const result=await window.DowntimeCentral.skipsSettingsAddPreset('type',value,version);applyResult(result);renderSettingModal('types');render();message('Type '+value+' added.');}catch(e){message(e.message||'Type could not be added.',true)}finally{addType.disabled=false}
  };
  document.querySelectorAll('[data-preset-remove]').forEach(btn=>{btn.onclick=async()=>{
   const kind=btn.dataset.presetRemove,value=kind==='size'?parseInt(btn.dataset.presetValue,10):btn.dataset.presetValue;
-  if(!window.confirm('Remove the '+value+(kind==='size'?' yard size':' type')+' preset?'))return;
+  if(!(await window.yardhubConfirm({title:'Remove this preset?',body:'Remove the '+value+(kind==='size'?' yard size':' type')+' preset? It cannot be used for new skips afterwards.',confirmLabel:'REMOVE PRESET',danger:true})))return;
   btn.disabled=true;
   try{const result=await window.DowntimeCentral.skipsSettingsRemovePreset(kind,value,version);applyResult(result);renderSettingModal('types');render();message('Preset removed.');}catch(e){message(e.message||'Preset could not be removed.',true)}finally{btn.disabled=false}
  }});
@@ -467,13 +552,13 @@ function wireSizes(rights){
  if(showAddSize)showAddSize.onclick=()=>{presetAddOpen.sizes=!presetAddOpen.sizes;renderSettingModal('sizes');if(presetAddOpen.sizes){const el=$('skipsNewSize');if(el)el.focus()}};
  const addSize=$('skipsAddSizeBtn');
  if(addSize)addSize.onclick=async()=>{
-  const value=parseInt($('skipsNewSize').value,10);if(!value){alert('Type a size first.');return}
+  const value=parseInt($('skipsNewSize').value,10);if(!value){window.yardhubAlert('Type a size first.');return}
   addSize.disabled=true;
   try{const result=await window.DowntimeCentral.skipsSettingsAddPreset('size',value,version);applyResult(result);renderSettingModal('sizes');render();message('Size '+value+' yard added.');}catch(e){message(e.message||'Size could not be added.',true)}finally{addSize.disabled=false}
  };
  document.querySelectorAll('[data-preset-remove]').forEach(btn=>{btn.onclick=async()=>{
   const kind=btn.dataset.presetRemove,value=kind==='size'?parseInt(btn.dataset.presetValue,10):btn.dataset.presetValue;
-  if(!window.confirm('Remove the '+value+(kind==='size'?' yard size':' type')+' preset?'))return;
+  if(!(await window.yardhubConfirm({title:'Remove this preset?',body:'Remove the '+value+(kind==='size'?' yard size':' type')+' preset? It cannot be used for new skips afterwards.',confirmLabel:'REMOVE PRESET',danger:true})))return;
   btn.disabled=true;
   try{const result=await window.DowntimeCentral.skipsSettingsRemovePreset(kind,value,version);applyResult(result);renderSettingModal('sizes');render();message('Preset removed.');}catch(e){message(e.message||'Preset could not be removed.',true)}finally{btn.disabled=false}
  }});
@@ -497,7 +582,7 @@ function inventoryBodyHtml(rights){
   return '<article class="gatelog-customer-card" data-inv-row-type="'+esc(g.type)+'" data-inv-row-size="'+g.sizeYards+'" tabindex="0" role="button" aria-label="Edit counts for '+g.sizeYards+' yard '+esc(g.type)+'"><div class="gatelog-customer-card-main"><strong>'+g.sizeYards+' yard</strong><span>'+esc(g.type)+'</span><small>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</small></div><div><span>AMOUNT</span><strong style="font-size:20px;color:#ffd21a">'+g.owned+'</strong></div></article>'}).join('');
  const typeOptions=settings.types.map(tp=>'<option value="'+esc(tp)+'">'+esc(tp)+'</option>').join('');
  const sizeOptions=settings.sizes.map(sz=>'<option value="'+sz+'">'+sz+' yard</option>').join('');
- return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
+ return '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-back>‹ BACK TO SETTINGS</button><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>'
   +'<div class="gatelog-toolbar-actions" style="margin-top:12px"><button type="button" class="gatelog-action gatelog-action-primary" id="skipsInventoryAddBtn">ADD</button><button type="button" class="gatelog-action" id="skipsInventoryEditBtn">EDIT</button></div>'
   +(inventoryAddOpen?'<h3>ADD INVENTORY ROW</h3>'
    +((!typeOptions||!sizeOptions)?'<p class="gatelog-muted">Add a type and a size in MENU → SETTINGS first — inventory rows need both.</p>':'')
@@ -515,7 +600,7 @@ function wireInventory(rights){
  const editBtn=$('skipsInventoryEditBtn');
  if(editBtn)editBtn.onclick=()=>{
   const rows=groups();
-  if(!rows.length){alert('No inventory rows yet — tap ADD to add the first one.');return}
+  if(!rows.length){window.yardhubAlert('No inventory rows yet — tap ADD to add the first one.');return}
   openOwned(rows[0]);
  };
  document.querySelectorAll('[data-inv-row-type]').forEach(tile=>{
@@ -526,7 +611,7 @@ function wireInventory(rights){
  const invAdd=$('skipsOwnedInvAddBtn');
  if(invAdd)invAdd.onclick=async()=>{
   const type=$('skipsOwnedInvType').value,sizeYards=parseInt($('skipsOwnedInvSize').value,10),owned=parseInt($('skipsOwnedInvOwned').value,10);
-  if(!type||!sizeYards||isNaN(owned)||owned<0){alert('Pick a type and a size, and enter an owned count of 0 or more.');return}
+  if(!type||!sizeYards||isNaN(owned)||owned<0){window.yardhubAlert('Pick a type and a size, and enter an owned count of 0 or more.');return}
   invAdd.disabled=true;
   try{const result=await window.DowntimeCentral.skipsInventorySet({type:type,sizeYards:sizeYards,owned:owned},version);applyResult(result);renderSettingModal('inventory');render();message(sizeYards+' yard '+type+' — owned set to '+owned+'.');}catch(e){message(e.message||'Inventory could not be saved.',true)}finally{invAdd.disabled=false}
  };
@@ -571,7 +656,7 @@ function statsBodyHtml(rights){
  const tiles=ordered.map(sz=>'<div class="gatelog-stat"><span>'+sz+' YARD</span><strong>'+(counts[sz]||0)+'</strong><small>'+((counts[sz]||0)===1?'time rented':'times rented')+'</small></div>').join('');
  const resetAt=typeof settings.statsResetAt==='string'&&settings.statsResetAt?settings.statsResetAt:null;
  const resetLine=resetAt?'Statistics reset on '+new Date(resetAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' — only bookings created after that count.':'Counting every hired booking — no reset yet.';
- return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
+ return '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-back>‹ BACK TO SETTINGS</button><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>'
   +'<p class="gatelog-muted">Counts bookings that were actually hired — ON HIRE or COMPLETED — per size. Upcoming (BOOKED) and cancelled bookings do not count.</p>'
   +(tiles?'<div class="gatelog-statistics-grid">'+tiles+'</div>':'<p class="gatelog-muted">No sizes set yet — add them in TYPES / SIZES.</p>')
   +'<p class="gatelog-muted">'+resetLine+'</p>'
@@ -586,7 +671,7 @@ function wireStats(rights){
  const btn=$('skipsStatsResetBtn');
  if(!btn)return;
  btn.onclick=async()=>{
-  if(!window.confirm('Reset the booking statistics to 0? The bookings themselves stay — only bookings created after now will count.'))return;
+  if(!(await window.yardhubConfirm({title:'Reset the booking statistics to 0?',body:'The bookings themselves stay — only bookings created after now will count.',confirmLabel:'RESET STATISTICS',danger:true})))return;
   btn.disabled=true;
   try{const result=await window.DowntimeCentral.skipsStatsReset(version);applyResult(result);renderSettingModal('statistics');render();message('Statistics reset — counts start again from now.');}catch(e){message(e.message||'Statistics could not be reset.',true)}finally{btn.disabled=false}
  };
@@ -614,7 +699,7 @@ function openSettingsView(key){
 // already open. (Round 5 removed the summary's empty-state ADD button,
 // so the first row is added only from settings → INVENTORY → ADD.)
 async function openInventoryAdd(){
- if(!skipsRights().manage){alert('SKIPS MANAGE permission is required to change owned counts.');return}
+ if(!skipsRights().manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
  inventoryAddOpen=true;
  openSettingsView('inventory');
@@ -701,7 +786,7 @@ function renderOwnedModal(){
  wireOwned(g);
 }
 async function openOwned(g){
- if(!skipsRights().manage){alert('SKIPS MANAGE permission is required to change owned counts.');return}
+ if(!skipsRights().manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
  if(!g){await openInventoryAdd();return}
  ownedGroup={type:g.type,sizeYards:g.sizeYards};
@@ -718,7 +803,7 @@ function wireOwned(g){
  const saveBtn=$('skipsOwnedSaveBtn');
  if(saveBtn)saveBtn.onclick=async()=>{
   const owned=parseInt($('skipsOwnedEdit').value,10);
-  if(isNaN(owned)||owned<0){alert('Owned must be 0 or more.');return}
+  if(isNaN(owned)||owned<0){window.yardhubAlert('Owned must be 0 or more.');return}
   saveBtn.disabled=true;
   try{const result=await window.DowntimeCentral.skipsInventorySet({type:g.type,sizeYards:g.sizeYards,owned:owned},version);applyResult(result);renderOwnedModal();render();message(g.sizeYards+' yard '+g.type+' — owned set to '+owned+'.');}catch(e){message(e.message||'Inventory could not be saved.',true)}finally{saveBtn.disabled=false}
  };
@@ -729,7 +814,7 @@ function wireOwned(g){
  };
  const remBtn=$('skipsOwnedRemoveBtn');
  if(remBtn)remBtn.onclick=async()=>{
-  if(!window.confirm('Remove the inventory row for '+g.sizeYards+' yard '+g.type+' (owned '+g.owned+')?'))return;
+  if(!(await window.yardhubConfirm({title:'Remove this inventory row?',body:'Remove the inventory row for '+g.sizeYards+' yard '+g.type+' (owned '+g.owned+')?',confirmLabel:'REMOVE ROW',danger:true})))return;
   remBtn.disabled=true;
   try{const result=await window.DowntimeCentral.skipsInventoryRemove(g.type,g.sizeYards,version);applyResult(result);closeOwned();render();message('Inventory row for '+g.sizeYards+' yard '+g.type+' removed.');}catch(e){message(e.message||'Inventory row could not be removed.',true)}finally{remBtn.disabled=false}
  };
@@ -764,7 +849,7 @@ async function load(){
 }
 function open(){
  const disabled=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;
- if(Array.isArray(disabled)&&disabled.map(v=>String(v).toUpperCase()).includes('SKIPS')){window.alert('SKIPS is disabled for this company by the platform administrator.');return}
+ if(Array.isArray(disabled)&&disabled.map(v=>String(v).toUpperCase()).includes('SKIPS')){window.yardhubAlert(window.YARDHUB_WORDING.MODULE_DISABLED);return}
  const hub=$('yardHub');if(!hub||hub.hidden)return;
  const show=()=>{if(window.BOOKING&&typeof window.BOOKING.showHome==='function')window.BOOKING.showHome();const bookingMsg=$('bookingMessage');if(bookingMsg){bookingMsg.textContent='';bookingMsg.classList.remove('error')}ensureWorkspace();document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=true);$('skipsWorkspace').hidden=false;window.scrollTo({top:0,behavior:'instant'});return load().catch(e=>message(e.message,true))};
  if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('skips',show).catch(()=>{});

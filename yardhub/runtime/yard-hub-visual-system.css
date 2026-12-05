@@ -41,10 +41,10 @@
 .rm-module-root .mark-rule,.gatelog-screen .gatelog-brand-rule{width:54px;height:5px;margin-top:5px;background:var(--hub-yellow)}
 .rm-module-root .hero-word{margin-top:8px;font-size:clamp(46px,6vw,72px);line-height:.93;letter-spacing:-3px}
 .rm-module-root .hero-tag{margin:8px 0 0 6px;font-size:clamp(10px,1.2vw,14px);letter-spacing:2.4px}
-.rm-module-root .icon-button,.gatelog-screen .gatelog-hero-icon{display:grid;width:46px;height:46px;min-width:46px;padding:0;place-items:center;border:1px solid var(--hub-line);border-radius:var(--hub-r-sm);background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:var(--hub-yellow)}
+.rm-module-root .icon-button,.gatelog-screen .gatelog-hero-icon{display:grid;width:46px;height:46px;min-width:46px;min-height:44px;padding:0;place-items:center;border:1px solid var(--hub-line);border-radius:var(--hub-r-sm);background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:var(--hub-yellow)}
 .rm-module-root .icon-button{font-size:22px}
 .gatelog-screen .gatelog-hero-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rm-module-root .session-label,.gatelog-screen .gatelog-session-label{color:#d6e0e8;font-size:10px;font-weight:850;letter-spacing:.7px}
+.rm-module-root .session-label,.gatelog-screen .gatelog-session-label{color:#d6e0e8;font-size:11px;font-weight:850;letter-spacing:.7px}
 .rm-module-root .session-label strong,.gatelog-screen .gatelog-session-label strong{color:var(--hub-yellow);font-size:13px}
 
 /* GATELOG panels, registers, forms, cards and modals use the same surfaces. */
@@ -73,24 +73,24 @@
  .rm-module-root .downtime-mark,.gatelog-screen .gatelog-brand-name{font-size:16px}
  .rm-module-root .hero-word{margin-top:8px;font-size:46px;letter-spacing:-2px}
  .rm-module-root .hero-tag{margin-top:6px;font-size:9px;letter-spacing:1.6px}
- .rm-module-root .icon-button,.gatelog-screen .gatelog-hero-icon{width:40px;height:40px;min-width:40px;border-radius:var(--hub-r-sm)}
+ .rm-module-root .icon-button,.gatelog-screen .gatelog-hero-icon{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:var(--hub-r-sm)}
  .rm-module-root .icon-button{font-size:19px}
  .gatelog-screen .gatelog-hero-icon svg{width:22px;height:22px}
- .rm-module-root .session-label,.gatelog-screen .gatelog-session-label{font-size:8px;letter-spacing:.45px;max-width:120px}
+ .rm-module-root .session-label,.gatelog-screen .gatelog-session-label{font-size:11px;letter-spacing:.45px;max-width:120px}
  .rm-module-root .session-label strong,.gatelog-screen .gatelog-session-label strong{font-size:11px}
  .gatelog-screen{padding:9px 10px 22px}
  .gatelog-screen .gatelog-hero-top{gap:7px}.gatelog-screen .gatelog-hero-actions{gap:6px}.gatelog-screen .gatelog-hero-title{margin-top:8px}
  .gatelog-screen .gatelog-hero-title h1{margin:0;font-size:46px;line-height:.93;letter-spacing:-2px}
  .gatelog-screen .gatelog-hero-title p{max-width:100%;margin:6px 0 0 4px;font-size:9px;line-height:1.35;letter-spacing:1.6px;overflow-wrap:anywhere}
- .gatelog-screen .gatelog-session-label{max-width:116px}
+ .gatelog-screen .gatelog-session-label{max-width:116px;font-size:11px}
  .gatelog-screen .gatelog-statistics{border-radius:var(--hub-r-md)}
 }
 @media(max-width:380px){
  .gatelog-screen .gatelog-hero{padding-left:11px;padding-right:11px}
  .gatelog-screen .gatelog-brand-name{font-size:15px}
- .gatelog-screen .gatelog-session-label{max-width:72px;font-size:7px}
+ .gatelog-screen .gatelog-session-label{max-width:72px;font-size:11px}
  .gatelog-screen .gatelog-hero-actions{gap:4px}
- .gatelog-screen .gatelog-hero-icon{width:36px;height:36px;min-width:36px}
+ .gatelog-screen .gatelog-hero-icon{width:44px;height:44px;min-width:44px;min-height:44px}
  .gatelog-screen .gatelog-hero-title h1{font-size:42px;letter-spacing:-2px}
  .gatelog-screen .gatelog-hero-title p{font-size:8px;letter-spacing:.7px}
 }
