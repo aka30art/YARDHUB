@@ -1,4 +1,77 @@
-(()=>{'use strict';
+(()=>{
+'use strict';
+
+/* BATCH 2 (H2/H5/H4): shared in-app confirm / alert / prompt + plain-language
+   wording map + back-gesture registry. First definition on a page wins. */
+if(!window.yardhubConfirm){
+window.YARDHUB_WORDING={
+ 'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
+ 'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
+ 'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
+ 'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
+ 'ROLE_INPUT':'INPUT means this person can add new things, but cannot change or delete what is already there.',
+ 'ROLE_EDIT':'EDIT means this person can add and change things, but cannot delete them or change who can do what.',
+ 'ROLE_MANAGE':'MANAGE means this person can do everything in this part of the app, including deleting things and changing who can do what.'
+};
+window.YARDHUB_MODAL_CLOSERS=[];
+window.YARDHUB_MODAL_HISTORY={pushed:0,suppress:false,
+ push(){if(this.suppress)return;try{history.pushState({yardhubModal:1},'');this.pushed++}catch(e){}},
+ back(){if(this.pushed>0){this.pushed--;this.suppress=true;try{history.back()}catch(e){this.suppress=false}}}};
+window.addEventListener('popstate',()=>{
+ if(window.YARDHUB_MODAL_HISTORY.suppress){window.YARDHUB_MODAL_HISTORY.suppress=false;return}
+ const closers=window.YARDHUB_MODAL_CLOSERS;
+ for(let i=closers.length-1;i>=0;i--){try{if(closers[i]()){if(window.YARDHUB_MODAL_HISTORY.pushed>0)window.YARDHUB_MODAL_HISTORY.pushed--;return}}catch(e){}}
+});
+function yardhubConfirmDialog(opts){
+ opts=opts||{};
+ return new Promise(resolve=>{
+  const back=document.createElement('div');back.className='yardhub-confirm-back';
+  const box=document.createElement('div');box.className='yardhub-confirm-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  const h=document.createElement('h2');h.textContent=opts.title||'Are you sure?';box.appendChild(h);
+  if(opts.body){const p=document.createElement('p');p.textContent=opts.body;box.appendChild(p)}
+  let input=null;
+  if(opts.input||opts.typed){
+   const lab=document.createElement('label');lab.className='yardhub-confirm-label';
+   lab.textContent=opts.typed?('Type "'+opts.typed+'" exactly to confirm'):(opts.inputLabel||'Type here');
+   input=document.createElement('input');input.type='text';input.placeholder=opts.typed?opts.typed:(opts.inputPlaceholder||'');input.value=opts.value||'';input.autocomplete='off';
+   lab.appendChild(input);box.appendChild(lab);
+  }
+  const row=document.createElement('div');row.className='yardhub-confirm-actions';
+  const ok=document.createElement('button');ok.type='button';ok.className='yardhub-confirm-btn'+(opts.danger?' yardhub-confirm-danger':' yardhub-confirm-ok');ok.textContent=opts.confirmLabel||'OK';
+  if(!opts.hideCancel){
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='yardhub-confirm-btn yardhub-confirm-cancel';cancel.textContent=opts.cancelLabel||'CANCEL';
+   cancel.onclick=()=>finish(opts.input||opts.typed?null:false);row.appendChild(cancel);
+  }
+  if(opts.typed){ok.disabled=true;input.addEventListener('input',()=>{ok.disabled=input.value.trim()!==opts.typed})}
+  row.appendChild(ok);box.appendChild(row);back.appendChild(box);document.body.appendChild(back);
+  let done=false,pushed=false;
+  if(window.YARDHUB_MODAL_HISTORY){window.YARDHUB_MODAL_HISTORY.push();pushed=true}
+  const closer=()=>{if(back.isConnected){finish(false,true);return true}return false};
+  window.YARDHUB_MODAL_CLOSERS.push(closer);
+  const finish=(v,viaBack)=>{
+   if(done)return;done=true;document.removeEventListener('keydown',onKey,true);back.remove();
+   if(pushed&&!viaBack)window.YARDHUB_MODAL_HISTORY.back();
+   resolve(v)};
+  const onKey=e=>{if(e.key==='Escape'){e.stopPropagation();finish(opts.input||opts.typed?null:false)}};
+  document.addEventListener('keydown',onKey,true);
+  back.addEventListener('click',e=>{if(e.target===back)finish(opts.input||opts.typed?null:false)});
+  ok.onclick=()=>finish(opts.input?input.value:true);
+  (opts.danger?row.querySelector('.yardhub-confirm-cancel')||ok:ok).focus();
+ });
+}
+window.yardhubConfirm=function(opts){return yardhubConfirmDialog(opts)};
+window.yardhubAlert=function(msg){return yardhubConfirmDialog({title:'Please note',body:String(msg),confirmLabel:'OK',hideCancel:true}).then(()=>{})};
+window.yardhubPrompt=function(opts){return yardhubConfirmDialog(Object.assign({input:true},opts))};
+window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.assign({typed:opts.expected},opts))};
+}
+
 const $=id=>document.getElementById(id);
 const TYPES={
   IDEA:{label:'IDEA',icon:'\u{1F4A1}',cls:'idea'},
@@ -106,7 +179,7 @@ function render(){
     +'<div class="gatelog-hero-actions">'
     +'<button class="gatelog-hero-icon" id="bulletinRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
     +'<details class="gatelog-main-menu" id="bulletinMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open BULLETIN main menu" title="BULLETIN Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-    +'<nav class="gatelog-main-menu-panel" aria-label="BULLETIN Main Menu"><button id="bulletinMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bulletinMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+    +'<nav class="gatelog-main-menu-panel" aria-label="BULLETIN Main Menu"><button id="bulletinMenuRefresh" type="button">↻ &nbsp; REFRESH</button><button id="bulletinMenuHome" type="button">⌂ &nbsp; HOME</button></nav></details>'
     +'<button class="gatelog-hero-icon" id="bulletinHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
     +'</div></div>'
     +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BUL</span><span class="gatelog-title-light">LETIN</span></h1><p>NOTICEBOARD · IDEAS, REMINDERS, MESSAGES AND PURCHASE REQUESTS</p></div>'
@@ -143,9 +216,9 @@ function render(){
   host.querySelectorAll('[data-bulletin-filter]').forEach(btn=>{btn.onclick=()=>{filter=btn.dataset.bulletinFilter;render()}});
   const addBtn=$('bulletinAddBtn');
   if(addBtn)addBtn.onclick=async()=>{
-    if(!can('canAddBulletin')){alert('Bulletin Board INPUT permission is required to add a pin.');return}
+    if(!can('canAddBulletin')){window.yardhubAlert('Only someone who can add pins can do this. Ask Jan.');return}
     const type=$('bulletinType').value,title=$('bulletinTitle').value.trim(),body=$('bulletinBody').value.trim();
-    if(!title||!body){alert('Enter both a title and a message for the pin.');return}
+    if(!title||!body){window.yardhubAlert('Enter both a title and a message for the pin.');return}
     addBtn.disabled=true;
     try{const result=await window.DowntimeCentral.bulletinAdd({type,title,body},version);pins=Array.isArray(result.pins)?result.pins:pins;version=Number(result.version)||version;message('Pin added.');addOpen=false;render()}
     catch(error){message(error.message||'Pin could not be added.',true)}
@@ -158,14 +231,14 @@ function render(){
     finally{btn.disabled=false}
   }});
   host.querySelectorAll('[data-bulletin-remove]').forEach(btn=>{btn.onclick=async()=>{
-    if(!window.confirm('Remove this pin permanently?'))return;
+    if(!(await window.yardhubConfirm({title:'Remove this pin?',body:'Remove this pin permanently? It cannot be got back.',confirmLabel:'REMOVE PIN',danger:true})))return;
     btn.disabled=true;
     try{const result=await window.DowntimeCentral.bulletinRemove(btn.dataset.bulletinRemove,version);pins=Array.isArray(result.pins)?result.pins:pins;version=Number(result.version)||version;message('Pin removed.');render()}
     catch(error){message(error.message||'Pin could not be removed.',true)}
     finally{btn.disabled=false}
   }});
   host.querySelectorAll('[data-bulletin-approve]').forEach(btn=>{btn.onclick=async()=>{
-    if(!window.confirm('Approve this purchase request?'))return;
+    if(!(await window.yardhubConfirm({title:'Approve this purchase request?',body:'Approve this purchase request? The person who asked will see it as approved.',confirmLabel:'APPROVE REQUEST'})))return;
     btn.disabled=true;
     try{const result=await window.DowntimeCentral.bulletinApprove(btn.dataset.bulletinApprove,version);pins=Array.isArray(result.pins)?result.pins:pins;version=Number(result.version)||version;message('Purchase request approved.');render()}
     catch(error){message(error.message||'Purchase request could not be approved.',true)}
@@ -180,7 +253,7 @@ async function load(){
 }
 function open(){
   const disabled=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;
-  if(Array.isArray(disabled)&&disabled.map(v=>String(v).toUpperCase()).includes('BULLETIN')){window.alert('BULLETIN is disabled for this company by the platform administrator.');return}
+  if(Array.isArray(disabled)&&disabled.map(v=>String(v).toUpperCase()).includes('BULLETIN')){window.yardhubAlert(window.YARDHUB_WORDING.MODULE_DISABLED);return}
   const hub=$('yardHub');if(!hub||hub.hidden)return;
   const show=()=>{ensureWorkspace();document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=true);$('bulletinWorkspace').hidden=false;window.scrollTo({top:0,behavior:'instant'});return load().catch(e=>message(e.message,true))};
   if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('bulletin',show).catch(()=>{});
