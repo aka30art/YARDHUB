@@ -784,6 +784,16 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         <span class="yard-tile-divider" aria-hidden="true"></span>
         <span class="yard-tile-copy"><strong>R&amp;M</strong><small>REPAIRS &amp; MAINTENANCE</small><span class="yard-tile-status" id="yardRepairStatus">CHECKING ACCESS</span></span>
       </button>
+      <button class="yard-tile yard-tile-active" id="launchSkipsBtn" data-app="skips" type="button" aria-describedby="yardSkipsStatus" aria-label="Open SKIPS skip register">
+        <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M18 28h64l-9 44a8 8 0 0 1-8 6H35a8 8 0 0 1-8-6z"/><path class="accent" d="M14 28h72M30 42h40M34 56h32"/></svg></span>
+        <span class="yard-tile-divider" aria-hidden="true"></span>
+        <span class="yard-tile-copy"><strong>SKIPS</strong><small>SKIP REGISTER · CONTAINERS &amp; HIRE STATUS</small><span class="yard-tile-status" id="yardSkipsStatus">CHECKING ACCESS</span></span>
+      </button>
+      <button class="yard-tile yard-tile-active" id="launchBookingBtn" data-app="booking" type="button" aria-describedby="yardBookingStatus" aria-label="Open BOOKING skip hire bookings">
+        <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="15" y="20" width="65" height="65" rx="9"/><path d="M30 10v20M65 10v20M16 39h63"/><path class="accent" d="M30 53h11M52 53h11M30 67h11M52 67h11"/></svg></span>
+        <span class="yard-tile-divider" aria-hidden="true"></span>
+        <span class="yard-tile-copy"><strong>BOOKING</strong><small>SKIP HIRE BOOKINGS · DATES &amp; COLLECTION</small><span class="yard-tile-status" id="yardBookingStatus">CHECKING ACCESS</span></span>
+      </button>
       <button class="yard-tile yard-tile-active" id="launchBulletinBtn" data-app="bulletin" type="button" aria-describedby="yardBulletinStatus" aria-label="Open Bulletin Board">
         <span class="yard-tile-icon" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="12" y="14" width="76" height="72" rx="8"/><circle class="accent" cx="32" cy="34" r="7"/><circle class="accent" cx="66" cy="30" r="7"/><circle class="accent" cx="48" cy="62" r="7"/><path d="M32 41v12M66 37v12M48 69v9"/></svg></span>
         <span class="yard-tile-divider" aria-hidden="true"></span>
@@ -880,10 +890,10 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
           <label>DESCRIPTION<textarea id="yardHubRoleDescription" maxlength="500" rows="2"></textarea></label>
           <label>STATUS<select id="yardHubRoleStatus"><option value="DRAFT">DRAFT</option><option value="ACTIVE">ACTIVE</option><option value="RETIRED">RETIRED</option></select></label>
           <p class="yard-hub-note">DRAFT and RETIRED roles cannot be assigned to users. New roles start as DRAFT &mdash; set ACTIVE to assign one.</p>
-          <div class="yard-hub-role-permission-head"><strong>DEPARTMENT ACCESS LEVELS</strong><span>Select exactly one level per department. READ ONLY is view only. INPUT includes viewing and adding. EDIT includes viewing, adding and editing existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. MANAGE includes full access. For the Bulletin Board, MANAGE also approves purchase requests.</span></div>
+          <div class="yard-hub-role-permission-head"><strong>DEPARTMENT ACCESS LEVELS</strong><span>Select exactly one level per department. READ ONLY is view only. INPUT includes viewing and adding. EDIT includes viewing, adding and editing existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. MANAGE includes full access. For the Bulletin Board, MANAGE also approves purchase requests. For SKIPS, MANAGE also removes inventory rows and manages type/size presets. For BOOKING, MANAGE also backdates delivery dates by up to 7 days.</span></div>
           <div id="yardHubRolePermissions" class="yard-hub-role-permissions"></div>
           <p id="yardHubRoleNotes" class="yard-hub-note" hidden></p>
-          <p class="yard-hub-note">One canonical WORKSITE ROLE controls one access level &mdash; OFF, READ ONLY, INPUT, EDIT or MANAGE &mdash; for SCPL, R&amp;M, Management, SCFL, Traffic and Bulletin. EDIT lets a role view, add and edit existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. SCPL connects to DOWNTIME, R&amp;M connects to Repair &amp; Maintenance, Management connects to Staff &amp; Management, and Traffic connects to GATELOG. SCFL has no connected module yet. DAILY remains disabled and is not assigned to a department. ROOTS authority is separate and is never inherited from a WORKSITE ROLE or legacy tier.</p>
+          <p class="yard-hub-note">One canonical WORKSITE ROLE controls one access level &mdash; OFF, READ ONLY, INPUT, EDIT or MANAGE &mdash; for SCPL, R&amp;M, Management, SCFL, Traffic, Bulletin, Skips and Booking. EDIT lets a role view, add and edit existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. SCPL connects to DOWNTIME, R&amp;M connects to Repair &amp; Maintenance, Management connects to Staff &amp; Management, and Traffic connects to GATELOG. Skips connects to SKIPS and Booking connects to BOOKING. SCFL has no connected module yet. DAILY remains disabled and is not assigned to a department. ROOTS authority is separate and is never inherited from a WORKSITE ROLE or legacy tier.</p>
           <div id="yardHubRoleError" class="yard-hub-role-error" role="alert" hidden></div>
           <div class="yard-hub-user-modal-actions">
             <button id="yardHubRoleSave" type="submit" class="yard-hub-primary">SAVE WORKSITE ROLE</button>
@@ -933,7 +943,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         </div>
         <p class="yard-hub-note">Legacy WS PILOT tiers are retired and read-only. The tickboxes below show the stored profiles for older accounts only — saving them is refused by the server. Use ACCESS AND RIGHTS to set what each Worksite Role can open.</p>
         <div id="yardHubTierCards" class="yard-hub-tier-grid"></div>
-        <p class="yard-hub-note">One canonical WORKSITE ROLE controls one access level &mdash; OFF, READ ONLY, INPUT, EDIT or MANAGE &mdash; for SCPL, R&amp;M, Management, SCFL, Traffic and Bulletin. EDIT lets a role view, add and edit existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. SCPL connects to DOWNTIME, R&amp;M connects to Repair &amp; Maintenance, Management connects to Staff &amp; Management, and Traffic connects to GATELOG. SCFL has no connected module yet. DAILY remains disabled and is not assigned to a department. ROOTS authority is separate and is never inherited from a WORKSITE ROLE or legacy tier.</p>
+        <p class="yard-hub-note">One canonical WORKSITE ROLE controls one access level &mdash; OFF, READ ONLY, INPUT, EDIT or MANAGE &mdash; for SCPL, R&amp;M, Management, SCFL, Traffic, Bulletin, Skips and Booking. EDIT lets a role view, add and edit existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. SCPL connects to DOWNTIME, R&amp;M connects to Repair &amp; Maintenance, Management connects to Staff &amp; Management, and Traffic connects to GATELOG. Skips connects to SKIPS and Booking connects to BOOKING. SCFL has no connected module yet. DAILY remains disabled and is not assigned to a department. ROOTS authority is separate and is never inherited from a WORKSITE ROLE or legacy tier.</p>
       </div>
       <div id="yardHubUserRemoveModal" class="yard-hub-user-modal" hidden role="dialog" aria-modal="true" aria-labelledby="yardHubUserRemoveTitle">
         <form id="yardHubUserRemoveForm" class="yard-hub-user-form">
@@ -1379,7 +1389,7 @@ function canAccessGatelogModule(){const canonical=Boolean(centralUser?.userId||c
 function platformDisabledModules(){const list=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;return Array.isArray(list)?list.map(v=>String(v).toUpperCase()):[]}
 function isPlatformModuleDisabled(module){return platformDisabledModules().includes(String(module).toUpperCase())}
 function syncPlatformModuleAccess(){
-  const tiles={GATELOG:'launchGatelogBtn',DOWNTIME:'launchDowntimeBtn','R&M':'launchRepairMaintenanceBtn',BULLETIN:'launchBulletinBtn'};
+  const tiles={GATELOG:'launchGatelogBtn',DOWNTIME:'launchDowntimeBtn','R&M':'launchRepairMaintenanceBtn',BULLETIN:'launchBulletinBtn',SKIPS:'launchSkipsBtn',BOOKING:'launchBookingBtn'};
   for(const [module,id] of Object.entries(tiles)){
     const tile=$(id);if(!tile)continue;
     if(!isPlatformModuleDisabled(module))continue;
@@ -1396,6 +1406,10 @@ function syncDowntimeModuleAccess(){const tile=$('launchDowntimeBtn');if(!tile)r
 function syncGatelogModuleAccess(){const tile=$('launchGatelogBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('GATELOG');const allowed=canAccessGatelogModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
 function canAccessBulletinModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthority()))return true;if(canManageUsersRoot())return true;return hasAnyDepartmentPermission('Bulletin')}
 function syncBulletinModuleAccess(){const tile=$('launchBulletinBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('BULLETIN');const allowed=canAccessBulletinModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
+function canAccessSkipsModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthority()))return true;if(canManageUsersRoot())return true;return hasAnyDepartmentPermission('Skips')}
+function syncSkipsModuleAccess(){const tile=$('launchSkipsBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('SKIPS');const allowed=canAccessSkipsModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
+function canAccessBookingModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthority()))return true;if(canManageUsersRoot())return true;return hasAnyDepartmentPermission('Booking')}
+function syncBookingModuleAccess(){const tile=$('launchBookingBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('BOOKING');const allowed=canAccessBookingModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
 function canManageUsersRoot(){
  // Permanent staff/user removal is a ROOTS action: any ROOTS authority
  // (DEV, DEV1, ADMIN) may do it. Plus the DEV root account by tier, for a
@@ -1419,17 +1433,26 @@ function canBulletinRoot(){
  // this on its own; the canonical Bulletin row is checked separately below.
  return canManageUsersRoot();
 }
+function canSkipsBookingRoot(){
+ // SKIPS and BOOKING are ROOTS actions, same rule as Bulletin (PR #24): any
+ // ROOTS authority (DEV, DEV1, ADMIN) has full rights in both modules, plus
+ // the DEV root account by tier/username when a session carries no
+ // rootsAuthority() value. A Yard Role never confers this on its own; the
+ // canonical Skips/Booking rows are checked separately below.
+ return canManageUsersRoot();
+}
 function permission(name){
  if(window.YARDHUB_GITHUB_OFFLINE===true&&/^(canManage|canEnter|canEdit|canDelete|canCreate|canAssign|canUnlock|canReset|canPublish|canControl|canUpload|canWipe)/.test(name))return false;
  if(['canViewBulletin','canAddBulletin','canManageBulletin','canApproveBulletin'].includes(name)&&canBulletinRoot())return name==='canViewBulletin'?true:window.YARDHUB_GITHUB_OFFLINE!==true;
- const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management,bulletin=departments.Bulletin||(Object.keys(departments).length?{view:true,enter:true,edit:false,manage:false}:undefined);
+ if(['canViewSkips','canAddSkips','canEditSkips','canManageSkips','canViewBooking','canCreateBooking','canEditBooking','canManageBooking'].includes(name)&&canSkipsBookingRoot())return (name==='canViewSkips'||name==='canViewBooking')?true:window.YARDHUB_GITHUB_OFFLINE!==true;
+ const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management,bulletin=departments.Bulletin||(Object.keys(departments).length?{view:true,enter:true,edit:false,manage:false}:undefined),skips=departments.Skips,booking=departments.Booking;
  if(name==='canManageUsers'||name==='canViewUsers')return canManageUsersRoot();
 
  if(['DEV','DEV1','ADMIN'].includes(root)){
   if(['canAccessYardHub','canAccessDowntime','canAccessRepairMaintenance'].includes(name))return true;
   if(['canManageUsers','canViewUsers','canManageAccessRights'].includes(name))return root==='DEV';
   if(name==='canManageSettings')return true;
-  if(['canManageStaff','canViewStaff','canEnterStaff','canEditStaff','canManageAssignments','canViewAssignments','canManageStaffUsers','canViewStaffUsers','canViewBulletin','canAddBulletin','canManageBulletin','canApproveBulletin'].includes(name))return true;
+  if(['canManageStaff','canViewStaff','canEnterStaff','canEditStaff','canManageAssignments','canViewAssignments','canManageStaffUsers','canViewStaffUsers','canViewBulletin','canAddBulletin','canManageBulletin','canApproveBulletin','canViewSkips','canAddSkips','canEditSkips','canManageSkips','canViewBooking','canCreateBooking','canEditBooking','canManageBooking'].includes(name))return true;
   if(['canEditTracker','canDeleteRecords','canExportReports','canViewPlantOverview','canViewDashboards','canViewReports','canControlPlantPower'].includes(name))return true;
  }
  if(centralUser?.userId||centralUser?.staffId){
@@ -1439,7 +1462,7 @@ function permission(name){
    case 'canDeleteRecords':return downtime?.manage===true;
    case 'canExportReports':case 'canViewPlantOverview':case 'canViewDashboards':case 'canViewReports':return downtime?.view===true;
    case 'canControlPlantPower':return false;
-   case 'canAccessYardHub':return ['SCPL','R&M','Management','Traffic'].some(hasAnyDepartmentPermission);
+   case 'canAccessYardHub':return ['SCPL','R&M','Management','Traffic','Skips','Booking'].some(hasAnyDepartmentPermission);
    case 'canAccessDowntime':return hasAnyDepartmentPermission('SCPL');
    case 'canAccessRepairMaintenance':return hasAnyDepartmentPermission('R&M');
    case 'canEditRepairMaintenance':return departments['R&M']?.edit===true;
@@ -1458,6 +1481,14 @@ function permission(name){
    case 'canAddBulletin':return bulletin?.enter===true;
    case 'canManageBulletin':return bulletin?.manage===true;
    case 'canApproveBulletin':return bulletin?.manage===true;
+   case 'canViewSkips':return skips?.view===true;
+   case 'canAddSkips':return skips?.enter===true;
+   case 'canEditSkips':return skips?.edit===true;
+   case 'canManageSkips':return skips?.manage===true;
+   case 'canViewBooking':return booking?.view===true;
+   case 'canCreateBooking':return booking?.enter===true;
+   case 'canEditBooking':return booking?.edit===true;
+   case 'canManageBooking':return booking?.manage===true;
    case 'canManageUsers':case 'canViewUsers':case 'canManageAccessRights':return false;
    default:return false;
   }
@@ -2550,14 +2581,14 @@ async function legacyCloudClient(){const client=await loadSupabaseClient();if(!c
 function isStaffModuleAutoAccess(){const tier=String(centralUser?.tier||'').trim().toUpperCase(),canonical=Boolean(centralUser?.userId||centralUser?.staffId);return ['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(!canonical&&(['DEVACC','ADMIN'].includes(tier)))}
 function syncStaffModuleAccess(){const tile=$('launchStaffManagementBtn'),status=$('yardFloorStatus');if(!tile)return;const allowed=isStaffModuleAutoAccess()||permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff');tile.hidden=false;tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=allowed?'LIVE APPLICATION':'RESTRICTED ACCESS'}
 window.syncStaffModuleAccess=syncStaffModuleAccess;
-window.addEventListener('yard-hub:shown',()=>{syncPlatformModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess()});
-function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess();syncPlatformModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='WS PILOT ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
+window.addEventListener('yard-hub:shown',()=>{syncPlatformModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess();syncSkipsModuleAccess();syncBookingModuleAccess()});
+function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess();syncSkipsModuleAccess();syncBookingModuleAccess();syncPlatformModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='WS PILOT ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
 function launchDowntime(){if(!centralUser?.username||!canAccessDowntimeModule()||isPlatformModuleDisabled('DOWNTIME'))return;const openDowntime=()=>{document.querySelector('.shell')?.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='weekly'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='weekly'));$('subtitle').textContent='Weekly recording sheet · Monday–Saturday';selected=(today.getDay()+6)%7;if(selected>5)selected=0;render();enforceOperatorMode();applyTierVisibility()};/* Same WS PILOT splash as a full app load while DOWNTIME is laid out (yardhub-boot-gate.js). */if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('downtime',openDowntime).catch(error=>console.warn('DOWNTIME could not open.',error));else openDowntime()}
 function launchStaffManagement(){if(isStaffModuleAutoAccess()&&typeof window.openYardHubStaffManagement==='function'){window.openYardHubStaffManagement();return}if(permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff')||isStaffModuleAutoAccess())launchStaffWorkspace()}
 $('launchStaffManagementBtn')?.addEventListener('click',launchStaffManagement);window.launchStaffManagement=launchStaffManagement;
 function launchStaffWorkspace(){if(!isStaffModuleAutoAccess()&&!permission('canManageStaff')&&!permission('canEnterStaff')&&!permission('canEditStaff')&&!permission('canManageAssignments')&&!permission('canViewStaff'))return;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view==='settings'));document.querySelectorAll('.view').forEach(view=>view.classList.toggle('active',view.id==='settings'));const settings=document.querySelector('#settings');if(!settings)return;settings.style.display='block';const userButton=$('openStaffUserAccounts');if(userButton)userButton.hidden=!permission('canViewStaffUsers');renderOperatorRosterAdmin();openSettingsPanel('staff')}
 window.launchStaffWorkspace=launchStaffWorkspace;
-function returnToYardHub(){const shell=document.querySelector('.shell');if(shell)shell.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);window.closeYardHubStaffManagement?.();if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block';['.yard-hero','.yard-grid','.yard-modules-heading','footer.yard-hub-footer'].forEach(selector=>{const node=hub.querySelector(selector);if(node)node.hidden=false});const screen=$('yardHubSettingsScreen');if(screen)screen.hidden=true}syncStaffModuleAccess();syncDowntimeModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess();syncPlatformModuleAccess();window.dispatchEvent(new Event('yard-hub:shown'))}
+function returnToYardHub(){const shell=document.querySelector('.shell');if(shell)shell.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);window.closeYardHubStaffManagement?.();if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block';['.yard-hero','.yard-grid','.yard-modules-heading','footer.yard-hub-footer'].forEach(selector=>{const node=hub.querySelector(selector);if(node)node.hidden=false});const screen=$('yardHubSettingsScreen');if(screen)screen.hidden=true}syncStaffModuleAccess();syncDowntimeModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess();syncSkipsModuleAccess();syncBookingModuleAccess();syncPlatformModuleAccess();window.dispatchEvent(new Event('yard-hub:shown'))}
 window.returnToYardHub=returnToYardHub;
 async function unlockTracker(){const pin=$('teamPin').value,username=$('centralUsername').value;if(Date.now()<centralPinLockUntil){$('authMsg').textContent='Too many attempts. Try again in 30 seconds.';return}if(!username||!centralUsers.some(user=>user.username.toLocaleLowerCase('en-GB')===username.toLocaleLowerCase('en-GB'))||!pin){$('authMsg').textContent='Select a USER and enter your PIN.';return}if(pin.length<4||pin.length>8||!/^[0-9]{4,8}$/.test(pin)){$('authMsg').textContent='PIN must contain 4–8 digits.';return}$('unlockBtn').disabled=true;$('authMsg').textContent='Verifying central account…';try{centralUser=await window.DowntimeCentral.login(username,pin);activeOperator=centralUser.username;await cloudInit();if(!centralReady)throw new Error('Central state could not be loaded.');centralPinAttempts=0;$('teamPin').value='';showCentralApp();cloudStatus('CENTRAL · connected');legacyCloudClient().catch(()=>null)}catch(error){centralPinAttempts++;$('teamPin').value='';$('authMsg').textContent=error.message||'Central sign-in failed.';if(centralPinAttempts>=5){centralPinLockUntil=Date.now()+30000;centralPinAttempts=0;$('authMsg').textContent='Too many sign-in attempts. Locked for 30 seconds.'}}finally{$('unlockBtn').disabled=centralUsers.length===0}}
 let resumeLoadingUsers=false;
@@ -2584,6 +2615,10 @@ $('yardHubLogoutBtn')?.addEventListener('click',logoutCentralSession);
 $('launchDowntimeBtn')?.addEventListener('click',launchDowntime);
 function launchBulletin(){if(!centralUser?.username||!canAccessBulletinModule()||isPlatformModuleDisabled('BULLETIN'))return;if(window.YARDHUB_GITHUB_OFFLINE===true){alert('OFFLINE · Bulletin Board is read only while offline.');return}const openBulletin=()=>{if(window.BULLETIN&&typeof window.BULLETIN.open==='function')window.BULLETIN.open()};if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('bulletin',openBulletin).catch(error=>console.warn('BULLETIN could not open.',error));else openBulletin()}
 $('launchBulletinBtn')?.addEventListener('click',launchBulletin);
+function launchSkips(){if(!centralUser?.username||!canAccessSkipsModule()||isPlatformModuleDisabled('SKIPS'))return;const openSkips=()=>{if(window.SKIPS&&typeof window.SKIPS.open==='function')window.SKIPS.open()};if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('skips',openSkips).catch(error=>console.warn('SKIPS could not open.',error));else openSkips()}
+$('launchSkipsBtn')?.addEventListener('click',launchSkips);
+function launchBooking(){if(!centralUser?.username||!canAccessBookingModule()||isPlatformModuleDisabled('BOOKING'))return;const openBooking=()=>{if(window.BOOKING&&typeof window.BOOKING.open==='function')window.BOOKING.open()};if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('booking',openBooking).catch(error=>console.warn('BOOKING could not open.',error));else openBooking()}
+$('launchBookingBtn')?.addEventListener('click',launchBooking);
 $('launchStaffManagementBtn')?.addEventListener('click',launchStaffManagement);
 $('backToYardHub')?.addEventListener('click',returnToYardHub);$('staffBackToYardHub')?.addEventListener('click',returnToYardHub);
 function managementRole(){return permission('canEditTracker')||permission('canManageSettings')}
@@ -3002,6 +3037,8 @@ window.addEventListener('yardhub:github-connected',()=>{
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
 <script src="gatelog-app.js?v=20261129-4"></script>
 <script src="bulletin-board-app.js?v=20261203-2"></script>
+<script src="skips-app.js?v=20261204-1"></script>
+<script src="booking-app.js?v=20261204-1"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
