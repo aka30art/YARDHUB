@@ -228,10 +228,8 @@ small,.muted{color:var(--muted)}
  <div class="login-card">
   <div class="brandline"><div class="brandmark">D</div><div><div class="eyebrow">SYSTEM CONTROL / RESTRICTED</div><h1>CENTRAL DATA BANK ADMIN</h1></div></div>
   <p class="muted">Configuration control plane for organisation structure, master registries, operational libraries and approved system defaults.</p>
-  <p class="muted" style="font-size:11px">Connection settings are remembered on this device after you change them. PINs are never saved.</p>
+  <p class="muted" style="font-size:11px">PINs are never saved.</p>
   <div class="formgrid" style="margin-top:20px">
-   <div class="field"><label for="projectUrl">GitHub-native service endpoint</label><input id="projectUrl" value="https://github-native.invalid" readonly autocomplete="off"></div>
-   <div class="field"><label for="pubKey">GitHub service adapter</label><input id="pubKey" value="github-native" readonly autocomplete="off"></div>
    <div class="field"><label for="username">Username</label><input id="username" autocomplete="username"></div>
    <div class="field"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div>
   </div>
@@ -507,19 +505,12 @@ small,.muted{color:var(--muted)}
 <script>
 (()=>{
  const $=id=>document.getElementById(id);
- const rememberedConnectionKey="downtime-central-bank-connection-v2";
- function restoreRememberedConnection(){
-  $("projectUrl").value="https://github-native.invalid";
-  $("pubKey").value="github-native";
- }
- function rememberConnection(){}
- restoreRememberedConnection();
  let token=null,me=null,model=null,draftVersion=0,publishedVersion=0,nextVersion=0,versions=[],baseline="",auditEvents=[],auditLoaded=false,impactReport=null,impactReviewedToken="";
  const DAYS=["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"];
- const endpoint=()=> $("projectUrl").value.trim().replace(/\/$/,"")+"/functions/v1/central-bank";
+ const endpoint=()=> "https://github-native.invalid/functions/v1/central-bank";
  function status(message,error=false){$("status").textContent=message;$("status").style.color=error?"#ff9a8e":"#ffd45d"}
  async function call(action,payload={},auth=true){
-  const headers={"Content-Type":"application/json","apikey":$("pubKey").value.trim()};
+  const headers={"Content-Type":"application/json"};
   if(auth&&token)headers["x-downtime-session"]=token;
   const response=await fetch(endpoint(),{method:"POST",headers,body:JSON.stringify({action,...payload})});
   const data=await response.json().catch(()=>({error:"Invalid server response"}));
@@ -575,9 +566,9 @@ function defaultDepartmentSettings(){
   return result;
  }
  
- function configEndpoint(){return $("projectUrl").value.trim().replace(/\/$/,"")+"/functions/v1/central-config-admin";}
+ function configEndpoint(){return "https://github-native.invalid/functions/v1/central-config-admin";}
  async function callConfig(action,payload={}) {
-  const headers={"Content-Type":"application/json","apikey":$("pubKey").value.trim()};
+  const headers={"Content-Type":"application/json"};
   if(token)headers["x-downtime-session"]=token;
   const response=await fetch(configEndpoint(),{method:"POST",headers,body:JSON.stringify({action,...payload})});
   const data=await response.json().catch(()=>({error:"Invalid CDB configuration response"}));
@@ -1111,7 +1102,6 @@ function defaultDepartmentSettings(){
  document.querySelectorAll("[data-section]").forEach(button=>button.addEventListener("click",()=>{const section=button.dataset.section;showSection(section);if(section==="audit"&&!auditLoaded)loadAuditLog();}));
  $("navSearch").addEventListener("input",()=>{const query=$("navSearch").value.trim().toLocaleLowerCase();document.querySelectorAll(".nav[data-section]").forEach(button=>{button.hidden=!!query&&!((button.textContent+" "+button.dataset.section).toLocaleLowerCase().includes(query));});});
  document.querySelectorAll("#workspace input,#workspace textarea,#workspace select").forEach(input=>input.addEventListener("input",updateButtons));
- $("projectUrl").addEventListener("change",rememberConnection);$("pubKey").addEventListener("change",rememberConnection);
  buildDayChecks();renderForm(blankConfig());updateButtons();
  $("addSiteBtn").addEventListener("click",()=>{try{addHierarchyNode("site");}catch(error){status(error.message,true);}});$("hierarchyTree").addEventListener("click",handleHierarchyAction);
  $("addDepartmentCategoryBtn").addEventListener("click",addDepartmentCategory);

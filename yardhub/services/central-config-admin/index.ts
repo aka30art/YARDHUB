@@ -1,5 +1,4 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient } from "../../../src/infrastructure/github-client-shim.js";
 import { resolveRootsAuthority } from "../_shared/roots-authority.mjs";
 
 const allowedOrigin = "https://aka30art.github.io";
@@ -451,8 +450,8 @@ Deno.serve(async (req: Request) => {
   }
   if (req.headers.get("origin") && req.headers.get("origin") !== allowedOrigin) return json({ error: "Origin denied" }, 403);
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const url = Deno.env.get("GITHUB_DATA_URL");
+  const key = Deno.env.get("GITHUB_DATA_KEY");
   if (!url || !key) return json({ error: "Server config missing" }, 500);
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }

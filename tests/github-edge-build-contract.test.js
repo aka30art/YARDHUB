@@ -34,6 +34,7 @@ test("compiled YARDHUB Edge bundles do not contain a live Supabase JavaScript cl
     const source = await readFile(new URL("../yardhub/runtime/functions/" + name + ".js", import.meta.url), "utf8");
     assert.doesNotMatch(source, /from\s+["']https:\/\/esm\.sh\/@supabase\/supabase-js/);
     assert.doesNotMatch(source, /import\s*\(\s*["']https:\/\/esm\.sh\/@supabase\/supabase-js/);
+    assert.doesNotMatch(source, /supabase/i, name + " bundle must not mention Supabase at all — the services are GitHub-native");
   }
 });
 

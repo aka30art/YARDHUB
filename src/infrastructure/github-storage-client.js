@@ -29,7 +29,7 @@ export function createGitHubStorageClient({ store, now = () => new Date(), ticke
     return { path, token, expiresAt: new Date(now().getTime() + ticketLifetimeMs).toISOString() };
   }
 
-  function from(bucket) {
+  function bucket(bucket) {
     const bucketName = String(bucket || "").trim();
     if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(bucketName)) throw new TypeError("Invalid GitHub storage bucket.");
     return Object.freeze({
@@ -143,11 +143,11 @@ export function createGitHubStorageClient({ store, now = () => new Date(), ticke
       const url = new URL(request.url);
       const match = /^\/storage-upload\/([^/]+)\/(.+)$/.exec(url.pathname);
       if (!match) return new Response(JSON.stringify({ error: "Invalid GitHub storage upload route." }), { status: 404, headers: { "Content-Type": "application/json" } });
-      const bucket = decodeURIComponent(match[1]);
+      const bucketName = decodeURIComponent(match[1]);
       const path = match[2].split("/").map(decodeURIComponent).join("/");
       const token = url.searchParams.get("token") || "";
       const bytes = new Uint8Array(await request.arrayBuffer());
-      const result = await from(bucket).uploadToSignedUrl(path, token, bytes, { contentType: request.headers.get("content-type") || "application/octet-stream" });
+      const result = await bucket(bucketName).uploadToSignedUrl(path, token, bytes, { contentType: request.headers.get("content-type") || "application/octet-stream" });
       if (result.error) return new Response(JSON.stringify({ error: globalThis.__YARDHUB_GITHUB_OFFLINE__ ? "OFFLINE — cached data is read-only. This upload was not saved to GitHub." : (result.error.message || "GitHub storage upload failed.") }), { status: globalThis.__YARDHUB_GITHUB_OFFLINE__ ? 503 : 400, headers: { "Content-Type": "application/json" } });
       return new Response(JSON.stringify({ ok: true, path: result.data.path }), { status: 200, headers: { "Content-Type": "application/json" } });
     } catch (error) {
@@ -156,7 +156,7 @@ export function createGitHubStorageClient({ store, now = () => new Date(), ticke
   }
 
   return Object.freeze({
-    from,
+    bucket,
     createUploadTicket,
     handleSignedUploadRequest,
     clearExpiredTickets() {

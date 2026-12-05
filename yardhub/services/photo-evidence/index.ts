@@ -1,5 +1,4 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "../../../src/infrastructure/github-client-shim.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -59,8 +58,8 @@ function findOperationalRecord(bank:any,recordId:string|null,attachmentId:string
 Deno.serve(async(req)=>{
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
   if(req.method!=="POST") return json({error:"POST only"},405);
-  const url=Deno.env.get("SUPABASE_URL");
-  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const url=Deno.env.get("GITHUB_DATA_URL");
+  const serviceKey=Deno.env.get("GITHUB_DATA_KEY");
   if(!url||!serviceKey) return json({error:"Server configuration missing"},500);
   const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   let body:any;
@@ -75,7 +74,7 @@ Deno.serve(async(req)=>{
     if(error)return json({error:error.message},500);
     let deleted=0,failed=0;
     for(const row of expired||[]){
-      const {error:storageError}=await admin.storage.from(bucket).remove([row.storage_path]);
+      const {error:storageError}=await admin.storage.bucket(bucket).remove([row.storage_path]);
       if(storageError){failed++;continue}
       const {error:updateError}=await admin.from("downtime_attachments").update({status:"deleted",deleted_at:new Date().toISOString()}).eq("id",row.id);
       if(updateError)failed++;else deleted++;
@@ -101,25 +100,25 @@ Deno.serve(async(req)=>{
     const attachmentId=crypto.randomUUID(),path=entryKey+"/"+attachmentId+(mime==="image/webp"?".webp":".jpg");
     const expiresAt=new Date(Date.now()+24*60*60*1000).toISOString();
     if(existing?.storage_path){
-      const {error:removeError}=await admin.storage.from(bucket).remove([existing.storage_path]);
+      const {error:removeError}=await admin.storage.bucket(bucket).remove([existing.storage_path]);
       if(removeError)return json({error:"Unable to replace expired photo evidence"},503);
       const {error:deleteError}=await admin.from("downtime_attachments").delete().eq("id",existing.id);
       if(deleteError)return json({error:"Unable to replace expired photo metadata"},503);
     }
-    const {data:upload,error:signError}=await admin.storage.from(bucket).createSignedUploadUrl(path,{upsert:false,contentType:mime,size});
+    const {data:upload,error:signError}=await admin.storage.bucket(bucket).createSignedUploadUrl(path,{upsert:false,contentType:mime,size});
     if(signError)return json({error:signError.message},500);
     const {error:insertError}=await admin.from("downtime_attachments").insert({
       id:attachmentId,downtime_entry_key:entryKey,record_id:recordId,department,
       storage_path:path,expires_at:expiresAt,status:"available",mime_type:mime,size_bytes:size
     });
-    if(insertError){await admin.storage.from(bucket).remove([path]);return json({error:"Unable to register photo evidence"},500);}
+    if(insertError){await admin.storage.bucket(bucket).remove([path]);return json({error:"Unable to register photo evidence"},500);}
     const {error:auditError}=await admin.from("downtime_central_audit").insert({
       username:user.username,action:"photo-evidence-upload-authorized",
       details:{attachmentId,recordId,department,actorDisplayName:user.displayName}
     });
     if(auditError){
       await admin.from("downtime_attachments").delete().eq("id",attachmentId);
-      await admin.storage.from(bucket).remove([path]);
+      await admin.storage.bucket(bucket).remove([path]);
       return json({error:"Unable to record photo evidence authorization"},503);
     }
     return json({attachmentId,path,token:upload.token,signedUrl:upload.signedUrl,expiresAt});
@@ -137,7 +136,7 @@ Deno.serve(async(req)=>{
     if(bankError||!bankRow?.payload)return json({error:"Operational record state unavailable"},503);
     const associated=findOperationalRecord(bankRow.payload,row.record_id||null,id);
     if(!associated)return json({error:"Photo is not attached to an active operational record"},404);
-    const {data,error:signError}=await admin.storage.from(bucket).createSignedUrl(row.storage_path,60);
+    const {data,error:signError}=await admin.storage.bucket(bucket).createSignedUrl(row.storage_path,60);
     if(signError)return json({error:signError.message},500);
     return json({url:data.signedUrl,expiresIn:60});
   }
@@ -159,7 +158,7 @@ Deno.serve(async(req)=>{
       details:{attachmentId:id,recordId:associated.recordId,department,actorDisplayName:user.displayName}
     });
     if(authorizationAuditError)return json({error:"Unable to record photo evidence deletion authorization"},503);
-    const {error:removeError}=await admin.storage.from(bucket).remove([row.storage_path]);
+    const {error:removeError}=await admin.storage.bucket(bucket).remove([row.storage_path]);
     if(removeError)return json({error:removeError.message},500);
     const {error:updateError}=await admin.from("downtime_attachments").update({status:"deleted",deleted_at:new Date().toISOString()}).eq("id",id);
     if(updateError)return json({error:"Photo was removed but metadata could not be updated"},503);

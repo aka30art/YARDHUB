@@ -723,7 +723,7 @@ export function renameLinkedStaffDisplayName(bank, userId, staffId, nextDisplayN
  *   of this payload change: they keep the staff name only. The linked STAFF
  *   profile's stored photo objects are deleted by the caller before the
  *   payload is committed (see deleteStaffPhotoObjects in central-bank):
- *   the Supabase bucket object at profile.photoPath and the GitHub
+ *   the GitHub storage bucket object at profile.photoPath and the GitHub
  *   original PNG. The inline thumbnail (profile.photo) is part of the
  *   profile JSON and goes with it.
  * - When a linked STAFF profile exists, the caller must also supply staffConfirmation
@@ -742,7 +742,7 @@ export function staffPhotoSlug(name) {
   return String(name || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 30);
 }
 
-// Photo objects for one STAFF profile: the Supabase bucket object at
+// Photo objects for one STAFF profile: the GitHub storage bucket object at
 // profile.photoPath ("downtime-staff-photos", "<slug>/<uuid>"), whether a
 // GitHub original PNG was stored, and the slug it lives under. The inline
 // thumbnail (profile.photo) is part of the profile JSON and goes with it.
@@ -845,7 +845,7 @@ export function buildUserStaffRemoval(bank, input, now = new Date().toISOString(
  *   locked daily operator is checked by the caller, which can read the
  *   daily-operator register. The caller deletes the staff member's stored
  *   photo objects before committing this payload (see
- *   deleteStaffPhotoObjects in central-bank): the Supabase bucket object at
+ *   deleteStaffPhotoObjects in central-bank): the GitHub storage bucket object at
  *   profile.photoPath and the GitHub original PNG. If that deletion fails,
  *   the profile is not deleted.
  * Operational records keep the staff name only; they are not deleted.

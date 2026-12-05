@@ -62,7 +62,8 @@ test("all seven YARDHUB GitHub-native Edge services register and answer local CO
   const previousBootstrapCode = globalThis.__YARDHUB_BOOTSTRAP_CODE__;
   const runtime = await installGitHubEdgeRuntime({ store });
   assert.equal(globalThis.Deno.env.get("DOWNTIME_CANONICAL_AUTH_READY"), "false");
-  assert.equal(globalThis.Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), "GITHUB_NATIVE_COMPAT_ADAPTER");
+  assert.equal(globalThis.Deno.env.get("GITHUB_DATA_URL"), "https://github-native.invalid");
+  assert.equal(globalThis.Deno.env.get("GITHUB_DATA_KEY"), "GITHUB_NATIVE_DATA_ADAPTER");
   assert.equal(globalThis.Deno.env.get("DOWNTIME_IDENTITY_FINGERPRINT_SECRET"), undefined);
   assert.equal(globalThis.Deno.env.get("GITHUB_STAFF_IMAGE_TOKEN"), undefined);
   assert.equal(globalThis.Deno.env.get("PHOTO_CLEANUP_SECRET"), undefined);
@@ -79,7 +80,7 @@ test("all seven YARDHUB GitHub-native Edge services register and answer local CO
 
     for (const name of expected) {
       const response = await globalThis.fetch(
-        "https://ygwfipksbbprqynvbklk.supabase.co/functions/v1/" + name,
+        "https://github-native.invalid/functions/v1/" + name,
         {
           method: "OPTIONS",
           headers: { origin: "https://aka30art.github.io" }
@@ -193,16 +194,16 @@ test("first-run DEV bootstrap signs in and authorises protected YARDHUB module s
   }
 });
 
-test("Edge Function and browser compatibility clients share one-time GitHub binary upload and read transport", async () => {
+test("Edge Function and browser data clients share one-time GitHub binary upload and read transport", async () => {
   const store = createMemoryStore();
   const previousFetch = globalThis.fetch;
   const runtime = await installGitHubEdgeRuntime({ store, functionNames: [] });
   try {
-    const edgeClient = globalThis.__YARDHUB_GITHUB_COMPAT__.createClient();
-    const browserClient = globalThis.supabase.createClient();
+    const edgeClient = globalThis.__YARDHUB_GITHUB_DATA__.createClient();
+    const browserClient = globalThis.__YARDHUB_GITHUB_DATA__.createClient();
     assert.equal(edgeClient.storage, browserClient.storage);
-    const storage = browserClient.storage.from("downtime-evidence");
-    const ticket = await edgeClient.storage.from("downtime-evidence").createSignedUploadUrl(
+    const storage = browserClient.storage.bucket("downtime-evidence");
+    const ticket = await edgeClient.storage.bucket("downtime-evidence").createSignedUploadUrl(
       "2026-11-27/evidence.jpg",
       { contentType: "image/jpeg", size: 3 }
     );
@@ -268,7 +269,7 @@ test("Central Config admin reads the YARDHUB launcher and photo-evidence uploads
     assert.equal((after.tables.downtime_attachments || []).length, 1, "authorized upload creates one attachment metadata record");
     const viewResponse = await request("photo-evidence", { action: "view", attachmentId: upload.attachmentId }, login.token);
     assert.equal(viewResponse.status, 404, "evidence must not be viewable until it is linked to an active operational record");
-    const directRead = await globalThis.__YARDHUB_GITHUB_STORAGE__.from("downtime-evidence").createSignedUrl(upload.path, 60);
+    const directRead = await globalThis.__YARDHUB_GITHUB_STORAGE__.bucket("downtime-evidence").createSignedUrl(upload.path, 60);
     assert.equal(directRead.error, null);
     assert.ok(directRead.data.signedUrl.startsWith("data:image/jpeg;base64,"));
   } finally {

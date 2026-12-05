@@ -64,7 +64,7 @@ Layout:
 
 - `yardhub/runtime/`: the app pages, styles, assets and vendored libraries.
 - `yardhub/services/`: service sources, bundled for the browser.
-- `src/infrastructure/`: the GitHub data store, transactions and the Supabase-compatible shim.
+- `src/infrastructure/`: the GitHub data store, transactions and the GitHub data client.
 - `scripts/`: build scripts and the optional real-repository acceptance tests.
 
 Workflows:

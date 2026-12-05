@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "../../../src/infrastructure/github-client-shim.js";
 
 const expectedAccessCodeHash = "db8d92654226fd14a4a1f59e3fd563dd751fa8a6765a5a764c8762333a2b66bd";
 const allowedOrigin = "https://aka30art.github.io";
@@ -48,8 +48,8 @@ Deno.serve(async (request: Request) => {
   const suppliedHash = await sha256Hex(accessCode);
   if (!constantTimeEqual(suppliedHash, expectedAccessCodeHash)) return json({ error: "Access denied" }, 401);
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const url = Deno.env.get("GITHUB_DATA_URL");
+  const serviceRoleKey = Deno.env.get("GITHUB_DATA_KEY");
   if (!url || !serviceRoleKey) return json({ error: "Spectator service is not configured" }, 500);
 
   const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
