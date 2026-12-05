@@ -67,7 +67,7 @@ function ensureWorkspace(){let host=$('bookingWorkspace');if(host)return host;co
 function showHome(){const host=$('bookingWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
 let bookings=[],customers=[],inventory=[],settings={types:[],sizes:[]},version=0,loaded=false;
-let view='list',filter='UPCOMING',pastOpen=false,search='',detailId=null,detailOpen=false,detailExpanded=false,createPrefill=null,createMode='pick',createOpen=false,editOpen=false,exchangeOpen=false;
+let view='list',filter='UPCOMING',statusPop=null,search='',detailId=null,detailOpen=false,detailExpanded=false,createPrefill=null,createMode='pick',createOpen=false,editOpen=false,exchangeOpen=false;
 const FILTERS=['UPCOMING','ON HIRE','OVERDUE','COMPLETED','CANCELLED'];
 function activeBookingsFor(sizeYards,type){
  return bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sizeYards,10)&&String(b.type)===String(type));
@@ -93,25 +93,34 @@ function filterCounts(today){
   else if(st==='CANCELLED')c.CANCELLED++;});
  return c;
 }
-function shownBookings(today){
- const q=search.trim().toLowerCase();
+// Bookings in one status, sorted as the list sorts them. OVERDUE is
+// derived, never stored (same rule as filterCounts). PAST is COMPLETED +
+// CANCELLED together, newest first. The status pop-ups and the list both
+// read from here, so a tile and its pop-up can never disagree.
+function statusBookings(status,today){
  return bookings.filter(b=>{
   const st=String(b.status||'').toUpperCase();const d=derivedOverdue(b,today);
   let ok=false;
-  if(filter==='UPCOMING')ok=st==='BOOKED'&&!d.overdue;
-  else if(filter==='ON HIRE')ok=st==='ON_HIRE'&&!d.overdue;
-  else if(filter==='OVERDUE')ok=d.overdue;
-  else if(filter==='COMPLETED')ok=st==='COMPLETED';
-  else if(filter==='CANCELLED')ok=st==='CANCELLED';
-  if(!ok)return false;
+  if(status==='UPCOMING')ok=st==='BOOKED'&&!d.overdue;
+  else if(status==='ON HIRE')ok=st==='ON_HIRE'&&!d.overdue;
+  else if(status==='OVERDUE')ok=d.overdue;
+  else if(status==='COMPLETED')ok=st==='COMPLETED';
+  else if(status==='CANCELLED')ok=st==='CANCELLED';
+  else if(status==='PAST')ok=st==='COMPLETED'||st==='CANCELLED';
+  return ok;
+ }).sort((a,b)=>{
+  if(status==='COMPLETED')return String(b.collectedDate||b.updatedAt||'').localeCompare(String(a.collectedDate||a.updatedAt||''));
+  if(status==='CANCELLED'||status==='PAST')return String(b.updatedAt||'').localeCompare(String(a.updatedAt||''));
+  if(status==='OVERDUE')return daysBetween(String(b.hireEndDate||''),today)-daysBetween(String(a.hireEndDate||''),today);
+  if(status==='ON HIRE')return String(a.hireEndDate||'').localeCompare(String(b.hireEndDate||''));
+  return String(a.deliveryDate||'').localeCompare(String(b.deliveryDate||''));
+ });
+}
+function shownBookings(today){
+ const q=search.trim().toLowerCase();
+ return statusBookings(filter,today).filter(b=>{
   if(!q)return true;
   return String(b.customerName||'').toLowerCase().includes(q)||String(b.sizeYards||'').includes(q)||String(b.type||'').toLowerCase().includes(q);
- }).sort((a,b)=>{
-  if(filter==='COMPLETED')return String(b.collectedDate||b.updatedAt||'').localeCompare(String(a.collectedDate||a.updatedAt||''));
-  if(filter==='CANCELLED')return String(b.updatedAt||'').localeCompare(String(a.updatedAt||''));
-  if(filter==='OVERDUE')return daysBetween(String(b.hireEndDate||''),today)-daysBetween(String(a.hireEndDate||''),today);
-  if(filter==='ON HIRE')return String(a.hireEndDate||'').localeCompare(String(b.hireEndDate||''));
-  return String(a.deliveryDate||'').localeCompare(String(b.deliveryDate||''));
  });
 }
 function bookingById(id){return bookings.find(b=>String(b.id)===String(id))||null}
@@ -210,6 +219,17 @@ async function updateBooking(bookingId,patch){
  if(!rights.edit)throw new Error('BOOKING EDIT permission is required to edit a booking.');
  const result=await window.DowntimeCentral.bookingUpdate({bookingId:bookingId,...patch},version);applyResult(result);return result.booking||null;
 }
+// Permanent removal: BOOKING MANAGE only (stricter than cancel /
+// exchange, which allow EDIT — a delete cannot be undone). The server
+// enforces the same gate, the typed customer-name confirmation, and
+// refuses ACTIVE bookings with 409. Deleting a booking never deletes
+// its customer record.
+async function deleteBooking(bookingId,confirmation){
+ const rights=bookingRights();
+ if(rights.offline)throw new Error("You're offline — permanently removing a booking needs a connection. Nothing was removed.");
+ if(!rights.manage)throw new Error('BOOKING MANAGE permission is required to permanently remove a booking.');
+ const result=await window.DowntimeCentral.bookingDelete(bookingId,confirmation,version);applyResult(result);return result.deletedBookingId||bookingId;
+}
 async function exchangeBooking(bookingId,exchange){
  const rights=bookingRights();
  if(rights.offline)throw new Error("You're offline — exchanging needs a connection. Nothing was saved.");
@@ -247,7 +267,7 @@ function heroHtml(){
   +'<div class="gatelog-hero-actions">'
   +'<button class="gatelog-hero-icon" id="bookingRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
   +'<details class="gatelog-main-menu" id="bookingMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open BOOKING main menu" title="BOOKING Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu">'+(skipsManage?'<button id="bookingMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu">'+(skipsManage?'<button id="bookingMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="bookingMenuPast" type="button">◷ &nbsp; PAST BOOKINGS</button><button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
   +'<button class="gatelog-hero-icon" id="bookingHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
   +'</div></div>'
   +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BOOK</span><span class="gatelog-title-light">ING</span></h1><p>SKIP HIRE BOOKINGS · CUSTOMERS, DATES AND COLLECTION</p></div>'
@@ -256,6 +276,10 @@ function heroHtml(){
 function render(){
  const host=ensureWorkspace();if(!host)return;
  const rights=bookingRights();const today=todayISO();
+ // The main page shows active bookings only now (past bookings live in
+ // the MENU pop-up) — a stale COMPLETED/CANCELLED filter falls back to
+ // UPCOMING rather than showing an empty list.
+ if(filter!=='UPCOMING'&&filter!=='ON HIRE'&&filter!=='OVERDUE')filter='UPCOMING';
  const counts=filterCounts(today);
  const shown=shownBookings(today);
  const detail=detailId?bookingById(detailId):null;
@@ -268,10 +292,10 @@ function render(){
  host.innerHTML='<div class="gatelog-screen booking-screen">'
   +heroHtml()
   +'<div class="gatelog-toolbar booking-stats"><div class="gatelog-kpis">'
-  +'<div class="gatelog-kpi" data-booking-tile="UPCOMING"><strong>'+counts.UPCOMING+'</strong><span>UPCOMING</span></div>'
-  +'<div class="gatelog-kpi" data-booking-tile="ON HIRE"><strong>'+counts['ON HIRE']+'</strong><span>ON HIRE</span></div>'
-  +'<div class="gatelog-kpi" data-booking-tile="OVERDUE">'+overdueStrong+'<span>OVERDUE</span></div>'
-  +'<div class="gatelog-kpi" data-booking-tile="COMPLETED"><strong>'+counts.COMPLETED+'</strong><span>COMPLETED</span></div>'
+  +'<button type="button" class="gatelog-kpi" data-booking-tile="UPCOMING" aria-label="Show upcoming bookings"><strong>'+counts.UPCOMING+'</strong><span>UPCOMING</span></button>'
+  +'<button type="button" class="gatelog-kpi" data-booking-tile="ON HIRE" aria-label="Show bookings on hire"><strong>'+counts['ON HIRE']+'</strong><span>ON HIRE</span></button>'
+  +'<button type="button" class="gatelog-kpi" data-booking-tile="OVERDUE" aria-label="Show overdue bookings">'+overdueStrong+'<span>OVERDUE</span></button>'
+  +'<button type="button" class="gatelog-kpi" data-booking-tile="COMPLETED" aria-label="Show completed bookings"><strong>'+counts.COMPLETED+'</strong><span>COMPLETED</span></button>'
   +'</div></div>'
   +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
   +(rights.create?'<div class="gatelog-toolbar-actions booking-main-actions"><button type="button" class="gatelog-action gatelog-action-primary" id="bookingNewBtn">＋ NEW BOOKING</button></div>':'')
@@ -279,12 +303,15 @@ function render(){
   +(view==='create'?createFormHtml(rights,skipsDisabled,today)
     :listHtml(rights,counts,shown,today))
   +(detailOpen&&detail?detailModalHtml(detail,rights,today):'')
+  +(statusPop?statusModalHtml(statusPop,rights,today):'')
   +'</div>';
  syncModalBodyClass();
  $('bookingHome').onclick=showHome;
  const menu=$('bookingMainMenu');
  const menuSettings=$('bookingMenuSettings');
  if(menuSettings)menuSettings.onclick=()=>{if(menu)menu.open=false;if(window.SKIPS&&typeof window.SKIPS.openSettings==='function')window.SKIPS.openSettings()};
+ const menuPast=$('bookingMenuPast');
+ if(menuPast)menuPast.onclick=()=>{if(menu)menu.open=false;openStatusPop('PAST')};
  const menuRefresh=$('bookingMenuRefresh');
  if(menuRefresh)menuRefresh.onclick=()=>{if(menu)menu.open=false;load().catch(e=>message(e.message||'Bookings could not be refreshed.',true))};
  const menuHome=$('bookingMenuHome');
@@ -293,11 +320,11 @@ function render(){
  if(sessionUserEl){const s=window.DowntimeCentral?.session;sessionUserEl.textContent=String(s?.user?.displayName||s?.user?.username||s?.username||s?.name||'—').toUpperCase()}
  $('bookingRefresh').onclick=()=>{load().catch(e=>message(e.message||'Bookings could not be refreshed.',true))};
  const newBtn=$('bookingNewBtn');if(newBtn)newBtn.onclick=()=>openCreate(null);
- host.querySelectorAll('[data-booking-tile]').forEach(tile=>{tile.onclick=()=>{filter=tile.dataset.bookingTile;if(filter==='COMPLETED'||filter==='CANCELLED')pastOpen=true;view='list';render()}});
+ host.querySelectorAll('[data-booking-tile]').forEach(tile=>{tile.onclick=()=>openStatusPop(tile.dataset.bookingTile)});
  host.querySelectorAll('[data-booking-filter]').forEach(btn=>{btn.onclick=()=>{filter=btn.dataset.bookingFilter;view='list';render()}});
  host.querySelectorAll('[data-booking-open]').forEach(btn=>{btn.onclick=()=>{openDetail(btn.dataset.bookingOpen)}});
  host.querySelectorAll('.booking-tile').forEach(tile=>{tile.addEventListener('click',e=>{if(e.target.closest('[data-booking-open]'))return;openDetail(tile.dataset.booking)});tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(tile.dataset.booking)}})});
- const pastBtn=$('bookingPastToggle');if(pastBtn)pastBtn.onclick=()=>{pastOpen=!pastOpen;render()};
+ host.querySelectorAll('[data-status-close]').forEach(b=>{b.onclick=()=>closeStatusPop()});
  const searchEl=$('bookingSearch');if(searchEl)searchEl.oninput=()=>{search=searchEl.value;const rows=$('bookingList');if(rows){const t=todayISO();rows.innerHTML=shownBookings(t).map(b=>bookingRow(b,t)).join('')||'<div class="gatelog-empty" role="status">No bookings match that search.</div>'}};
  wireCreateForm(rights,today);
  wireDetailForm(detail,rights,today);
@@ -310,12 +337,10 @@ function listHtml(rights,counts,shown,today){
  const mainChips=['UPCOMING','ON HIRE','OVERDUE'].map(f=>{
   const red=f==='OVERDUE'&&counts.OVERDUE>0?' style="color:#ff9d8f"':'';
   return '<button type="button" class="gatelog-period-tab'+(filter===f?' is-active':'')+'" data-booking-filter="'+f+'" aria-pressed="'+(filter===f)+'"'+red+'>'+f+' ('+counts[f]+')</button>'}).join('');
- const pastChips=['COMPLETED','CANCELLED'].map(f=>'<button type="button" class="gatelog-period-tab'+(filter===f?' is-active':'')+'" data-booking-filter="'+f+'" aria-pressed="'+(filter===f)+'">'+f+' ('+counts[f]+')</button>').join('');
- const empty={UPCOMING:'No upcoming bookings.','ON HIRE':'Nothing on hire.','OVERDUE':'Nothing overdue — good.','COMPLETED':'No completed bookings yet.','CANCELLED':'No cancelled bookings.'}[filter]||'No bookings.';
- return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>BOOKINGS</h2><span class="gatelog-muted">'+today+' · '+bookings.length+' BOOKING'+(bookings.length===1?'':'S')+'</span></div>'
+ const activeCount=counts.UPCOMING+counts['ON HIRE']+counts.OVERDUE;
+ const empty={UPCOMING:'No upcoming bookings.','ON HIRE':'Nothing on hire.','OVERDUE':'Nothing overdue — good.'}[filter]||'No bookings.';
+ return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>BOOKINGS</h2><span class="gatelog-muted">'+today+' · '+activeCount+' ACTIVE BOOKING'+(activeCount===1?'':'S')+'</span></div>'
   +'<div class="gatelog-register-body"><div class="gatelog-filters" role="group" aria-label="Filter bookings by status">'+mainChips+'</div>'
-  +'<div class="gatelog-toolbar-actions booking-main-actions"><button type="button" class="gatelog-action" id="bookingPastToggle">'+(pastOpen?'▾ PAST BOOKINGS':'▸ PAST BOOKINGS')+'</button></div>'
-  +(pastOpen?'<div class="gatelog-filters" role="group" aria-label="Past bookings">'+pastChips+'</div>':'')
   +'<div class="field"><label for="bookingSearch">Search</label><input id="bookingSearch" type="search" placeholder="Customer name, size or type" value="'+esc(search)+'"></div>'
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
   +'<div class="gatelog-list" id="bookingList">'+(shown.length?shown.map(b=>bookingRow(b,today)).join(''):'<div class="gatelog-empty" role="status">'+empty+'</div>')+'</div>'
@@ -434,6 +459,12 @@ function detailModalHtml(b,rights,today){
  if(status==='BOOKED'&&rights.edit)actions+='<button type="button" class="gatelog-action" data-booking-cancel="'+esc(b.id)+'">CANCEL BOOKING</button>';
  if(status==='ON_HIRE'&&rights.edit)actions+='<button type="button" class="gatelog-action" data-booking-exchange="'+esc(b.id)+'">EXCHANGE</button>';
  if(rights.edit&&(status==='BOOKED'||status==='ON_HIRE'))actions+='<button type="button" class="gatelog-action" data-booking-edit="'+esc(b.id)+'">EDIT DATES / DETAILS</button>';
+ // Permanent removal is offered ONLY for past bookings (COMPLETED /
+ // CANCELLED) with BOOKING MANAGE. An ACTIVE booking never shows this
+ // button — and the server refuses it with 409 if asked anyway. The red
+ // is an inline style in the existing danger palette (#ff9d8f, as used
+ // for the OVERDUE tile); there is no .danger rule for this modal.
+ if((status==='COMPLETED'||status==='CANCELLED')&&rights.manage)actions+='<button type="button" class="gatelog-action" style="color:#ff9d8f" data-booking-delete="'+esc(b.id)+'">PERMANENTLY DELETE</button>';
  const stat=(label,value,extra)=>'<div class="gatelog-stat"><span>'+label+'</span><strong>'+value+'</strong>'+(extra||'')+'</div>';
  const summaryTiles=stat('CUSTOMER',esc(b.customerName||''),b.customerType?'<small>'+esc(String(b.customerType))+'</small>':'')
   +stat('SKIP',b.sizeYards+' yard '+esc(b.type||''))
@@ -527,6 +558,16 @@ function wireDetailForm(detail,rights,today){
   if(reason===null)return;
   cancelBtn.disabled=true;
   try{await cancelBooking(b.id,reason);message('Booking cancelled — one unit back to available.');render()}catch(e){message(e.message||'Could not cancel the booking.',true)}finally{cancelBtn.disabled=false}};
+ const deleteBtn=document.querySelector('[data-booking-delete]');
+ if(deleteBtn)deleteBtn.onclick=async()=>{
+  // Typed confirmation, following the waste-type / staff precedents for
+  // permanent deletes: type the booking's customer name exactly. The
+  // server enforces the same check, and refuses ACTIVE bookings with 409.
+  const typed=window.prompt('Permanently remove this booking for '+b.customerName+'? This cannot be undone. The customer record stays. Type the customer name exactly to confirm:','');
+  if(typed===null)return;
+  if(typed!==b.customerName){alert('Removal cancelled — the typed name did not match.');return}
+  deleteBtn.disabled=true;
+  try{await deleteBooking(b.id,typed);detailOpen=false;detailId=null;editOpen=false;exchangeOpen=false;render();message('Booking permanently removed.')}catch(e){message(e.message||'Could not remove the booking.',true)}finally{deleteBtn.disabled=false}};
  const editBtn=document.querySelector('[data-booking-edit]');
  if(editBtn)editBtn.onclick=()=>{editOpen=!editOpen;exchangeOpen=false;render()};
  const exchangeBtn=document.querySelector('[data-booking-exchange]');
@@ -553,13 +594,44 @@ function wireDetailForm(detail,rights,today){
    render();const closeBtn=$('bookingDetailClose');if(closeBtn)closeBtn.focus()}catch(e){message(e.message||'Could not exchange the booking.',true)}finally{exConfirm.disabled=false}};
  const exCancel=$('bookingExchangeCancel');if(exCancel)exCancel.onclick=()=>{exchangeOpen=false;render()};
 }
+// ---- Status / past-bookings pop-up: one .gatelog-modal listing one
+// status's bookings as tiles (same bookingRow tiles as the list); tapping
+// a tile opens its detail pop-up on top. PAST lists COMPLETED + CANCELLED
+// together. Rendered inside the booking screen, like the detail pop-up,
+// so the existing tile wiring in render() covers the tiles in here too.
+function statusModalHtml(status,rights,today){
+ const list=statusBookings(status,today);
+ const title=status==='PAST'?'PAST BOOKINGS':status+' BOOKINGS';
+ const empty={UPCOMING:'No upcoming bookings.','ON HIRE':'Nothing on hire.','OVERDUE':'Nothing overdue — good.','COMPLETED':'No completed bookings yet.','PAST':'No past bookings yet.'}[status]||'No bookings.';
+ return '<div class="gatelog-modal" id="bookingStatusModal" role="dialog" aria-modal="true" aria-labelledby="bookingStatusModalTitle">'
+  +'<div class="gatelog-modal-backdrop" data-status-close></div>'
+  +'<section class="gatelog-modal-window"><header class="gatelog-modal-head">'
+  +'<div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="bookingStatusModalTitle">'+title+'</h2></div>'
+  +'<button class="gatelog-modal-close" id="bookingStatusClose" data-status-close aria-label="Close">×</button></header>'
+  +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
+  +'<div class="gatelog-list">'+(list.length?list.map(b=>bookingRow(b,today)).join(''):'<div class="gatelog-empty" role="status">'+empty+'</div>')+'</div>'
+  +'</section></div>';
+}
+function openStatusPop(status){
+ statusPop=status;view='list';render();
+ const closeBtn=$('bookingStatusClose');if(closeBtn)closeBtn.focus();
+}
+function closeStatusPop(){
+ statusPop=null;render();
+}
 // ---- Booking detail pop-up (point 4) open/close.
-// Body scroll lock reflects whether EITHER modal is open (detail or the
-// SKIPS settings pop-up) — never blindly removed while the other is open.
+// Body scroll lock reflects whether ANY modal is open (detail, status /
+// past, or any SKIPS settings pop-up) — never blindly removed while
+// another is open.
 function syncModalBodyClass(){
  const s=$('skipsSettingsModal');
+ const types=$('skipsSettingsTypesModal');
+ const sizes=$('skipsSettingsSizesModal');
+ const stats=$('skipsSettingsStatsModal');
+ const owned=$('skipsOwnedModal');
  const d=$('bookingDetailModal');
- document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||d));
+ const st=$('bookingStatusModal');
+ document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||(types&&!types.hidden)||(sizes&&!sizes.hidden)||(stats&&!stats.hidden)||(owned&&!owned.hidden)||d||st));
 }
 function openDetail(id){
  detailId=id;detailOpen=true;detailExpanded=false;editOpen=false;exchangeOpen=false;render();
@@ -573,6 +645,7 @@ document.addEventListener('keydown',e=>{
  // The settings pop-up's own listener (skips-app.js, registered first)
  // closes settings first and stops this listener when it did.
  if(detailOpen)closeDetail();
+ else if(statusPop)closeStatusPop();
 });
 async function load(){
  const offline=window.YARDHUB_GITHUB_OFFLINE===true;
@@ -597,5 +670,5 @@ function open(){
  if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('booking',show).catch(()=>{});
  else show();
 }
-window.BOOKING={open,showHome,render,load,openDetail,closeDetail,createSkipBooking,openCreate,markDelivered,markCollected,cancelBooking,updateBooking,exchangeBooking,derivedOverdue,filterCounts,availableFor,availableCombos,shownBookings,rights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.bookings)bookings=o.bookings;if(o.customers)customers=o.customers;if(o.inventory)inventory=o.inventory;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.filter)filter=o.filter;if(o.search!==undefined)search=o.search;if(o.view)view=o.view;if(o.detailId!==undefined)detailId=o.detailId;if(o.detailOpen!==undefined)detailOpen=!!o.detailOpen;if(o.detailExpanded!==undefined)detailExpanded=!!o.detailExpanded;}};
+window.BOOKING={open,showHome,render,load,openDetail,closeDetail,openStatusPop,closeStatusPop,createSkipBooking,openCreate,markDelivered,markCollected,cancelBooking,updateBooking,exchangeBooking,deleteBooking,derivedOverdue,filterCounts,availableFor,availableCombos,shownBookings,statusBookings,rights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.bookings)bookings=o.bookings;if(o.customers)customers=o.customers;if(o.inventory)inventory=o.inventory;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.filter)filter=o.filter;if(o.search!==undefined)search=o.search;if(o.view)view=o.view;if(o.detailId!==undefined)detailId=o.detailId;if(o.detailOpen!==undefined)detailOpen=!!o.detailOpen;if(o.detailExpanded!==undefined)detailExpanded=!!o.detailExpanded;if(o.statusPop!==undefined)statusPop=o.statusPop;}};
 })();
