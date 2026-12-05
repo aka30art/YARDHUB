@@ -66,6 +66,7 @@ function showHome(){const host=$('skipsWorkspace');if(host)host.hidden=true;docu
 
 let inventory=[],settings={types:[],sizes:[]},bookings=[],version=0,loaded=false;
 let view='summary',sizeFilter='ALL',typeFilter='ALL',tileFilter='ALL';
+let ownedGroup=null;
 function activeBookingsFor(sizeYards,type){
  return bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sizeYards,10)&&String(b.type)===String(type));
 }
@@ -179,9 +180,10 @@ function render(){
  host.querySelectorAll('[data-size-filter]').forEach(btn=>{btn.onclick=()=>{sizeFilter=btn.dataset.sizeFilter;view='summary';render()}});
  host.querySelectorAll('[data-type-filter]').forEach(btn=>{btn.onclick=()=>{typeFilter=btn.dataset.typeFilter;view='summary';render()}});
  const clearBtn=$('skipsClearFilters');if(clearBtn)clearBtn.onclick=()=>{sizeFilter='ALL';typeFilter='ALL';tileFilter='ALL';render()};
+ const addInv=$('skipsAddInventoryBtn');if(addInv)addInv.onclick=()=>openOwned(null);
  wireAvailable(bRights);
  wireRented(bRights);
- wireSettings(rights);
+ wireGroupTiles();
 }
 function summaryHtml(rights,list,counts,sizeChips,typeChips,today){
  const filtersActive=sizeFilter!=='ALL'||typeFilter!=='ALL'||tileFilter!=='ALL';
@@ -194,11 +196,31 @@ function summaryHtml(rights,list,counts,sizeChips,typeChips,today){
   +(filtersActive?'<button type="button" id="skipsClearFilters">Clear filters</button>':'')
   +'<div class="gatelog-toolbar-actions skips-main-actions"><button type="button" class="gatelog-action" data-skips-view="available">AVAILABLE ('+counts.available+')</button><button type="button" class="gatelog-action" data-skips-view="rented">RENTED ('+counts.rented+')</button></div>'
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
-  +'<div class="gatelog-list" id="skipsList">'+(groups().length===0?'<div class="gatelog-empty" role="status">'+(settings.types.length===0||settings.sizes.length===0?'No skip types or sizes set yet — add them in MENU → SETTINGS.':'No skip inventory yet — set the owned counts in MENU → SETTINGS.')+'</div>':(list.length?list.map(g=>groupRow(g)).join(''):'<div class="gatelog-empty" role="status">No groups match these filters.</div>'))+'</div>'
+  +'<div class="gatelog-list" id="skipsList">'+(groups().length===0?summaryEmptyHtml(rights):(list.length?list.map(g=>groupRow(g)).join(''):'<div class="gatelog-empty" role="status">No groups match these filters.</div>'))+'</div>'
   +'</div></section>';
 }
+// No inventory rows yet, so there is no group tile to tap: the add-row
+// form lives in the owned-counts pop-up, opened from this button.
+function summaryEmptyHtml(rights){
+ if(settings.types.length===0||settings.sizes.length===0)return '<div class="gatelog-empty" role="status">No skip types or sizes set yet — add them in MENU → SETTINGS.</div>';
+ return '<div class="gatelog-empty" role="status">No skip inventory yet — add the first row.</div>'
+  +(rights.manage?'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="skipsAddInventoryBtn">ADD INVENTORY ROW</button></div>':'');
+}
+function groupByKey(type,sizeYards){return groups().find(g=>String(g.type)===String(type)&&parseInt(g.sizeYards,10)===parseInt(sizeYards,10))||null}
+// A summary group tile is a button (same article + role=button pattern
+// as the BOOKING tiles) ONLY for SKIPS MANAGE — everyone else sees the
+// plain row as before, with no affordance and no handler.
 function groupRow(g){
- return '<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</span></div></article>';
+ const plain='<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</span></div></article>';
+ if(!skipsRights().manage)return plain;
+ return '<article class="gatelog-row skips-row" data-group-type="'+esc(g.type)+'" data-group-size="'+g.sizeYards+'" tabindex="0" role="button" aria-label="Edit owned counts for '+g.sizeYards+' yard '+esc(g.type)+'"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+' · Tap to edit counts</span></div></article>';
+}
+function wireGroupTiles(){
+ document.querySelectorAll('[data-group-type]').forEach(tile=>{
+  const open=()=>{const g=groupByKey(tile.dataset.groupType,tile.dataset.groupSize);if(g)openOwned(g)};
+  tile.addEventListener('click',open);
+  tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+ });
 }
 function availableHtml(bRights){
  const avail=groups().filter(g=>g.available>0);
@@ -236,144 +258,293 @@ function wireRented(bRights){
   try{await window.BOOKING.markCollected(btn.dataset.skipsCollect,damaged);await load();message(damaged?'Skip collected — one more out of service (damaged).':'Skip collected — back to available.')}catch(e){message(e.message||'Skip could not be collected.',true)}finally{btn.disabled=false}
  }});
 }
-// Settings content for the pop-up (point 3): the SAME content as the old
-// inline settings view — TYPES rows + add field + ADD TYPE, SIZES rows +
-// add field + ADD SIZE, the preset-removal note, OWNED COUNTS rows +
-// add-inventory fields + ADD INVENTORY ROW, the repaired note — minus the
-// outer section wrapper, the heading (the modal head already carries the
-// SKIPS SETTINGS title) and the ← SUMMARY back button (X / backdrop /
-// Escape replace it).
-function settingsBodyHtml(rights){
+// ---- SKIPS SETTINGS, round 2 (5 Dec 2026): the PR #44 settings pop-up
+// was one long scrolling list (TYPES + SIZES + OWNED COUNTS stacked), and
+// the user said that is not what was agreed — owning that miss, this patch
+// replaces it. Settings is now a HUB — a small menu of entries — and each
+// entry opens its own focused pop-up window, mirroring Downtime's HUB
+// GRANULARITY (hub of entries, one focused window per setting). NOTE the
+// mechanism differs from Downtime: Downtime's settings are in-page detail
+// panels, not pop-ups; this patch uses .gatelog-modal pop-ups because the
+// user said "pop-up windows" explicitly twice. If panels are preferred
+// instead, say so — the hub entries and per-setting content stay the same,
+// only the container changes.
+// Hub entries are TYPE and SIZE only. OWNED COUNTS moved out of settings
+// entirely: tap a SKIPS summary group tile to edit that group's counts
+// (same inventory-set server action and validation as before, same SKIPS
+// MANAGE gate as settings). Statistics is a third hub entry (read-only,
+// derived — see statsBodyHtml). All pop-ups reuse the GATELOG
+// .gatelog-modal pattern verbatim (gatelog-app.css); the hub cards reuse
+// Downtime's .settings-card pattern (index.html inline style, plain class
+// selectors, so they render inside a body-level modal too). No new CSS.
+// All pop-ups are body-level so they work from either module even when
+// the SKIPS workspace is hidden. Body scroll lock reflects whether ANY
+// modal is open — never blindly removed while another is open.
+const SETTINGS_MODAL_IDS=['skipsSettingsModal','skipsSettingsTypesModal','skipsSettingsSizesModal','skipsSettingsStatsModal','skipsOwnedModal'];
+function anySkipsModalOpen(){return SETTINGS_MODAL_IDS.some(id=>{const m=$(id);return m&&!m.hidden})}
+function syncModalBodyClass(){
+ const d=$('bookingDetailModal');
+ const st=$('bookingStatusModal');
+ document.body.classList.toggle('gatelog-modal-open',!!(anySkipsModalOpen()||d||st));
+}
+function ensurePopup(id,title,bodyId){
+ let modal=$(id);
+ if(modal)return modal;
+ modal=document.createElement('div');
+ modal.className='gatelog-modal';
+ modal.id=id;
+ modal.hidden=true;
+ modal.setAttribute('role','dialog');
+ modal.setAttribute('aria-modal','true');
+ modal.setAttribute('aria-labelledby',id+'Title');
+ modal.innerHTML='<div class="gatelog-modal-backdrop" data-popup-close="'+id+'"></div>'
+  +'<section class="gatelog-modal-window"><header class="gatelog-modal-head">'
+  +'<div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="'+id+'Title">'+title+'</h2></div>'
+  +'<button class="gatelog-modal-close" data-popup-close="'+id+'" aria-label="Close">×</button></header>'
+  +'<div id="'+bodyId+'"></div></section>';
+ document.body.appendChild(modal);
+ modal.querySelectorAll('[data-popup-close]').forEach(b=>{b.onclick=()=>popupClose(id)});
+ return modal;
+}
+// Closing a per-setting pop-up goes BACK TO the hub (Downtime's ‹ BACK
+// pattern); closing the hub, or the owned-counts pop-up, closes outright.
+function popupClose(id){
+ const modal=$(id);if(modal)modal.hidden=true;
+ if(id==='skipsSettingsModal'||id==='skipsOwnedModal'){syncModalBodyClass();return}
+ backToSettingsHub();
+}
+function showPopup(id){
+ const modal=$(id);if(!modal)return;
+ modal.hidden=false;syncModalBodyClass();
+ const closeBtn=modal.querySelector('.gatelog-modal-close');
+ if(closeBtn)closeBtn.focus();
+}
+function hideAllSettingsModals(){SETTINGS_MODAL_IDS.forEach(id=>{const m=$(id);if(m)m.hidden=true})}
+function wireSettingsBack(){
+ document.querySelectorAll('[data-settings-back]').forEach(b=>{b.onclick=()=>backToSettingsHub()});
+}
+function backToSettingsHub(){hideAllSettingsModals();renderSettingsHub();showPopup('skipsSettingsModal')}
+// ---- Settings hub: TYPE and SIZE only (plus read-only Statistics).
+function settingsHubHtml(rights){
+ if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
+ const card=(key,accent,icon,title,desc)=>'<button type="button" class="settings-card '+accent+'" data-settings-open="'+key+'"><span class="settings-card-icon" aria-hidden="true">'+icon+'</span><span class="settings-card-copy"><strong>'+title+'</strong><small>'+desc+'</small><em>SKIPS SETTINGS</em></span><span class="settings-card-arrow">›</span></button>';
+ return '<div class="settings-card-grid">'
+  +card('types','settings-accent-yellow','T','TYPES','Preset skip types')
+  +card('sizes','settings-accent-cyan','yd','SIZES','Preset skip sizes in yards')
+  +card('statistics','settings-accent-violet','%','STATISTICS','How many times each size was rented')
+  +'</div><p class="gatelog-muted">Each setting opens in its own window. Owned counts live on the SKIPS summary — tap a group tile to edit them.</p>';
+}
+function wireSettingsHub(){
+ document.querySelectorAll('[data-settings-open]').forEach(btn=>{btn.onclick=()=>openSettingsView(btn.dataset.settingsOpen)});
+}
+function renderSettingsHub(){
+ ensurePopup('skipsSettingsModal','SKIPS SETTINGS','skipsSettingsBody');
+ const body=$('skipsSettingsBody');
+ if(body)body.innerHTML=settingsHubHtml(skipsRights());
+ wireSettingsHub();
+}
+async function openSettings(){
+ if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
+ renderSettingsHub();
+ showPopup('skipsSettingsModal');
+}
+function closeSettings(){
+ hideAllSettingsModals();
+ syncModalBodyClass();
+}
+// ---- Per-setting pop-ups. TYPES and SIZES carry the SAME rows, add
+// fields and server actions/validation as the old combined pop-up — only
+// the container changed. The preset-removal note stays with each list.
+function typesBodyHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
  const typeRows=settings.types.map(tp=>{
   const used=inventory.filter(r=>String(r.type)===tp).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&String(b.type)===tp).length;
   return '<p>'+esc(tp)+' · used by '+used+' <button type="button" data-preset-remove="type" data-preset-value="'+esc(tp)+'">REMOVE</button></p>'}).join('');
+ return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
+  +'<h3>TYPES</h3>'+(typeRows||'<p class="gatelog-muted">No types yet.</p>')
+  +'<div class="field"><label for="skipsNewType">Add a type</label><input id="skipsNewType" maxlength="30" placeholder="Type name"></div><button type="button" class="gatelog-action" id="skipsAddTypeBtn">ADD TYPE</button>'
+  +'<p class="gatelog-muted">A preset cannot be removed while any inventory or active booking uses it — the server refuses and names the use.</p>';
+}
+function sizesBodyHtml(rights){
+ if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
  const sizeRows=settings.sizes.map(sz=>{
   const used=inventory.filter(r=>parseInt(r.sizeYards,10)===parseInt(sz,10)).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sz,10)).length;
   return '<p>'+sz+' yard · used by '+used+' <button type="button" data-preset-remove="size" data-preset-value="'+sz+'">REMOVE</button></p>'}).join('');
- const invRows=groups().map((g,i)=>{
-  return '<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>Rented '+g.rented+' · Out of service '+g.outOfService+'</span></div>'
-  +'<div class="gatelog-row-side"><label>Owned <input id="skipsOwned-'+i+'" type="text" inputmode="numeric" pattern="[0-9]*" value="'+g.owned+'" style="width:70px"></label> '
-  +'<button type="button" data-inv-save="'+i+'">SAVE</button> '
-  +(g.outOfService>0?'<button type="button" data-inv-repaired="'+i+'">MARK REPAIRED</button> ':'')
-  +'<button type="button" data-inv-remove="'+i+'">REMOVE</button></div></article>'}).join('');
- const typeOptions=settings.types.map(tp=>'<option value="'+esc(tp)+'">'+esc(tp)+'</option>').join('');
- const sizeOptions=settings.sizes.map(sz=>'<option value="'+sz+'">'+sz+' yard</option>').join('');
- return '<h3>TYPES</h3>'+(typeRows||'<p class="gatelog-muted">No types yet.</p>')
-  +'<div class="field"><label for="skipsNewType">Add a type</label><input id="skipsNewType" maxlength="30" placeholder="Type name"></div><button type="button" class="gatelog-action" id="skipsAddTypeBtn">ADD TYPE</button>'
+ return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
   +'<h3>SIZES (YARDS)</h3>'+(sizeRows||'<p class="gatelog-muted">No sizes yet.</p>')
   +'<div class="field"><label for="skipsNewSize">Add a size (whole yards, 1–60)</label><input id="skipsNewSize" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Yards"></div><button type="button" class="gatelog-action" id="skipsAddSizeBtn">ADD SIZE</button>'
-  +'<p class="gatelog-muted">A preset cannot be removed while any inventory or active booking uses it — the server refuses and names the use.</p>'
-  +'<h3>OWNED COUNTS</h3>'
-  +(invRows||'<p class="gatelog-muted">No inventory rows yet — add the first one below.</p>')
-  +((!typeOptions||!sizeOptions)?'<p class="gatelog-muted">Add a type and a size above first — inventory rows need both.</p>':'')+'<div class="field"><label for="skipsInvType">Add inventory — type</label><select id="skipsInvType">'+typeOptions+'</select></div>'
-  +'<div class="field"><label for="skipsInvSize">Add inventory — size</label><select id="skipsInvSize">'+sizeOptions+'</select></div>'
-  +'<div class="field"><label for="skipsInvOwned">Owned (how many of this size + type the yard owns)</label><input id="skipsInvOwned" type="text" inputmode="numeric" pattern="[0-9]*" value="1"></div>'
-  +'<button type="button" class="gatelog-action" id="skipsInvAddBtn">ADD INVENTORY ROW</button>'
-  +'<p class="gatelog-muted">MARK REPAIRED returns one out-of-service unit of that size + type to service. REMOVE deletes the inventory row for that size + type (refused while it is rented).</p>';
+  +'<p class="gatelog-muted">A preset cannot be removed while any inventory or active booking uses it — the server refuses and names the use.</p>';
 }
-function wireSettings(rights){
+function wireTypes(rights){
  if(!rights.manage)return;
  const addType=$('skipsAddTypeBtn');
  if(addType)addType.onclick=async()=>{
   const value=$('skipsNewType').value.trim();if(!value){alert('Type a type label first.');return}
   addType.disabled=true;
-  try{const result=await window.DowntimeCentral.skipsSettingsAddPreset('type',value,version);applyResult(result);renderSettingsModal();render();message('Type '+value+' added.');}catch(e){message(e.message||'Type could not be added.',true)}finally{addType.disabled=false}
- };
- const addSize=$('skipsAddSizeBtn');
- if(addSize)addSize.onclick=async()=>{
-  const value=parseInt($('skipsNewSize').value,10);if(!value){alert('Type a size first.');return}
-  addSize.disabled=true;
-  try{const result=await window.DowntimeCentral.skipsSettingsAddPreset('size',value,version);applyResult(result);renderSettingsModal();render();message('Size '+value+' yard added.');}catch(e){message(e.message||'Size could not be added.',true)}finally{addSize.disabled=false}
+  try{const result=await window.DowntimeCentral.skipsSettingsAddPreset('type',value,version);applyResult(result);renderSettingModal('types');render();message('Type '+value+' added.');}catch(e){message(e.message||'Type could not be added.',true)}finally{addType.disabled=false}
  };
  document.querySelectorAll('[data-preset-remove]').forEach(btn=>{btn.onclick=async()=>{
   const kind=btn.dataset.presetRemove,value=kind==='size'?parseInt(btn.dataset.presetValue,10):btn.dataset.presetValue;
   if(!window.confirm('Remove the '+value+(kind==='size'?' yard size':' type')+' preset?'))return;
   btn.disabled=true;
-  try{const result=await window.DowntimeCentral.skipsSettingsRemovePreset(kind,value,version);applyResult(result);renderSettingsModal();render();message('Preset removed.');}catch(e){message(e.message||'Preset could not be removed.',true)}finally{btn.disabled=false}
+  try{const result=await window.DowntimeCentral.skipsSettingsRemovePreset(kind,value,version);applyResult(result);renderSettingModal('types');render();message('Preset removed.');}catch(e){message(e.message||'Preset could not be removed.',true)}finally{btn.disabled=false}
  }});
- const invAdd=$('skipsInvAddBtn');
+}
+function wireSizes(rights){
+ if(!rights.manage)return;
+ const addSize=$('skipsAddSizeBtn');
+ if(addSize)addSize.onclick=async()=>{
+  const value=parseInt($('skipsNewSize').value,10);if(!value){alert('Type a size first.');return}
+  addSize.disabled=true;
+  try{const result=await window.DowntimeCentral.skipsSettingsAddPreset('size',value,version);applyResult(result);renderSettingModal('sizes');render();message('Size '+value+' yard added.');}catch(e){message(e.message||'Size could not be added.',true)}finally{addSize.disabled=false}
+ };
+ document.querySelectorAll('[data-preset-remove]').forEach(btn=>{btn.onclick=async()=>{
+  const kind=btn.dataset.presetRemove,value=kind==='size'?parseInt(btn.dataset.presetValue,10):btn.dataset.presetValue;
+  if(!window.confirm('Remove the '+value+(kind==='size'?' yard size':' type')+' preset?'))return;
+  btn.disabled=true;
+  try{const result=await window.DowntimeCentral.skipsSettingsRemovePreset(kind,value,version);applyResult(result);renderSettingModal('sizes');render();message('Preset removed.');}catch(e){message(e.message||'Preset could not be removed.',true)}finally{btn.disabled=false}
+ }});
+}
+// ---- Statistics: per-size count of times rented. Count definition —
+// a booking counts when it was actually hired: status ON_HIRE or
+// COMPLETED, per sizeYards. BOOKED (merely upcoming) and CANCELLED do
+// NOT count. Consequences of the status definition, recorded for the
+// user to correct: an exchanged booking counts once for its old size
+// (the old record becomes COMPLETED on exchange) and not yet for the
+// replacement size (BOOKED until it is hired); a BOOKED booking collected
+// directly without ever being delivered becomes COMPLETED and DOES count,
+// even though its deliveredDate is null. Per size only, never stored —
+// derived from the bookings already loaded, like filterCounts().
+function rentedCountsBySize(){
+ const counts={};
+ (bookings||[]).forEach(b=>{
+  const st=String(b.status||'').toUpperCase();
+  if(st!=='ON_HIRE'&&st!=='COMPLETED')return;
+  const size=parseInt(b.sizeYards,10)||0;
+  counts[size]=(counts[size]||0)+1;
+ });
+ return counts;
+}
+function statsBodyHtml(){
+ const counts=rentedCountsBySize();
+ // Every preset size is listed (even at 0), plus any size that appears
+ // on a hired/completed booking whose preset has since been removed.
+ const sizes=new Set(settings.sizes.map(sz=>parseInt(sz,10)||0));
+ Object.keys(counts).forEach(k=>sizes.add(parseInt(k,10)||0));
+ const ordered=[...sizes].filter(sz=>sz>0).sort((a,b)=>a-b);
+ const tiles=ordered.map(sz=>'<div class="gatelog-stat"><span>'+sz+' YARD</span><strong>'+(counts[sz]||0)+'</strong><small>'+((counts[sz]||0)===1?'time rented':'times rented')+'</small></div>').join('');
+ return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
+  +'<p class="gatelog-muted">Counts bookings that were actually hired — ON HIRE or COMPLETED — per size. Upcoming (BOOKED) and cancelled bookings do not count.</p>'
+  +(tiles?'<div class="gatelog-statistics-grid">'+tiles+'</div>':'<p class="gatelog-muted">No sizes set yet — add them in TYPES / SIZES.</p>');
+}
+const SETTING_TITLES={types:'SKIPS SETTINGS · TYPES',sizes:'SKIPS SETTINGS · SIZES',statistics:'SKIPS SETTINGS · STATISTICS'};
+const SETTING_BODY_IDS={types:'skipsSettingsTypesBody',sizes:'skipsSettingsSizesBody',statistics:'skipsSettingsStatsBody'};
+const SETTING_MODAL_IDS={types:'skipsSettingsTypesModal',sizes:'skipsSettingsSizesModal',statistics:'skipsSettingsStatsModal'};
+function renderSettingModal(key){
+ ensurePopup(SETTING_MODAL_IDS[key],SETTING_TITLES[key],SETTING_BODY_IDS[key]);
+ const body=$(SETTING_BODY_IDS[key]);
+ if(!body)return;
+ const rights=skipsRights();
+ if(key==='types'){body.innerHTML=typesBodyHtml(rights);wireTypes(rights)}
+ else if(key==='sizes'){body.innerHTML=sizesBodyHtml(rights);wireSizes(rights)}
+ else{body.innerHTML=statsBodyHtml()}
+ wireSettingsBack();
+}
+function openSettingsView(key){
+ hideAllSettingsModals();
+ renderSettingModal(key);
+ showPopup(SETTING_MODAL_IDS[key]);
+}
+// ---- Owned counts, from a summary group tile. Same inventory-set /
+// mark-repaired / inventory-remove server actions and validation as the
+// old settings OWNED COUNTS section, same SKIPS MANAGE gate. The ADD
+// INVENTORY ROW form rides along in this pop-up: a brand-new size + type
+// combination has no group tile to tap, so without it a new row could
+// never be created (the summary's empty state opens this same pop-up with
+// no group, showing only the add-row form).
+function ownedBodyHtml(g){
+ const typeOptions=settings.types.map(tp=>'<option value="'+esc(tp)+'">'+esc(tp)+'</option>').join('');
+ const sizeOptions=settings.sizes.map(sz=>'<option value="'+sz+'">'+sz+' yard</option>').join('');
+ let html='';
+ if(g){
+  html+='<p class="gatelog-muted">Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</p>'
+   +'<div class="field"><label for="skipsOwnedEdit">Owned (how many of this size + type the yard owns)</label><input id="skipsOwnedEdit" type="text" inputmode="numeric" pattern="[0-9]*" value="'+g.owned+'"></div>'
+   +'<button type="button" class="gatelog-action" id="skipsOwnedSaveBtn">SAVE</button> '
+   +(g.outOfService>0?'<button type="button" class="gatelog-action" id="skipsOwnedRepairedBtn">MARK REPAIRED</button> ':'')
+   +'<button type="button" class="gatelog-action" id="skipsOwnedRemoveBtn">REMOVE</button>'
+   +'<p class="gatelog-muted">MARK REPAIRED returns one out-of-service unit of that size + type to service. REMOVE deletes the inventory row for that size + type (refused while it is rented).</p>';
+ }else{
+  html+='<p class="gatelog-muted">No inventory rows yet — add the first one below.</p>';
+ }
+ html+='<h3>ADD INVENTORY ROW</h3>'
+  +((!typeOptions||!sizeOptions)?'<p class="gatelog-muted">Add a type and a size in MENU → SETTINGS first — inventory rows need both.</p>':'')
+  +'<div class="field"><label for="skipsOwnedInvType">Type</label><select id="skipsOwnedInvType">'+typeOptions+'</select></div>'
+  +'<div class="field"><label for="skipsOwnedInvSize">Size</label><select id="skipsOwnedInvSize">'+sizeOptions+'</select></div>'
+  +'<div class="field"><label for="skipsOwnedInvOwned">Owned (how many of this size + type the yard owns)</label><input id="skipsOwnedInvOwned" type="text" inputmode="numeric" pattern="[0-9]*" value="1"></div>'
+  +'<button type="button" class="gatelog-action" id="skipsOwnedInvAddBtn">ADD INVENTORY ROW</button>';
+ return html;
+}
+function renderOwnedModal(){
+ const g=ownedGroup?groupByKey(ownedGroup.type,ownedGroup.sizeYards):null;
+ if(ownedGroup&&!g){closeOwned();return}
+ ensurePopup('skipsOwnedModal',g?g.sizeYards+' YARD '+String(g.type||'').toUpperCase()+' · COUNTS':'ADD INVENTORY ROW','skipsOwnedBody');
+ const title=$('skipsOwnedModalTitle');
+ if(title)title.textContent=g?g.sizeYards+' YARD '+String(g.type||'').toUpperCase()+' · COUNTS':'ADD INVENTORY ROW';
+ const body=$('skipsOwnedBody');
+ if(body)body.innerHTML=ownedBodyHtml(g);
+ wireOwned(g);
+}
+async function openOwned(g){
+ if(!skipsRights().manage){alert('SKIPS MANAGE permission is required to change owned counts.');return}
+ if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
+ ownedGroup=g?{type:g.type,sizeYards:g.sizeYards}:null;
+ renderOwnedModal();
+ showPopup('skipsOwnedModal');
+}
+function closeOwned(){
+ const modal=$('skipsOwnedModal');
+ if(modal)modal.hidden=true;
+ ownedGroup=null;
+ syncModalBodyClass();
+}
+function wireOwned(g){
+ const saveBtn=$('skipsOwnedSaveBtn');
+ if(saveBtn)saveBtn.onclick=async()=>{
+  const owned=parseInt($('skipsOwnedEdit').value,10);
+  if(isNaN(owned)||owned<0){alert('Owned must be 0 or more.');return}
+  saveBtn.disabled=true;
+  try{const result=await window.DowntimeCentral.skipsInventorySet({type:g.type,sizeYards:g.sizeYards,owned:owned},version);applyResult(result);renderOwnedModal();render();message(g.sizeYards+' yard '+g.type+' — owned set to '+owned+'.');}catch(e){message(e.message||'Inventory could not be saved.',true)}finally{saveBtn.disabled=false}
+ };
+ const repBtn=$('skipsOwnedRepairedBtn');
+ if(repBtn)repBtn.onclick=async()=>{
+  repBtn.disabled=true;
+  try{const result=await window.DowntimeCentral.skipsMarkRepaired(g.type,g.sizeYards,version);applyResult(result);renderOwnedModal();render();message('One '+g.sizeYards+' yard '+g.type+' skip marked repaired — back in service.');}catch(e){message(e.message||'Skip could not be marked repaired.',true)}finally{repBtn.disabled=false}
+ };
+ const remBtn=$('skipsOwnedRemoveBtn');
+ if(remBtn)remBtn.onclick=async()=>{
+  if(!window.confirm('Remove the inventory row for '+g.sizeYards+' yard '+g.type+' (owned '+g.owned+')?'))return;
+  remBtn.disabled=true;
+  try{const result=await window.DowntimeCentral.skipsInventoryRemove(g.type,g.sizeYards,version);applyResult(result);closeOwned();render();message('Inventory row for '+g.sizeYards+' yard '+g.type+' removed.');}catch(e){message(e.message||'Inventory row could not be removed.',true)}finally{remBtn.disabled=false}
+ };
+ const invAdd=$('skipsOwnedInvAddBtn');
  if(invAdd)invAdd.onclick=async()=>{
-  const type=$('skipsInvType').value,sizeYards=parseInt($('skipsInvSize').value,10),owned=parseInt($('skipsInvOwned').value,10);
+  const type=$('skipsOwnedInvType').value,sizeYards=parseInt($('skipsOwnedInvSize').value,10),owned=parseInt($('skipsOwnedInvOwned').value,10);
   if(!type||!sizeYards||isNaN(owned)||owned<0){alert('Pick a type and a size, and enter an owned count of 0 or more.');return}
   invAdd.disabled=true;
-  try{const result=await window.DowntimeCentral.skipsInventorySet({type:type,sizeYards:sizeYards,owned:owned},version);applyResult(result);renderSettingsModal();render();message(sizeYards+' yard '+type+' — owned set to '+owned+'.');}catch(e){message(e.message||'Inventory could not be saved.',true)}finally{invAdd.disabled=false}
+  try{const result=await window.DowntimeCentral.skipsInventorySet({type:type,sizeYards:sizeYards,owned:owned},version);applyResult(result);renderOwnedModal();render();message(sizeYards+' yard '+type+' — owned set to '+owned+'.');}catch(e){message(e.message||'Inventory could not be saved.',true)}finally{invAdd.disabled=false}
  };
- document.querySelectorAll('[data-inv-save]').forEach(btn=>{btn.onclick=async()=>{
-  const g=groups()[parseInt(btn.dataset.invSave,10)];if(!g)return;
-  const owned=parseInt($('skipsOwned-'+btn.dataset.invSave).value,10);
-  if(isNaN(owned)||owned<0){alert('Owned must be 0 or more.');return}
-  btn.disabled=true;
-  try{const result=await window.DowntimeCentral.skipsInventorySet({type:g.type,sizeYards:g.sizeYards,owned:owned},version);applyResult(result);renderSettingsModal();render();message(g.sizeYards+' yard '+g.type+' — owned set to '+owned+'.');}catch(e){message(e.message||'Inventory could not be saved.',true)}finally{btn.disabled=false}
- }});
- document.querySelectorAll('[data-inv-repaired]').forEach(btn=>{btn.onclick=async()=>{
-  const g=groups()[parseInt(btn.dataset.invRepaired,10)];if(!g)return;
-  btn.disabled=true;
-  try{const result=await window.DowntimeCentral.skipsMarkRepaired(g.type,g.sizeYards,version);applyResult(result);renderSettingsModal();render();message('One '+g.sizeYards+' yard '+g.type+' skip marked repaired — back in service.');}catch(e){message(e.message||'Skip could not be marked repaired.',true)}finally{btn.disabled=false}
- }});
- document.querySelectorAll('[data-inv-remove]').forEach(btn=>{btn.onclick=async()=>{
-  const g=groups()[parseInt(btn.dataset.invRemove,10)];if(!g)return;
-  if(!window.confirm('Remove the inventory row for '+g.sizeYards+' yard '+g.type+' (owned '+g.owned+')?'))return;
-  btn.disabled=true;
-  try{const result=await window.DowntimeCentral.skipsInventoryRemove(g.type,g.sizeYards,version);applyResult(result);renderSettingsModal();render();message('Inventory row for '+g.sizeYards+' yard '+g.type+' removed.');}catch(e){message(e.message||'Inventory row could not be removed.',true)}finally{btn.disabled=false}
- }});
-}
-// ---- SKIPS SETTINGS pop-up (point 3) — one body-level modal, shared by
-// SKIPS and BOOKING. Reuses the GATELOG .gatelog-modal pattern verbatim
-// (gatelog-app.css); no new CSS. Body-level so it is visible from either
-// module even when the SKIPS workspace is hidden.
-// Body scroll lock reflects whether EITHER modal is open (settings or the
-// booking detail pop-up) — never blindly removed while the other is open.
-function syncModalBodyClass(){
- const s=$('skipsSettingsModal');
- const d=$('bookingDetailModal');
- document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||d));
-}
-function ensureSettingsModal(){
- let modal=$('skipsSettingsModal');
- if(modal)return modal;
- modal=document.createElement('div');
- modal.className='gatelog-modal';
- modal.id='skipsSettingsModal';
- modal.hidden=true;
- modal.setAttribute('role','dialog');
- modal.setAttribute('aria-modal','true');
- modal.setAttribute('aria-labelledby','skipsSettingsModalTitle');
- modal.innerHTML='<div class="gatelog-modal-backdrop" data-settings-close></div>'
-  +'<section class="gatelog-modal-window"><header class="gatelog-modal-head">'
-  +'<div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="skipsSettingsModalTitle">SKIPS SETTINGS</h2></div>'
-  +'<button class="gatelog-modal-close" data-settings-close aria-label="Close">×</button></header>'
-  +'<div id="skipsSettingsBody"></div></section>';
- document.body.appendChild(modal);
- modal.querySelectorAll('[data-settings-close]').forEach(b=>{b.onclick=()=>closeSettings()});
- return modal;
-}
-function renderSettingsModal(){
- ensureSettingsModal();
- const body=$('skipsSettingsBody');
- if(body)body.innerHTML=settingsBodyHtml(skipsRights());
- wireSettings(skipsRights());
-}
-async function openSettings(){
- if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
- renderSettingsModal();
- const modal=ensureSettingsModal();
- modal.hidden=false;
- syncModalBodyClass();
- const closeBtn=modal.querySelector('.gatelog-modal-close');
- if(closeBtn)closeBtn.focus();
-}
-function closeSettings(){
- const modal=$('skipsSettingsModal');
- if(modal)modal.hidden=true;
- syncModalBodyClass();
 }
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
- const modal=$('skipsSettingsModal');
- // Settings closes first; stopImmediatePropagation so a booking detail
- // pop-up underneath is not closed by the same keypress.
- if(modal&&!modal.hidden){closeSettings();e.stopImmediatePropagation()}
+ // Topmost first: a per-setting pop-up goes back to the hub; the hub (or
+ // the owned-counts pop-up) closes outright. stopImmediatePropagation so
+ // a booking detail pop-up underneath is not closed by the same keypress.
+ const settingOpen=['skipsSettingsTypesModal','skipsSettingsSizesModal','skipsSettingsStatsModal'].find(id=>{const m=$(id);return m&&!m.hidden});
+ if(settingOpen){backToSettingsHub();e.stopImmediatePropagation();return}
+ const hub=$('skipsSettingsModal');
+ if(hub&&!hub.hidden){closeSettings();e.stopImmediatePropagation();return}
+ const owned=$('skipsOwnedModal');
+ if(owned&&!owned.hidden){closeOwned();e.stopImmediatePropagation()}
 });
 async function load(){
  const offline=window.YARDHUB_GITHUB_OFFLINE===true;
@@ -394,5 +565,5 @@ function open(){
  if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('skips',show).catch(()=>{});
  else show();
 }
-window.SKIPS={open,showHome,render,load,openSettings,closeSettings,summaryCounts,groups,rentedRows,filteredGroups,rights:skipsRights,bookingRights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.inventory)inventory=o.inventory;if(o.bookings)bookings=o.bookings;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.view)view=o.view;if(o.sizeFilter)sizeFilter=o.sizeFilter;if(o.typeFilter)typeFilter=o.typeFilter;if(o.tileFilter)tileFilter=o.tileFilter;}};
+window.SKIPS={open,showHome,render,load,openSettings,closeSettings,openSettingsView,openOwned,closeOwned,rentedCountsBySize,summaryCounts,groups,rentedRows,filteredGroups,rights:skipsRights,bookingRights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.inventory)inventory=o.inventory;if(o.bookings)bookings=o.bookings;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.view)view=o.view;if(o.sizeFilter)sizeFilter=o.sizeFilter;if(o.typeFilter)typeFilter=o.typeFilter;if(o.tileFilter)tileFilter=o.tileFilter;}};
 })();

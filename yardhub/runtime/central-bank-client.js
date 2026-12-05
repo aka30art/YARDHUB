@@ -133,6 +133,7 @@
     async bookingMarkCollected(bookingId,damaged,version){return call("bookings-mark-collected",{bookingId,damaged:damaged===true,version})},
     async bookingCancel(bookingId,reason,version){return call("bookings-cancel",{bookingId,reason,version})},
     async bookingExchange(exchange,version){return call("bookings-exchange",{...exchange,version})},
+    async bookingDelete(bookingId,confirmation,version){return call("bookings-delete",{bookingId,confirmation,version})},
     async saveStaff(name,profile,version){return call("staff-save",{name,profile,version})},
     async saveTiers(tiers,version){return call("tiers-save",{tiers,version})},
     async signedStaffPhotoUpload(name){return call("staff-photo-url",{name})},
