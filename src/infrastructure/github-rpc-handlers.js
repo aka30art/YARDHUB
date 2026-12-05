@@ -1,10 +1,11 @@
 const id = () => globalThis.crypto?.randomUUID?.() || ("id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
 // The five core departments every canonical WORKSITE ROLE must define.
 // Bulletin (PR #26) is an optional sixth row, Skips and Booking optional
-// seventh/eighth rows: the client always sends eight rows, and a stored
-// five-, six- or seven-row role keeps resolving because the resolver
-// defaults a missing Bulletin row to INPUT and missing Skips/Booking rows
-// to OFF. Every length check below must therefore accept five to eight rows
+// seventh/eighth rows and Vehicles an optional ninth row: the client
+// always sends nine rows, and a stored five- to eight-row role keeps
+// resolving because the resolver defaults a missing Bulletin row to INPUT
+// and missing Skips/Booking/Vehicles rows to OFF. Every length check
+// below must therefore accept five to nine rows
 // and require the five core departments, never exactly five rows.
 const CORE_YARD_ROLE_DEPARTMENTS = ["SCPL", "R&M", "Management", "SCFL", "Traffic"];
 const hasAllCoreYardRoleDepartments = (departments) => CORE_YARD_ROLE_DEPARTMENTS.every(department => departments.includes(department));
@@ -504,7 +505,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const actorUsername = cleanText(args.p_actor_username, 80);
     const actorDisplayName = cleanText(args.p_actor_display_name, 120);
     const presets = Array.isArray(args.p_presets) ? args.p_presets : null;
-    const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking"];
+    const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking", "Vehicles"];
     if (!actorUserId || !actorUsername || !actorDisplayName || !presets || presets.length > 20) throw new Error("Invalid Worksite Role preset request");
     const roles = rows(tables, "yard_roles");
     const permissionRows = rows(tables, "yard_role_department_permissions");
@@ -513,7 +514,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
       const name = cleanText(preset?.name, 80), description = cleanText(preset?.description, 500);
       const permissions = Array.isArray(preset?.permissions) ? preset.permissions : [];
       const presetDepartments = permissions.map(p => p?.department);
-      if (!name || permissions.length < 5 || permissions.length > 8 || new Set(presetDepartments).size !== presetDepartments.length ||
+      if (!name || permissions.length < 5 || permissions.length > 9 || new Set(presetDepartments).size !== presetDepartments.length ||
           presetDepartments.some(department => !departments.includes(department)) || !hasAllCoreYardRoleDepartments(presetDepartments) ||
           permissions.some(p => ["can_view", "can_enter", "can_edit", "can_manage"].some(key => typeof p[key] !== "boolean"))) {
         throw new Error("Worksite Role presets must define all five approved departments");
@@ -544,8 +545,8 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const actorUsername = cleanText(args.p_actor_username, 80);
     const actorDisplayName = cleanText(args.p_actor_display_name, 120);
     const permissions = args.p_permissions;
-    const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking"];
-    if (!roleId || !name || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !actorUserId || !actorUsername || !actorDisplayName || !Array.isArray(permissions) || permissions.length < 5 || permissions.length > 8) {
+    const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking", "Vehicles"];
+    if (!roleId || !name || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !actorUserId || !actorUsername || !actorDisplayName || !Array.isArray(permissions) || permissions.length < 5 || permissions.length > 9) {
       throw new Error("Invalid WORKSITE ROLE definition request");
     }
     const seen = new Set();
@@ -614,7 +615,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     if (!userId || !staffId || !roleId || userId === staffId || !actorUserId || !actorUsername || !actorDisplayName) throw new Error("Invalid USER/STAFF/WORKSITE ROLE assignment request");
     if (!role) throw new Error("Canonical WORKSITE ROLE is missing or inactive");
     const permissionDepartments = rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId).map(x => x.department);
-    if (permissionDepartments.length < 5 || permissionDepartments.length > 8 || !hasAllCoreYardRoleDepartments(permissionDepartments)) throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips and Booking optional)");
+    if (permissionDepartments.length < 5 || permissionDepartments.length > 9 || !hasAllCoreYardRoleDepartments(permissionDepartments)) throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips, Booking and Vehicles optional)");
     const assignments = rows(tables, "yard_role_assignments");
     let assignment = assignments.find(x => x.user_id === userId);
     let inserted = false;
@@ -655,8 +656,8 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const role = rows(tables, "yard_roles").find(x => x.id === roleId && x.status === "ACTIVE");
     if (!role) throw new Error("Canonical WORKSITE ROLE is missing or inactive");
     const reassignPermissionDepartments = rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId).map(x => x.department);
-    if (reassignPermissionDepartments.length < 5 || reassignPermissionDepartments.length > 8 || !hasAllCoreYardRoleDepartments(reassignPermissionDepartments)) {
-      throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips and Booking optional)");
+    if (reassignPermissionDepartments.length < 5 || reassignPermissionDepartments.length > 9 || !hasAllCoreYardRoleDepartments(reassignPermissionDepartments)) {
+      throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips, Booking and Vehicles optional)");
     }
     const assignment = rows(tables, "yard_role_assignments").find(x => x.user_id === userId);
     if (!assignment) throw new Error("USER has no existing WORKSITE ROLE assignment");

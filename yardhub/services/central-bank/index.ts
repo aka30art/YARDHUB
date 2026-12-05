@@ -110,6 +110,7 @@ function normalizeBank(p:any){
  b.bulletin=b.bulletin&&Array.isArray(b.bulletin.pins)?{pins:b.bulletin.pins.filter((pin:any)=>pin&&typeof pin==="object")}:{pins:[]};
  b.skips=(()=>{const raw=b.skips&&typeof b.skips==="object"&&!Array.isArray(b.skips)?b.skips:{};const seen=new Set<string>();const inventory=(Array.isArray(raw.inventory)?raw.inventory:[]).filter((r:any)=>r&&typeof r==="object"&&typeof r.type==="string"&&String(r.type).trim()&&Number.isInteger(Number(r.sizeYards))).map((r:any)=>({type:String(r.type).trim(),sizeYards:Number(r.sizeYards),owned:Math.max(0,Number(r.owned)||0),outOfService:Math.max(0,Number(r.outOfService)||0)})).filter((r:any)=>{const key=r.type.toLowerCase()+"|"+r.sizeYards;if(seen.has(key))return false;seen.add(key);return true;});const types=Array.isArray(raw.settings?.types)&&raw.settings.types.length?raw.settings.types.filter((x:any)=>typeof x==="string"&&String(x).trim()).map((x:any)=>String(x).trim()):[];const sizes=Array.isArray(raw.settings?.sizes)&&raw.settings.sizes.length?raw.settings.sizes.map((x:any)=>Number(x)).filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=60):[];return {inventory,settings:{types,sizes,statsResetAt:typeof raw.settings?.statsResetAt==="string"&&raw.settings.statsResetAt&&!isNaN(Date.parse(raw.settings.statsResetAt))?raw.settings.statsResetAt:null}};})();
  b.bookings=(()=>{const raw=b.bookings&&typeof b.bookings==="object"&&!Array.isArray(b.bookings)?b.bookings:{};return {bookings:Array.isArray(raw.bookings)?raw.bookings.filter((bk:any)=>bk&&typeof bk==="object"):[],customers:Array.isArray(raw.customers)?raw.customers.filter((c:any)=>c&&typeof c==="object"):[]};})();
+ b.vehicles=(()=>{const raw=b.vehicles&&typeof b.vehicles==="object"&&!Array.isArray(b.vehicles)?b.vehicles:{};const list=(value:any)=>Array.isArray(value)?value.filter((r:any)=>r&&typeof r==="object"&&!Array.isArray(r)):[];return {vehicles:list(raw.vehicles),assignments:list(raw.assignments),inspections:list(raw.inspections),mileage:list(raw.mileage)};})();
  b.statsSource=b.statsSource||{weeks:b.appData.weeks||{}};
  return b;
 }
@@ -294,9 +295,12 @@ Deno.serve(async(req)=>{
    // the enter flag; delivered/collected are enter too; edit/cancel/
    // exchange and mark-repaired are edit; inventory changes, preset
    // changes and backdating are manage.
-   const skipsRights=moduleRights["SKIPS"]||{};
+   const skipsRights=moduleRights["SKIP MANAGEMENT"]||{};
    const bookingRights=moduleRights["BOOKING"]||{};
    Object.assign(priv,{canViewSkips:skipsRights.view===true,canAddSkips:skipsRights.enter===true,canEditSkips:skipsRights.edit===true,canManageSkips:skipsRights.manage===true,canViewBooking:bookingRights.view===true,canCreateBooking:bookingRights.enter===true,canEditBooking:bookingRights.edit===true,canManageBooking:bookingRights.manage===true});
+   // VEHICLE MANAGEMENT: optional ninth access row, missing row = OFF.
+   const vehiclesRights=moduleRights["VEHICLE MANAGEMENT"]||{};
+   Object.assign(priv,{canViewVehicles:vehiclesRights.view===true,canAddVehicles:vehiclesRights.enter===true,canEditVehicles:vehiclesRights.edit===true,canManageVehicles:vehiclesRights.manage===true});
  }
  if(isRootAuthority){
    Object.assign(priv,{
@@ -308,14 +312,14 @@ Deno.serve(async(req)=>{
    }
    Object.assign(priv,{canManageStaff:true,canEnterStaff:true,canEditStaff:true,canViewStaff:true,canManageAssignments:true,canViewAssignments:true});
    Object.assign(priv,{canViewBulletin:true,canAddBulletin:true,canManageBulletin:true,canApproveBulletin:true});
-   Object.assign(priv,{canViewSkips:true,canAddSkips:true,canEditSkips:true,canManageSkips:true,canViewBooking:true,canCreateBooking:true,canEditBooking:true,canManageBooking:true});
+   Object.assign(priv,{canViewSkips:true,canAddSkips:true,canEditSkips:true,canManageSkips:true,canViewBooking:true,canCreateBooking:true,canEditBooking:true,canManageBooking:true,canViewVehicles:true,canAddVehicles:true,canEditVehicles:true,canManageVehicles:true});
  }
  // Bulletin Board is a ROOTS action too (PR #24 rule): the DEV root account
  // by tier/username may add, pin, remove and approve even when no ROOTS
  // assignment resolves in this session. isPermanentDeleteRoot already
  // encodes that rule; the canonical Bulletin row is checked above.
  if(isPermanentDeleteRoot)Object.assign(priv,{canViewBulletin:true,canAddBulletin:true,canManageBulletin:true,canApproveBulletin:true});
- if(isPermanentDeleteRoot)Object.assign(priv,{canViewSkips:true,canAddSkips:true,canEditSkips:true,canManageSkips:true,canViewBooking:true,canCreateBooking:true,canEditBooking:true,canManageBooking:true});
+ if(isPermanentDeleteRoot)Object.assign(priv,{canViewSkips:true,canAddSkips:true,canEditSkips:true,canManageSkips:true,canViewBooking:true,canCreateBooking:true,canEditBooking:true,canManageBooking:true,canViewVehicles:true,canAddVehicles:true,canEditVehicles:true,canManageVehicles:true});
  // Ordinary USER directory operations follow Staff Management MANAGE; protected control-plane governance remains immutable DEV-only.
  priv.canManageUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&moduleRights["Staff & Management"]?.manage===true);priv.canViewUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&(moduleRights["Staff & Management"]?.view===true||moduleRights["Staff & Management"]?.manage===true));
  const isCentralAdmin=isDevRoot;
@@ -807,55 +811,55 @@ Deno.serve(async(req)=>{
  const skipsToday=()=>skipsTodayISO();
  const skipsActor=()=>String(currentUser.username||"");
  if(action==="skips-settings-add-preset"){
-   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to change skip presets."},403);
-   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   if(!priv.canManageSkips)return json({error:"SKIP MANAGEMENT MANAGE permission is required to change skip presets."},403);
+   const versionError=skipsBookingsVersionCheck("Skip Management");if(versionError)return versionError;
    try{
      const result=applySkipsSettingsAddPreset(bank.skips.settings,body);
      bank.skips={inventory:bank.skips.inventory,settings:result.settings};
-     return commitSkipsBookings("skips-settings-add-preset",{kind:String(body.kind||""),value:String(body.value??"")},"Skips");
+     return commitSkipsBookings("skips-settings-add-preset",{kind:String(body.kind||""),value:String(body.value??"")},"Skip Management");
    }catch(error){return json({error:error instanceof Error?error.message:"Preset could not be added."},(error as any)?.status||400);}
  }
  if(action==="skips-settings-remove-preset"){
-   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to change skip presets."},403);
-   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   if(!priv.canManageSkips)return json({error:"SKIP MANAGEMENT MANAGE permission is required to change skip presets."},403);
+   const versionError=skipsBookingsVersionCheck("Skip Management");if(versionError)return versionError;
    try{
      const result=applySkipsSettingsRemovePreset(bank.skips.settings,bank.skips.inventory,bank.bookings.bookings,body);
      bank.skips={inventory:bank.skips.inventory,settings:result.settings};
-     return commitSkipsBookings("skips-settings-remove-preset",{kind:String(body.kind||""),value:String(body.value??"")},"Skips");
+     return commitSkipsBookings("skips-settings-remove-preset",{kind:String(body.kind||""),value:String(body.value??"")},"Skip Management");
    }catch(error){return json({error:error instanceof Error?error.message:"Preset could not be removed."},(error as any)?.status||400);}
  }
  if(action==="skips-stats-reset"){
-   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to reset booking statistics."},403);
-   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   if(!priv.canManageSkips)return json({error:"SKIP MANAGEMENT MANAGE permission is required to reset booking statistics."},403);
+   const versionError=skipsBookingsVersionCheck("Skip Management");if(versionError)return versionError;
    const nowISO=new Date().toISOString();
    bank.skips={inventory:bank.skips.inventory,settings:{...(bank.skips.settings||{}),types:bank.skips.settings?.types||[],sizes:bank.skips.settings?.sizes||[],statsResetAt:nowISO}};
-   return commitSkipsBookings("skips-stats-reset",{statsResetAt:nowISO},"Skips",{statsResetAt:nowISO});
+   return commitSkipsBookings("skips-stats-reset",{statsResetAt:nowISO},"Skip Management",{statsResetAt:nowISO});
  }
  if(action==="skips-inventory-set"){
-   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to set skip inventory."},403);
-   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   if(!priv.canManageSkips)return json({error:"SKIP MANAGEMENT MANAGE permission is required to set skip inventory."},403);
+   const versionError=skipsBookingsVersionCheck("Skip Management");if(versionError)return versionError;
    try{
      const result=applySkipsInventorySet(bank.skips.inventory,bank.skips.settings,bank.bookings.bookings,body,{});
      bank.skips={inventory:result.inventory,settings:bank.skips.settings};
-     return commitSkipsBookings("skips-inventory-set",{type:result.row.type,sizeYards:result.row.sizeYards,owned:result.row.owned},"Skips",{row:result.row});
+     return commitSkipsBookings("skips-inventory-set",{type:result.row.type,sizeYards:result.row.sizeYards,owned:result.row.owned},"Skip Management",{row:result.row});
    }catch(error){return json({error:error instanceof Error?error.message:"Inventory could not be set."},(error as any)?.status||400);}
  }
  if(action==="skips-inventory-remove"){
-   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to remove skip inventory."},403);
-   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   if(!priv.canManageSkips)return json({error:"SKIP MANAGEMENT MANAGE permission is required to remove skip inventory."},403);
+   const versionError=skipsBookingsVersionCheck("Skip Management");if(versionError)return versionError;
    try{
      const result=applySkipsInventoryRemove(bank.skips.inventory,bank.bookings.bookings,body);
      bank.skips={inventory:result.inventory,settings:bank.skips.settings};
-     return commitSkipsBookings("skips-inventory-remove",{type:result.row.type,sizeYards:result.row.sizeYards},"Skips",{row:result.row});
+     return commitSkipsBookings("skips-inventory-remove",{type:result.row.type,sizeYards:result.row.sizeYards},"Skip Management",{row:result.row});
    }catch(error){return json({error:error instanceof Error?error.message:"Inventory could not be removed."},(error as any)?.status||400);}
  }
  if(action==="skips-mark-repaired"){
-   if(!priv.canEditSkips&&!priv.canManageSkips)return json({error:"SKIPS EDIT permission is required to mark a skip repaired."},403);
-   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   if(!priv.canEditSkips&&!priv.canManageSkips)return json({error:"SKIP MANAGEMENT EDIT permission is required to mark a skip repaired."},403);
+   const versionError=skipsBookingsVersionCheck("Skip Management");if(versionError)return versionError;
    try{
      const result=applySkipsMarkRepaired(bank.skips.inventory,body,{});
      bank.skips={inventory:result.inventory,settings:bank.skips.settings};
-     return commitSkipsBookings("skips-mark-repaired",{type:result.row.type,sizeYards:result.row.sizeYards,outOfService:result.row.outOfService},"Skips",{row:result.row});
+     return commitSkipsBookings("skips-mark-repaired",{type:result.row.type,sizeYards:result.row.sizeYards,outOfService:result.row.outOfService},"Skip Management",{row:result.row});
    }catch(error){return json({error:error instanceof Error?error.message:"Skip could not be marked repaired."},(error as any)?.status||400);}
  }
  if(action==="bookings-create"){
@@ -922,6 +926,181 @@ Deno.serve(async(req)=>{
      bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
      return commitSkipsBookings("bookings-delete",{bookingId:result.booking.id,customerName:result.booking.customerName,sizeYards:result.booking.sizeYards,type:result.booking.type},"Bookings",{deletedBookingId:result.booking.id});
    }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be removed."},(error as any)?.status||400);}
+ }
+ // VEHICLE MANAGEMENT (company-bound, top-level bank.vehicles).
+ // Simple register only, exactly as specified 5 Dec 2026: Brand, Reg,
+ // Type (body/equipment type, free text), Size (GVW, free text — no
+ // built-in type or size list), Assigned driver, Availability (free
+ // text — no built-in status list), plus assignment, inspection/
+ // documentation and weekly mileage records. Commit via direct
+ // conditional update, as skips/bookings and bulletin do.
+ // __VEHICLES_PURE_BEGIN__
+ const vehErr=(message,status)=>Object.assign(new Error(message),{status:status||400});
+ const vehText=(value,label,max,required)=>{
+   const text=String(value??"").trim();
+   if(required&&!text)throw vehErr(label+" is required.",400);
+   if(text.length>max)throw vehErr(label+" must be "+max+" characters or fewer.",400);
+   return text;};
+ const vehDate=(value,label,required)=>{
+   const text=String(value??"").trim();
+   if(!text){if(required)throw vehErr(label+" is required.",400);return "";}
+   if(!skipsIsDate(text))throw vehErr(label+" must be a valid date.",400);
+   return text;};
+ const vehVehicleShape=(v)=>({id:String(v?.id||""),brand:String(v?.brand||""),reg:String(v?.reg||""),type:String(v?.type||""),size:String(v?.size||""),assignedDriver:String(v?.assignedDriver||""),availability:String(v?.availability||""),createdAt:String(v?.createdAt||""),updatedAt:String(v?.updatedAt||""),createdBy:String(v?.createdBy||""),updatedBy:String(v?.updatedBy||"")});
+ const vehAssignmentShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),driver:String(r?.driver||""),date:String(r?.date||""),notes:String(r?.notes||""),createdAt:String(r?.createdAt||""),createdBy:String(r?.createdBy||"")});
+ const vehInspectionShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),name:String(r?.name||""),date:String(r?.date||""),dueDate:String(r?.dueDate||""),notes:String(r?.notes||""),createdAt:String(r?.createdAt||""),createdBy:String(r?.createdBy||"")});
+ const vehMileageShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),driver:String(r?.driver||""),weekStarting:String(r?.weekStarting||""),mileage:Number(r?.mileage)||0,enteredBy:String(r?.enteredBy||""),enteredByName:String(r?.enteredByName||""),createdAt:String(r?.createdAt||"")});
+ const vehDataShape=(data)=>({vehicles:(data?.vehicles||[]).map(vehVehicleShape),assignments:(data?.assignments||[]).map(vehAssignmentShape),inspections:(data?.inspections||[]).map(vehInspectionShape),mileage:(data?.mileage||[]).map(vehMileageShape)});
+ const vehVehicleFields=(input)=>({
+   brand:vehText(input.brand,"Brand",80,true),
+   reg:vehText(input.reg,"Reg",20,true),
+   type:vehText(input.type,"Type",80,false),
+   size:vehText(input.size,"Size (GVW)",40,false),
+   assignedDriver:vehText(input.assignedDriver,"Assigned driver",80,false),
+   availability:vehText(input.availability,"Availability",80,false)});
+ const vehFindVehicle=(vehicles,vehicleId)=>{
+   const vehicle=(vehicles||[]).find((v)=>String(v&&v.id)===String(vehicleId||""));
+   if(!vehicle)throw vehErr("Vehicle not found. Refresh and try again.",404);
+   return vehicle;};
+ const vehLabel=(vehicle)=>String(vehicle.brand||"")+" "+String(vehicle.reg||"");
+ const applyVehicleCreate=(data,input,opts)=>{
+   const vehicle={id:opts.newId,...vehVehicleFields(input),createdAt:opts.nowISO,updatedAt:opts.nowISO,createdBy:opts.username,updatedBy:opts.username};
+   return {data:{...data,vehicles:[...(data.vehicles||[]),vehicle]},vehicle};};
+ const applyVehicleUpdate=(data,input,opts)=>{
+   const existing=vehFindVehicle(data.vehicles,input.vehicleId);
+   const vehicle={...existing,...vehVehicleFields(input),updatedAt:opts.nowISO,updatedBy:opts.username};
+   return {data:{...data,vehicles:(data.vehicles||[]).map((v)=>String(v.id)===String(existing.id)?vehicle:v)},vehicle};};
+ const applyVehicleDelete=(data,input)=>{
+   const vehicle=vehFindVehicle(data.vehicles,input.vehicleId);
+   // Assignment/inspection/mileage history stays: each record carries a
+   // vehicleLabel snapshot, so it remains readable after the vehicle goes.
+   return {data:{...data,vehicles:(data.vehicles||[]).filter((v)=>String(v.id)!==String(vehicle.id))},vehicle};};
+ const applyVehicleAssignmentCreate=(data,input,opts)=>{
+   const vehicle=vehFindVehicle(data.vehicles,input.vehicleId);
+   const record={id:opts.newId,vehicleId:String(vehicle.id),vehicleLabel:vehLabel(vehicle),
+     driver:vehText(input.driver,"Driver",80,true),
+     date:vehDate(input.date,"Date",true),
+     notes:vehText(input.notes,"Notes",300,false),
+     createdAt:opts.nowISO,createdBy:opts.username};
+   return {data:{...data,assignments:[...(data.assignments||[]),record]},record};};
+ const applyVehicleInspectionCreate=(data,input,opts)=>{
+   const vehicle=vehFindVehicle(data.vehicles,input.vehicleId);
+   const record={id:opts.newId,vehicleId:String(vehicle.id),vehicleLabel:vehLabel(vehicle),
+     name:vehText(input.name,"Inspection / document name",120,true),
+     date:vehDate(input.date,"Date",false),
+     dueDate:vehDate(input.dueDate,"Due date",false),
+     notes:vehText(input.notes,"Notes",300,false),
+     createdAt:opts.nowISO,createdBy:opts.username};
+   return {data:{...data,inspections:[...(data.inspections||[]),record]},record};};
+ const applyVehicleMileageCreate=(data,input,opts)=>{
+   const vehicle=vehFindVehicle(data.vehicles,input.vehicleId);
+   const mileage=Number(input.mileage);
+   if(!Number.isFinite(mileage)||mileage<0||mileage>9999999)throw vehErr("Mileage reading must be a number, 0 or more.",400);
+   const record={id:opts.newId,vehicleId:String(vehicle.id),vehicleLabel:vehLabel(vehicle),
+     driver:vehText(input.driver,"Driver",80,true),
+     weekStarting:vehDate(input.weekStarting,"Week starting",true),
+     mileage,
+     enteredBy:opts.username,enteredByName:opts.displayName,
+     createdAt:opts.nowISO};
+   return {data:{...data,mileage:[...(data.mileage||[]),record]},record};};
+ const applyVehicleRecordDelete=(data,listName,input,label)=>{
+   const record=(data[listName]||[]).find((r)=>String(r&&r.id)===String(input.recordId||""));
+   if(!record)throw vehErr(label+" not found. Refresh and try again.",404);
+   return {data:{...data,[listName]:(data[listName]||[]).filter((r)=>String(r.id)!==String(record.id))},record};};
+ // __VEHICLES_PURE_END__
+ const commitVehicles=async(actionName:string,details:any,extra?:any)=>{
+   bank.vehicles=vehDataShape(bank.vehicles);
+   const {data:write,error}=await db.from("downtime_central_bank").update({payload:bank,version:(row?.version||0)+1,updated_at:new Date().toISOString()}).eq("id",1).eq("version",Number(body.version)).select("id").maybeSingle();
+   if(error||!write)return json({error:"Vehicle Management changed in another session. Refresh and try again."},409);
+   await db.from("downtime_central_audit").insert({username:currentUser.username,action:actionName,details});
+   return json({ok:true,version:(row?.version||0)+1,vehicleData:bank.vehicles,...(extra||{})});
+ };
+ const vehiclesVersionCheck=()=>{
+   if(!row||!Number.isInteger(Number(row.version)))return json({error:"Central data bank version is unavailable."},503);
+   if(!Number.isInteger(Number(body.version))||Number(body.version)!==Number(row.version))return json({error:"Vehicle Management changed in another session. Refresh and try again."},409);
+   return null;
+ };
+ const vehOpts=()=>({newId:crypto.randomUUID(),nowISO:new Date().toISOString(),username:String(currentUser.username||""),displayName:String(currentUser.displayName||currentUser.username||"")});
+ if(action==="vehicles-create"){
+   if(!priv.canAddVehicles)return json({error:"VEHICLE MANAGEMENT INPUT permission is required to add a vehicle."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleCreate(bank.vehicles,body,vehOpts());
+     bank.vehicles=result.data;
+     return commitVehicles("vehicles-create",{vehicleId:result.vehicle.id,reg:result.vehicle.reg},{vehicle:result.vehicle});
+   }catch(error){return json({error:error instanceof Error?error.message:"Vehicle could not be added."},(error as any)?.status||400);}
+ }
+ if(action==="vehicles-update"){
+   if(!priv.canEditVehicles&&!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT EDIT permission is required to edit a vehicle."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleUpdate(bank.vehicles,body,vehOpts());
+     bank.vehicles=result.data;
+     return commitVehicles("vehicles-update",{vehicleId:result.vehicle.id,reg:result.vehicle.reg},{vehicle:result.vehicle});
+   }catch(error){return json({error:error instanceof Error?error.message:"Vehicle could not be edited."},(error as any)?.status||400);}
+ }
+ if(action==="vehicles-delete"){
+   if(!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT MANAGE permission is required to delete a vehicle."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleDelete(bank.vehicles,body);
+     bank.vehicles=result.data;
+     return commitVehicles("vehicles-delete",{vehicleId:result.vehicle.id,reg:result.vehicle.reg},{deletedVehicleId:result.vehicle.id});
+   }catch(error){return json({error:error instanceof Error?error.message:"Vehicle could not be deleted."},(error as any)?.status||400);}
+ }
+ if(action==="vehicle-assignments-create"){
+   if(!priv.canAddVehicles)return json({error:"VEHICLE MANAGEMENT INPUT permission is required to add an assignment."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleAssignmentCreate(bank.vehicles,body,vehOpts());
+     bank.vehicles=result.data;
+     return commitVehicles("vehicle-assignments-create",{recordId:result.record.id,vehicleId:result.record.vehicleId,driver:result.record.driver},{record:result.record});
+   }catch(error){return json({error:error instanceof Error?error.message:"Assignment could not be added."},(error as any)?.status||400);}
+ }
+ if(action==="vehicle-assignments-delete"){
+   if(!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT MANAGE permission is required to delete an assignment."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleRecordDelete(bank.vehicles,"assignments",body,"Assignment");
+     bank.vehicles=result.data;
+     return commitVehicles("vehicle-assignments-delete",{recordId:result.record.id,vehicleId:result.record.vehicleId},{deletedRecordId:result.record.id});
+   }catch(error){return json({error:error instanceof Error?error.message:"Assignment could not be deleted."},(error as any)?.status||400);}
+ }
+ if(action==="vehicle-inspections-create"){
+   if(!priv.canAddVehicles)return json({error:"VEHICLE MANAGEMENT INPUT permission is required to add an inspection or document."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleInspectionCreate(bank.vehicles,body,vehOpts());
+     bank.vehicles=result.data;
+     return commitVehicles("vehicle-inspections-create",{recordId:result.record.id,vehicleId:result.record.vehicleId,name:result.record.name},{record:result.record});
+   }catch(error){return json({error:error instanceof Error?error.message:"Inspection / document could not be added."},(error as any)?.status||400);}
+ }
+ if(action==="vehicle-inspections-delete"){
+   if(!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT MANAGE permission is required to delete an inspection or document."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleRecordDelete(bank.vehicles,"inspections",body,"Inspection / document");
+     bank.vehicles=result.data;
+     return commitVehicles("vehicle-inspections-delete",{recordId:result.record.id,vehicleId:result.record.vehicleId},{deletedRecordId:result.record.id});
+   }catch(error){return json({error:error instanceof Error?error.message:"Inspection / document could not be deleted."},(error as any)?.status||400);}
+ }
+ if(action==="vehicle-mileage-create"){
+   if(!priv.canAddVehicles)return json({error:"VEHICLE MANAGEMENT INPUT permission is required to add a mileage reading."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleMileageCreate(bank.vehicles,body,vehOpts());
+     bank.vehicles=result.data;
+     return commitVehicles("vehicle-mileage-create",{recordId:result.record.id,vehicleId:result.record.vehicleId,driver:result.record.driver,weekStarting:result.record.weekStarting},{record:result.record});
+   }catch(error){return json({error:error instanceof Error?error.message:"Mileage reading could not be added."},(error as any)?.status||400);}
+ }
+ if(action==="vehicle-mileage-delete"){
+   if(!priv.canManageVehicles)return json({error:"VEHICLE MANAGEMENT MANAGE permission is required to delete a mileage reading."},403);
+   const versionError=vehiclesVersionCheck();if(versionError)return versionError;
+   try{
+     const result=applyVehicleRecordDelete(bank.vehicles,"mileage",body,"Mileage reading");
+     bank.vehicles=result.data;
+     return commitVehicles("vehicle-mileage-delete",{recordId:result.record.id,vehicleId:result.record.vehicleId},{deletedRecordId:result.record.id});
+   }catch(error){return json({error:error instanceof Error?error.message:"Mileage reading could not be deleted."},(error as any)?.status||400);}
  }
  if(action==="identity-reset"){
 
@@ -1145,6 +1324,7 @@ Deno.serve(async(req)=>{
 if(!priv.canViewSkips)delete publicBank.skips;
 if(!priv.canViewBooking&&!priv.canViewSkips)delete publicBank.bookings;
 else if(!priv.canViewBooking&&publicBank.bookings&&Array.isArray(publicBank.bookings.bookings))publicBank.bookings={bookings:redactBookingsForSkips(publicBank.bookings.bookings)};
+if(!priv.canViewVehicles)delete publicBank.vehicles;
 publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDashboards?(restrictedData.weeks||{}):{}};const {data:dailyOperators,error:dailyOperatorError}=await db.from("downtime_daily_operator_assignments").select("duty_date,operator_name,is_locked,assigned_by,assigned_at,locked_by,locked_at,updated_by,updated_at").order("duty_date",{ascending:false}).limit(400);if(dailyOperatorError)return json({error:"Daily operator register is unavailable"},503);const scopedDailyOperators=hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view?[]:(dailyOperators||[]);publicBank.dailyOperators=scopedDailyOperators;return json({payload:publicBank,dailyOperators:scopedDailyOperators,user:safeUser({...currentUser,rootsAuthority,yardRolePermissions:resolvedYardRole?.departments||null}),version:row?.version||0,updatedAt:row?.updated_at});}
  if(action==="save-state"){
    if(!priv.canEditTracker)return json({error:"Permission denied"},403);
