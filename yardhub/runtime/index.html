@@ -33,7 +33,7 @@ main{padding:24px;max-width:1700px;width:100%;margin:auto}
 .tablewrap{overflow-x:auto;margin-top:14px}table{width:100%;border-collapse:collapse;min-width:650px}th{background:#203747;color:#dbe5eb;font-size:11px;text-transform:uppercase;text-align:left;padding:11px 9px;letter-spacing:.3px}td{padding:9px;border-bottom:1px solid #263e4c}td input,td select{width:100%;min-width:70px;background:#091721;color:var(--text);border:1px solid #334b5c;padding:8px;border-radius:7px}td .rowactions{display:flex;gap:5px}
 .add{width:100%;margin-top:12px;border:2px dashed #d4a700;color:var(--yellow);background:#111f2b;padding:13px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{padding:13px;background:#091822;border:1px solid #2c4353;border-radius:10px}.stat small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;font-weight:800}.stat strong{display:block;font-size:24px;margin-top:5px;font-weight:900}.stat.highlight{border-color:#bc9a08;background:linear-gradient(145deg,#393119,#211d14)}.wide{grid-column:1/-1}.weekly table{min-width:700px}.weekly tr.current td{background:#392f15}.pill{font-size:11px;background:#263d4a;padding:4px 7px;border-radius:20px;color:#dbe5eb}
-.view{display:none}.view.active{display:block}.modalback{position:fixed;inset:0;background:#000b;display:none;place-items:center;padding:18px;z-index:10050}.modalback.show{display:grid}.modal{background:linear-gradient(145deg,#1b3040,#101e2a);border:1px solid #3c5669;border-radius:15px;padding:22px;max-width:480px;width:100%;box-shadow:0 20px 80px #0008}.modal h2{margin-top:0}.modal p{color:var(--muted)}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.presetrow{display:flex;flex-wrap:wrap;gap:7px}.presetrow button.chosen{border-color:var(--yellow);background:#3b3217;color:var(--yellow)}.empty{text-align:center;color:var(--muted);padding:24px}.reportitem{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}
+.view{display:none}.view.active{display:block}.modalback{position:fixed;inset:0;background:#000b;display:none;place-items:center;padding:18px;z-index:10050;overflow-y:auto}.modalback.show{display:grid}.modal{background:linear-gradient(145deg,#1b3040,#101e2a);border:1px solid #3c5669;border-radius:15px;padding:22px;max-width:480px;max-height:calc(100dvh - 36px);overflow-y:auto;width:100%;box-shadow:0 20px 80px #0008}.modal h2{margin-top:0}.modal p{color:var(--muted)}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;position:sticky;bottom:0;padding-top:10px;background:linear-gradient(180deg,#142735ee,#142735);z-index:2}.presetrow{display:flex;flex-wrap:wrap;gap:7px}.presetrow button.chosen{border-color:var(--yellow);background:#3b3217;color:var(--yellow)}.empty{text-align:center;color:var(--muted);padding:24px}.reportitem{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}
 @media(max-width:1100px){.days{grid-template-columns:repeat(3,minmax(0,1fr))}.layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.shell{grid-template-columns:1fr}.side{padding:10px 12px;position:static;height:auto;display:flex;flex-direction:row;align-items:center;flex-wrap:wrap}.brand{margin:0 8px 4px 4px;font-size:17px}.sidefoot{display:none}.nav{width:auto;padding:9px 10px;font-size:12px}.layout{grid-template-columns:1fr}main{padding:14px}}
 @media(max-width:520px){.fields{grid-template-columns:1fr 1fr}.top h1{font-size:20px}.day{font-size:12px;min-height:85px;padding:10px 5px}.stats .stat strong{font-size:20px}.side{gap:4px}.nav{padding:8px;font-size:11px}.brand{width:100%;margin-bottom:5px}.days{gap:6px}.panel{padding:13px}}
@@ -42,7 +42,7 @@ main{padding:24px;max-width:1700px;width:100%;margin:auto}
 #authGate,#operatorGate{padding:10px!important;overflow-y:auto!important;align-items:flex-start!important}
 #authGate .authbox,#operatorGate .authbox{margin:10px auto!important;width:100%!important;max-width:420px!important;max-height:calc(100dvh - 20px);overflow-y:auto!important}
 /* MOBILE-FIRST FIT OVERRIDES */
-.pinpad{margin:12px 0}.pinpad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.pinpad-grid button{padding:12px 5px;font-size:17px;touch-action:manipulation}.pinpad-grid button[data-key=clear],.pinpad-grid button[data-key=back]{font-size:11px}@media(max-width:600px){#authGate,#operatorGate{padding:10px!important;overflow-y:auto!important;align-items:start!important}#authGate .authbox,#operatorGate .authbox{margin:auto 0!important;width:100%!important;max-width:420px!important;padding:15px!important;max-height:calc(100dvh - 20px);overflow-y:auto}#entryModal .modal{max-height:calc(100dvh - 16px);overflow-y:auto;width:100%;max-width:100%;margin:0;padding:13px}#entryModal .modalfoot{position:sticky;bottom:0;padding-top:10px;background:linear-gradient(180,#142735ee,#142735);z-index:2}#entryModal .modalfoot button{flex:1;min-width:0}.presetrow{gap:6px}.presetrow button{white-space:normal;overflow-wrap:anywhere}}
+.pinpad{margin:12px 0}.pinpad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.pinpad-grid button{padding:12px 5px;font-size:17px;touch-action:manipulation}.pinpad-grid button[data-key=clear],.pinpad-grid button[data-key=back]{font-size:11px}@media(max-width:600px){#authGate,#operatorGate{padding:10px!important;overflow-y:auto!important;align-items:start!important}#authGate .authbox,#operatorGate .authbox{margin:auto 0!important;width:100%!important;max-width:420px!important;padding:15px!important;max-height:calc(100dvh - 20px);overflow-y:auto}#entryModal .modal{max-height:calc(100dvh - 16px);overflow-y:auto;width:100%;max-width:100%;margin:0;padding:13px}#entryModal .modalfoot{position:sticky;bottom:0;padding-top:10px;background:linear-gradient(180deg,#142735ee,#142735);z-index:2}#entryModal .modalfoot button{flex:1;min-width:0}.presetrow{gap:6px}.presetrow button{white-space:normal;overflow-wrap:anywhere}}
 
 @media(max-width:600px){
  html,body{width:100%;max-width:100%;overflow-x:hidden}
@@ -246,6 +246,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .overview-overlay[hidden]{display:none!important}
 .overview-overlay{position:fixed;inset:0;z-index:10020;display:flex;flex-direction:column;min-width:0;min-height:0;background:#07131c;color:#f3f6f8}
 .overview-overlay-frame{display:block;flex:1 1 auto;width:100%;height:100dvh;min-height:0;border:0;background:#07131c}
+.overview-overlay-close{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:1;min-width:44px;min-height:48px;padding:10px 16px;border:2px solid #ffc400;border-radius:10px;background:#ffc400;color:#101820;font-size:15px;font-weight:950;letter-spacing:.5px;box-shadow:0 6px 20px #0009}
 body.overview-overlay-open{overflow:hidden}
 /* CENTRAL DATA BANK MENU LINK — match native nav controls */
 .central-admin-nav{display:block;color:var(--text);text-decoration:none;background:linear-gradient(180deg,#243b4c,#152734);border:1px solid #334b5d;border-radius:9px;transition:filter .15s,transform .15s,border-color .15s}
@@ -403,13 +404,13 @@ body.overview-overlay-open{overflow:hidden}
 @media(min-width:601px){
  #entryModal{padding:18px;overflow-y:auto;align-items:center}
  #entryModal .modal{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}
- #entryModal .modalfoot{position:sticky;bottom:0;padding-top:12px;background:linear-gradient(180,#142735ee,#142735);z-index:3}
+ #entryModal .modalfoot{position:sticky;bottom:0;padding-top:12px;background:linear-gradient(180deg,#142735ee,#142735);z-index:3}
  #entryModal .modalfoot button{min-height:44px;min-width:110px}
 }
 
 /* CENTRAL LOGIN VIEWPORT FIT — preserve the approved design without page scrolling */
-#authGate{padding:8px!important;overflow:hidden!important;place-items:center!important}
-#authGate .authbox.authbox-central{width:min(640px,100%)!important;max-width:640px!important;max-height:calc(100dvh - 16px)!important;overflow:hidden!important;padding:clamp(10px,1.8vh,20px)!important;margin:auto!important}
+#authGate{padding:8px!important;overflow-y:auto!important;place-items:center!important}
+#authGate .authbox.authbox-central{width:min(640px,100%)!important;max-width:640px!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;padding:clamp(10px,1.8vh,20px)!important;margin:auto!important}
 #authGate .auth-brand{margin:0 auto clamp(4px,1vh,9px)!important}
 #authGate .auth-brand-wordmark{font-size:clamp(30px,5.2vh,48px)!important;line-height:.92}
 #authGate .auth-brand-wordmark:before{height:clamp(28px,4.6vh,43px)!important;flex-basis:clamp(12px,2vh,19px)!important}
@@ -421,16 +422,16 @@ body.overview-overlay-open{overflow:hidden}
 #authGate .authbox h2:before{flex-basis:20px!important;height:29px!important}
 #authGate .authbox>p.muted{font-size:10px!important;line-height:1.2;margin:0 0 8px!important;letter-spacing:.5px!important}
 #authGate .authbox label{font-size:9px!important;letter-spacing:1px!important;margin:0 0 4px!important}
-#authGate #centralUsername{min-height:42px!important;height:42px!important;padding:7px 38px 7px 12px!important;border-radius:11px!important;font-size:14px!important;background-position:calc(100% - 20px) 17px,calc(100% - 13px) 17px!important;background-size:7px 7px!important}
+#authGate #centralUsername{min-height:44px!important;height:44px!important;padding:7px 38px 7px 12px!important;border-radius:11px!important;font-size:14px!important;background-position:calc(100% - 20px) 17px,calc(100% - 13px) 17px!important;background-size:7px 7px!important}
 #authGate .auth-field-label{margin-top:9px!important}
-#authGate #teamPin{height:43px!important;min-height:43px!important;padding:7px 12px!important;border-radius:11px!important;font-size:19px!important}
+#authGate #teamPin{height:44px!important;min-height:44px!important;padding:7px 12px!important;border-radius:11px!important;font-size:19px!important}
 #authGate .pinpad{margin:7px 0 8px!important}
 #authGate .pinpad-grid{gap:5px!important}
-#authGate .pinpad-grid button{min-height:clamp(31px,5.2vh,42px)!important;height:clamp(31px,5.2vh,42px)!important;padding:4px!important;border-radius:10px!important;font-size:clamp(17px,2.6vh,22px)!important}
+#authGate .pinpad-grid button{min-height:44px!important;height:44px!important;padding:4px!important;border-radius:10px!important;font-size:clamp(17px,2.6vh,22px)!important}
 #authGate .pinpad-grid button[data-key=clear],#authGate .pinpad-grid button[data-key=back]{font-size:10px!important}
-#authGate #unlockBtn{min-height:42px!important;height:42px!important;border-radius:11px!important;font-size:17px!important}
+#authGate #unlockBtn{min-height:44px!important;height:44px!important;border-radius:11px!important;font-size:17px!important}
 #authGate #unlockBtn:before{font-size:17px!important;margin-right:8px!important}
-#authGate #refreshAppBtn{min-height:36px!important;height:36px!important;margin-top:6px!important;padding:5px 8px!important;border-radius:10px!important;font-size:12px!important}
+#authGate #refreshAppBtn{min-height:44px!important;height:44px!important;margin-top:6px!important;padding:5px 8px!important;border-radius:10px!important;font-size:12px!important}
 #authGate #refreshAppBtn:before{font-size:17px!important;margin-right:7px!important}
 #authGate #authMsg{min-height:14px!important;margin-top:4px!important;font-size:11px;line-height:1.15}
 @media(max-width:600px){
@@ -443,7 +444,7 @@ body.overview-overlay-open{overflow:hidden}
  #authGate .auth-field-label{margin-top:7px!important}
  #authGate .pinpad{margin:6px 0!important}
  #authGate .pinpad-grid{gap:4px!important}
- #authGate .pinpad-grid button{min-height:clamp(29px,5vh,40px)!important;height:clamp(29px,5vh,40px)!important}
+ #authGate .pinpad-grid button{min-height:44px!important;height:44px!important}
 }
 @media(max-height:700px){
  #authGate .authbox.authbox-central{padding:8px 12px!important}
@@ -456,13 +457,13 @@ body.overview-overlay-open{overflow:hidden}
  #authGate .authbox h2{font-size:17px!important}
  #authGate .authbox h2:before{height:22px!important}
  #authGate .authbox>p.muted{font-size:9px!important;margin-bottom:4px!important}
- #authGate #centralUsername{height:36px!important;min-height:36px!important}
+ #authGate #centralUsername{height:44px!important;min-height:44px!important}
  #authGate .auth-field-label{margin-top:5px!important}
- #authGate #teamPin{height:36px!important;min-height:36px!important}
+ #authGate #teamPin{height:44px!important;min-height:44px!important}
  #authGate .pinpad{margin:4px 0!important}
- #authGate .pinpad-grid button{height:clamp(26px,4.7vh,34px)!important;min-height:clamp(26px,4.7vh,34px)!important}
- #authGate #unlockBtn{height:35px!important;min-height:35px!important}
- #authGate #refreshAppBtn{height:31px!important;min-height:31px!important;margin-top:4px!important}
+ #authGate .pinpad-grid button{height:44px!important;min-height:44px!important}
+ #authGate #unlockBtn{height:44px!important;min-height:44px!important}
+ #authGate #refreshAppBtn{height:44px!important;min-height:44px!important;margin-top:4px!important}
  #authGate #authMsg{min-height:10px!important;margin-top:2px!important}
 }
 
@@ -1321,7 +1322,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <div id="printTitle" style="display:none;font-size:22px;font-weight:800;margin-bottom:12px">WEEKLY PLANT DOWNTIME REPORT</div>
 </main></div>
 <div id="overviewOverlay" class="overview-overlay" role="dialog" aria-modal="true" aria-label="Plant Overview" aria-hidden="true" hidden>
-  
+  <button id="overviewClose" class="overview-overlay-close" type="button" aria-label="Close Plant Overview">✕ CLOSE</button>
   <iframe id="overviewFrame" class="overview-overlay-frame" title="Live Plant Overview" loading="lazy"></iframe>
 </div>
 <div class="modalback" id="dailyOperatorModal"><div class="modal daily-operator-modal"><div class="detailtop"><small>OFFICIAL DAILY OPERATOR RECORD</small><button id="closeDailyOperator" type="button" aria-label="Close">✕</button></div><h2>OPERATOR ON DUTY</h2><p id="dailyOperatorDateLabel" class="muted">Select a calendar date and operator.</p><div class="field"><label for="dailyOperatorDate">CALENDAR DATE</label><input id="dailyOperatorDate" class="input" type="date"></div><div class="field" style="margin-top:12px"><label for="dailyOperatorSelect">AVAILABLE OPERATORS</label><select id="dailyOperatorSelect" class="input"></select></div><div id="dailyOperatorRecordMeta" class="detailbox" style="white-space:pre-line">No assignment recorded for this date.</div><div class="field" style="margin-top:10px"><label for="dailyOperatorReason">REASON (REQUIRED WHEN UNLOCKING)</label><textarea id="dailyOperatorReason" class="input" rows="2" maxlength="240" placeholder="Reason for changing the official assignment"></textarea></div><div class="modalfoot"><button id="unlockDailyOperator" class="danger" type="button" hidden>UNLOCK ASSIGNMENT</button><button id="confirmDailyOperator" class="primary" type="button">CONFIRM &amp; LOCK</button></div><small id="dailyOperatorAccessNote" class="muted"></small></div></div>
@@ -1838,11 +1839,12 @@ function openPlantOverview(){
  if(!overviewOverlay||!overviewFrame||!centralReady)return;
  if(!permission('canViewPlantOverview'))return;
  if(!overviewFrame.getAttribute('src'))overviewFrame.src='plant-overview-preview.html?embedded=1';
- overviewOverlay.hidden=false;overviewOverlay.setAttribute('aria-hidden','false');document.body.classList.add('overview-overlay-open');
+ overviewOverlay.hidden=false;overviewOverlay.setAttribute('aria-hidden','false');document.body.classList.add('overview-overlay-open');$('overviewClose')?.focus();
  overviewLink?.setAttribute('aria-expanded','true');
 }
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&overviewOverlay&&!overviewOverlay.hidden){event.preventDefault();closePlantOverview()}});
+$('overviewClose')?.addEventListener('click',closePlantOverview);
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==overviewFrame?.contentWindow)return;
  if(event.data?.type==='DOWNTIME_OVERVIEW_CLOSE')closePlantOverview();
