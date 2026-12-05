@@ -1,0 +1,549 @@
+(()=>{'use strict';
+// BOOKING — skip hire bookings (WS PILOT / YARDHUB).
+// Count-based model (4 Dec 2026 correction): skips are inventory COUNTS by
+// size + type, never individual records. A booking reserves one unit of a
+// size + type: available = owned − out of service − active bookings.
+// BOOKING has its OWN customer list, fully separate from every other
+// module: bank.bookings = { bookings: [Booking], customers: [Customer] }.
+// Customer: {id, name, customerType: 'domestic'|'commercial', address,
+// phone, email}. No road-licence fields in v1 — the booking form has none.
+// Template: bulletin-board-app.js hero/KPI/register classes — zero new
+// CSS classes, zero embedded style blocks.
+// This file defines createSkipBooking ONCE: both entry points (SKIPS →
+// AVAILABLE → BOOK, and BOOKING → New booking) reach it through the same
+// form with the same validation, the same server action
+// (bookings-create) and the same result. The shared manage actions
+// (deliver / collect / cancel / edit / exchange) also live here and are
+// called from both modules.
+const $=id=>document.getElementById(id);
+const pad2=n=>String(n).padStart(2,'0');
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function addDaysISO(dateStr,days){const d=new Date(dateStr+'T00:00:00Z');if(isNaN(d.getTime()))return todayISO();d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
+function daysBetween(fromStr,toStr){return Math.round((Date.parse(toStr+'T00:00:00Z')-Date.parse(fromStr+'T00:00:00Z'))/86400000)}
+function isDateStr(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v+'T00:00:00Z'))}
+function fmtDate(v){if(!isDateStr(v))return '—';const d=new Date(v+'T00:00:00Z');return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// OVERDUE is derived, never stored — same rule as the server helper and
+// as skips-app.js: ON_HIRE past its hire end date, or BOOKED past its
+// delivery date and past its end date.
+function derivedOverdue(booking,today){const t=today||todayISO();const status=String(booking?.status||'').toUpperCase();const end=String(booking?.hireEndDate||'');
+  if(!isDateStr(end))return {overdue:false,daysOverdue:0};
+  const onHire=status==='ON_HIRE';
+  const bookedPastDelivery=status==='BOOKED'&&isDateStr(String(booking.deliveryDate||''))&&String(booking.deliveryDate)<=t;
+  if(!onHire&&!bookedPastDelivery)return {overdue:false,daysOverdue:0};
+  const days=daysBetween(end,t);return days>0?{overdue:true,daysOverdue:days}:{overdue:false,daysOverdue:0}}
+function displayStatus(booking,today){const d=derivedOverdue(booking,today);if(d.overdue)return 'OVERDUE';return String(booking?.status||'').toUpperCase()==='ON_HIRE'?'ON HIRE':String(booking?.status||'').toUpperCase()}
+function daysLabel(booking,today){const t=today||todayISO();const d=derivedOverdue(booking,t);if(d.overdue)return d.daysOverdue+' day'+(d.daysOverdue===1?'':'s')+' overdue';const left=daysBetween(t,String(booking?.hireEndDate||''));if(left<0)return 'Due back '+fmtDate(booking.hireEndDate);if(left===0)return 'Due back today';return 'Due in '+left+' day'+(left===1?'':'s')}
+// Booking rights are decided HERE, from the server-provided session user
+// (window.DowntimeCentral.session.user) — NOT from the host page's global
+// permission() (bulletin PR #30 lesson: a stale-cached host page hides
+// rights the server grants). The server still enforces every write.
+function sessionUser(){return window.DowntimeCentral?.session?.user||null}
+function isBookingRoot(user){
+ if(!user||typeof user!=='object')return false;
+ if(['DEV','DEV1','ADMIN'].includes(String(user.rootsAuthority||'').toUpperCase()))return true;
+ if(String(user.username||'').trim().toUpperCase()==='DEV')return true;
+ return ['OWNER','DEVACC'].includes(String(user.tier||'').trim().toUpperCase());
+}
+function bookingRights(){
+ const offline=window.YARDHUB_GITHUB_OFFLINE===true;
+ const user=sessionUser();
+ const hasPermissions=user&&typeof user==='object'&&user.yardRolePermissions&&typeof user.yardRolePermissions==='object';
+ // Missing Booking row on an existing permissions object = OFF: unlike
+ // Bulletin, no INPUT default is granted for the new rows.
+ const booking=hasPermissions?(user.yardRolePermissions.Booking||{}):{};
+ const root=isBookingRoot(user);
+ return {view:root||booking.view===true,create:!offline&&(root||booking.enter===true),edit:!offline&&(root||booking.edit===true),manage:!offline&&(root||booking.manage===true),root:root,offline:offline};
+}
+function noticeText(){
+ const rights=bookingRights(),user=sessionUser();
+ const who=String(user?.displayName||user?.username||'DEV');
+ if(rights.offline)return 'You are offline — you can look, but bookings and skip changes need a connection.';
+ if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your BOOKING rights. Close this tab, open a fresh tab and sign in again.';
+ return 'You can read bookings. Creating bookings needs BOOKING INPUT permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.';
+}
+function message(text,isError){const node=$('bookingMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
+function ensureWorkspace(){let host=$('bookingWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='bookingWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
+function showHome(){const host=$('bookingWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
+
+let bookings=[],customers=[],inventory=[],settings={types:[],sizes:[]},version=0,loaded=false;
+let view='list',filter='UPCOMING',pastOpen=false,search='',detailId=null,createPrefill=null,createMode='pick',createOpen=false,editOpen=false,exchangeOpen=false;
+const FILTERS=['UPCOMING','ON HIRE','OVERDUE','COMPLETED','CANCELLED'];
+function activeBookingsFor(sizeYards,type){
+ return bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sizeYards,10)&&String(b.type)===String(type));
+}
+function availableFor(sizeYards,type){
+ const row=inventory.find(r=>parseInt(r.sizeYards,10)===parseInt(sizeYards,10)&&String(r.type)===String(type));
+ if(!row)return 0;
+ return Math.max(0,(parseInt(row.owned,10)||0)-(parseInt(row.outOfService,10)||0)-activeBookingsFor(sizeYards,type).length);
+}
+// Size + type combos with at least one unit available, for the pickers.
+function availableCombos(){
+ return inventory.map(row=>({sizeYards:parseInt(row.sizeYards,10)||0,type:String(row.type||''),available:availableFor(row.sizeYards,row.type)}))
+  .filter(c=>c.available>0&&c.sizeYards>0&&c.type)
+  .sort((a,b)=>a.sizeYards-b.sizeYards||String(a.type).localeCompare(String(b.type)));
+}
+function filterCounts(today){
+ const c={UPCOMING:0,'ON HIRE':0,OVERDUE:0,COMPLETED:0,CANCELLED:0};
+ bookings.forEach(b=>{const st=String(b.status||'').toUpperCase();const d=derivedOverdue(b,today);
+  if(d.overdue)c.OVERDUE++;
+  else if(st==='BOOKED')c.UPCOMING++;
+  else if(st==='ON_HIRE')c['ON HIRE']++;
+  else if(st==='COMPLETED')c.COMPLETED++;
+  else if(st==='CANCELLED')c.CANCELLED++;});
+ return c;
+}
+function shownBookings(today){
+ const q=search.trim().toLowerCase();
+ return bookings.filter(b=>{
+  const st=String(b.status||'').toUpperCase();const d=derivedOverdue(b,today);
+  let ok=false;
+  if(filter==='UPCOMING')ok=st==='BOOKED'&&!d.overdue;
+  else if(filter==='ON HIRE')ok=st==='ON_HIRE'&&!d.overdue;
+  else if(filter==='OVERDUE')ok=d.overdue;
+  else if(filter==='COMPLETED')ok=st==='COMPLETED';
+  else if(filter==='CANCELLED')ok=st==='CANCELLED';
+  if(!ok)return false;
+  if(!q)return true;
+  return String(b.customerName||'').toLowerCase().includes(q)||String(b.sizeYards||'').includes(q)||String(b.type||'').toLowerCase().includes(q);
+ }).sort((a,b)=>{
+  if(filter==='COMPLETED')return String(b.collectedDate||b.updatedAt||'').localeCompare(String(a.collectedDate||a.updatedAt||''));
+  if(filter==='CANCELLED')return String(b.updatedAt||'').localeCompare(String(a.updatedAt||''));
+  if(filter==='OVERDUE')return daysBetween(String(b.hireEndDate||''),today)-daysBetween(String(a.hireEndDate||''),today);
+  if(filter==='ON HIRE')return String(a.hireEndDate||'').localeCompare(String(b.hireEndDate||''));
+  return String(a.deliveryDate||'').localeCompare(String(b.deliveryDate||''));
+ });
+}
+function bookingById(id){return bookings.find(b=>String(b.id)===String(id))||null}
+function customerById(id){return customers.find(c=>String(c.id)===String(id))||null}
+// Server action results are FLAT (commitSkipsBookings in central-bank):
+// {ok, version, inventory, settings, bookings, customers, ...extra} —
+// never nested under result.skips / result.bookings. The only nested shape
+// is get-state (payload.skips / payload.bookings), which load() parses
+// directly and never passes through here.
+function applyResult(result){
+ if(!result||typeof result!=='object')return;
+ if(Array.isArray(result.bookings))bookings=result.bookings;
+ if(Array.isArray(result.customers))customers=result.customers;
+ if(Array.isArray(result.inventory))inventory=result.inventory;
+ if(result.settings&&typeof result.settings==='object')settings=result.settings;
+ if(parseInt(result.version,10))version=parseInt(result.version,10);
+}
+// ---- THE shared booking flow: defined once, called from both entry points.
+async function createSkipBooking(input){
+ const rights=bookingRights();
+ if(rights.offline)throw new Error("You're offline — saving a booking needs a connection. Nothing was saved.");
+ if(!rights.create)throw new Error('BOOKING INPUT permission is required to create a booking.');
+ const sizeYards=parseInt(input.sizeYards,10);
+ const type=String(input.type||'').trim();
+ if(!sizeYards||!type)throw new Error('Choose a size of skip first.');
+ if(availableFor(sizeYards,type)<=0)throw new Error('No '+sizeYards+' yard '+type+' skips available.');
+ // Customer: either an existing BOOKING customer, or a new one entered in
+ // the form (sent as newCustomer; the server saves it to the BOOKING
+ // customer list on the same write as the booking).
+ let customerId=null;
+ if(input.customerId){
+  const c=customerById(input.customerId);
+  if(!c)throw new Error('Choose a customer from the booking customer list.');
+  customerId=c.id;
+ }else if(input.newCustomer){
+  const nc=input.newCustomer;
+  if(!String(nc.name||'').trim())throw new Error('Enter the customer name.');
+  if(!['domestic','commercial'].includes(String(nc.customerType||'').toLowerCase()))throw new Error('Choose domestic or commercial for the customer type.');
+  if(!String(nc.address||'').trim())throw new Error('Enter the customer address.');
+  if(!String(nc.phone||'').trim()||!String(nc.email||'').trim())throw new Error('Phone and email are required.');
+ }else{
+  throw new Error('Choose a customer, or enter a new customer.');
+ }
+ const customerName=String(input.customerName||'').trim();
+ const customerType=String(input.customerType||'').toLowerCase();
+ const address=String(input.address||'').trim();
+ const phone=String(input.phone||'').trim();
+ const email=String(input.email||'').trim();
+ const placementInstructions=String(input.placementInstructions||'').trim();
+ if(!customerName)throw new Error('Enter the customer name.');
+ if(!['domestic','commercial'].includes(customerType))throw new Error('Choose domestic or commercial for the customer type.');
+ if(!address)throw new Error('Enter the customer address.');
+ if(!phone||!email)throw new Error('Phone and email are required.');
+ if(!/@/.test(email))throw new Error('Enter a valid email address.');
+ if(!placementInstructions)throw new Error('Enter the placement instructions.');
+ const today=todayISO();
+ if(!isDateStr(input.deliveryDate)||!isDateStr(input.hireEndDate))throw new Error('Delivery date and hire end date must both be valid dates.');
+ if(daysBetween(String(input.deliveryDate),String(input.hireEndDate))<1)throw new Error('End date must be after delivery date.');
+ if(String(input.deliveryDate)<today&&!(rights.manage&&daysBetween(String(input.deliveryDate),today)<=7))throw new Error('Delivery date cannot be in the past.');
+ const di=input.deliveryInstructions||{};
+ const deliveryInstructions={};
+ if(String(di.accessRestrictions||'').trim())deliveryInstructions.accessRestrictions=String(di.accessRestrictions).trim();
+ if(String(di.accessInstructions||'').trim())deliveryInstructions.accessInstructions=String(di.accessInstructions).trim();
+ if(String(di.deliveryLocation||'').trim())deliveryInstructions.deliveryLocation=String(di.deliveryLocation).trim();
+ const payload={customerId:customerId,newCustomer:input.newCustomer||null,customerName:customerName,customerType:customerType,address:address,
+  wasteType:String(input.wasteType||'').trim(),sizeYards:sizeYards,type:type,
+  deliveryDate:String(input.deliveryDate),hireEndDate:String(input.hireEndDate),
+  phone:phone,email:email,deliveryInstructions:deliveryInstructions,
+  placementInstructions:placementInstructions,siteName:String(input.siteName||'').trim()};
+ const result=await window.DowntimeCentral.bookingCreate(payload,version);
+ applyResult(result);
+ return result.booking||null;
+}
+async function markDelivered(bookingId){
+ const rights=bookingRights();
+ if(rights.offline)throw new Error("You're offline — marking delivered needs a connection. Nothing was saved.");
+ if(!rights.create)throw new Error('BOOKING INPUT permission is required to mark a booking delivered.');
+ const result=await window.DowntimeCentral.bookingMarkDelivered(bookingId,version);applyResult(result);return result.booking||null;
+}
+async function markCollected(bookingId,damaged){
+ const rights=bookingRights();
+ if(rights.offline)throw new Error("You're offline — marking collected needs a connection. Nothing was saved.");
+ if(!rights.create)throw new Error('BOOKING INPUT permission is required to mark a booking collected.');
+ const result=await window.DowntimeCentral.bookingMarkCollected(bookingId,damaged===true,version);applyResult(result);return result.booking||null;
+}
+async function cancelBooking(bookingId,reason){
+ const rights=bookingRights();
+ if(rights.offline)throw new Error("You're offline — cancelling needs a connection. Nothing was saved.");
+ if(!rights.edit)throw new Error('BOOKING EDIT permission is required to cancel a booking.');
+ if(!String(reason||'').trim())throw new Error('Type a reason for the cancellation.');
+ const result=await window.DowntimeCentral.bookingCancel(bookingId,String(reason).trim(),version);applyResult(result);return result.booking||null;
+}
+async function updateBooking(bookingId,patch){
+ const rights=bookingRights();
+ if(rights.offline)throw new Error("You're offline — editing needs a connection. Nothing was saved.");
+ if(!rights.edit)throw new Error('BOOKING EDIT permission is required to edit a booking.');
+ const result=await window.DowntimeCentral.bookingUpdate({bookingId:bookingId,...patch},version);applyResult(result);return result.booking||null;
+}
+async function exchangeBooking(bookingId,exchange){
+ const rights=bookingRights();
+ if(rights.offline)throw new Error("You're offline — exchanging needs a connection. Nothing was saved.");
+ if(!rights.edit)throw new Error('BOOKING EDIT permission is required to exchange a booking.');
+ const result=await window.DowntimeCentral.bookingExchange({bookingId:bookingId,...exchange},version);applyResult(result);return result.booking||null;
+}
+// One entry point for the form, from either module. prefill is
+// {sizeYards, type} when opened from AVAILABLE (size + type pre-filled and
+// locked), or null when opened from BOOKING → New booking.
+function openCreate(prefill){
+ createPrefill=prefill&&parseInt(prefill.sizeYards,10)&&String(prefill.type||'').trim()?{sizeYards:parseInt(prefill.sizeYards,10),type:String(prefill.type).trim()}:null;
+ createMode='pick';createOpen=true;view='create';editOpen=false;exchangeOpen=false;render();
+ const el=$('bookingCustomer');if(el)el.focus();
+}
+function bookingRow(b,today){
+ const d=derivedOverdue(b,today);const st=displayStatus(b,today);
+ return '<article class="gatelog-row booking-row" data-booking="'+esc(b.id)+'">'
+  +'<div class="gatelog-row-main"><strong>'+esc(b.customerName||'')+'</strong><span>'+b.sizeYards+' yard '+esc(b.type||'')+'</span>'
+  +'<span>'+fmtDate(b.deliveryDate)+' → '+fmtDate(b.hireEndDate)+' · '+esc(daysLabel(b,today))+'</span></div>'
+  +'<div class="gatelog-row-side"><span>'+st+'</span>'
+  +'<button type="button" data-booking-open="'+esc(b.id)+'">OPEN</button></div></article>';
+}
+function heroHtml(){
+ return '<header class="gatelog-hero">'
+  +'<div class="gatelog-hero-decor" aria-hidden="true"><div class="gatelog-hero-grid"></div><div class="gatelog-hero-stripe"></div></div>'
+  +'<div class="gatelog-hero-top">'
+  +'<div class="gatelog-brand"><div class="gatelog-brand-name">WS PILOT</div><div class="gatelog-brand-rule"></div><div class="gatelog-session-label ws-head-person">HUB AUTHENTICATED AS<strong id="bookingSessionUser">—</strong></div></div>'
+  +'<div class="gatelog-hero-actions">'
+  +'<button class="gatelog-hero-icon" id="bookingRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
+  +'<details class="gatelog-main-menu" id="bookingMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open BOOKING main menu" title="BOOKING Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu"><button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+  +'<button class="gatelog-hero-icon" id="bookingHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
+  +'</div></div>'
+  +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BOOK</span><span class="gatelog-title-light">ING</span></h1><p>SKIP HIRE BOOKINGS · CUSTOMERS, DATES AND COLLECTION</p></div>'
+  +'</header>';
+}
+function render(){
+ const host=ensureWorkspace();if(!host)return;
+ const rights=bookingRights();const today=todayISO();
+ const counts=filterCounts(today);
+ const shown=shownBookings(today);
+ const detail=detailId?bookingById(detailId):null;
+ const skipsDisabled=Array.isArray(window.YARDHUB_ACTIVE_COMPANY?.disabledModules)&&window.YARDHUB_ACTIVE_COMPANY.disabledModules.map(v=>String(v).toUpperCase()).includes('SKIPS');
+ // OVERDUE stat turns red when > 0. No new CSS class exists for it, so the
+ // red uses an inline style in the existing danger palette (#ff9d8f, as
+ // used for danger buttons in the shared stylesheet); inline style wins
+ // the cascade outright, so it renders.
+ const overdueStrong=counts.OVERDUE>0?'<strong style="color:#ff9d8f">'+counts.OVERDUE+'</strong>':'<strong>'+counts.OVERDUE+'</strong>';
+ host.innerHTML='<div class="gatelog-screen booking-screen">'
+  +heroHtml()
+  +'<div class="gatelog-toolbar booking-stats"><div class="gatelog-kpis">'
+  +'<div class="gatelog-kpi" data-booking-tile="UPCOMING"><strong>'+counts.UPCOMING+'</strong><span>UPCOMING</span></div>'
+  +'<div class="gatelog-kpi" data-booking-tile="ON HIRE"><strong>'+counts['ON HIRE']+'</strong><span>ON HIRE</span></div>'
+  +'<div class="gatelog-kpi" data-booking-tile="OVERDUE">'+overdueStrong+'<span>OVERDUE</span></div>'
+  +'<div class="gatelog-kpi" data-booking-tile="COMPLETED"><strong>'+counts.COMPLETED+'</strong><span>COMPLETED</span></div>'
+  +'</div></div>'
+  +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
+  +(rights.create?'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action gatelog-action-primary" id="bookingNewBtn">＋ NEW BOOKING</button></div>':'')
+  +'<div id="bookingMessage" class="gatelog-message" role="status"></div>'
+  +(view==='create'?createFormHtml(rights,skipsDisabled,today)
+    :view==='detail'&&detail?detailHtml(detail,rights,today)
+    :listHtml(rights,counts,shown,today))
+  +'</div>';
+ $('bookingHome').onclick=showHome;
+ const menu=$('bookingMainMenu');
+ const menuRefresh=$('bookingMenuRefresh');
+ if(menuRefresh)menuRefresh.onclick=()=>{if(menu)menu.open=false;load().catch(e=>message(e.message||'Bookings could not be refreshed.',true))};
+ const menuHome=$('bookingMenuHome');
+ if(menuHome)menuHome.onclick=()=>{if(menu)menu.open=false;showHome()};
+ const sessionUserEl=$('bookingSessionUser');
+ if(sessionUserEl){const s=window.DowntimeCentral?.session;sessionUserEl.textContent=String(s?.user?.displayName||s?.user?.username||s?.username||s?.name||'—').toUpperCase()}
+ $('bookingRefresh').onclick=()=>{load().catch(e=>message(e.message||'Bookings could not be refreshed.',true))};
+ const newBtn=$('bookingNewBtn');if(newBtn)newBtn.onclick=()=>openCreate(null);
+ host.querySelectorAll('[data-booking-tile]').forEach(tile=>{tile.onclick=()=>{filter=tile.dataset.bookingTile;if(filter==='COMPLETED'||filter==='CANCELLED')pastOpen=true;view='list';render()}});
+ host.querySelectorAll('[data-booking-filter]').forEach(btn=>{btn.onclick=()=>{filter=btn.dataset.bookingFilter;view='list';render()}});
+ host.querySelectorAll('[data-booking-open]').forEach(btn=>{btn.onclick=()=>{detailId=btn.dataset.bookingOpen;view='detail';editOpen=false;exchangeOpen=false;render()}});
+ const pastBtn=$('bookingPastToggle');if(pastBtn)pastBtn.onclick=()=>{pastOpen=!pastOpen;render()};
+ const searchEl=$('bookingSearch');if(searchEl)searchEl.oninput=()=>{search=searchEl.value;const rows=$('bookingList');if(rows){const t=todayISO();rows.innerHTML=shownBookings(t).map(b=>bookingRow(b,t)).join('')||'<div class="gatelog-empty" role="status">No bookings match that search.</div>'}};
+ wireCreateForm(rights,today);
+ wireDetailForm(detail,rights,today);
+}
+function listHtml(rights,counts,shown,today){
+ // Completed / Cancelled chips sit behind a collapsed-by-default toggle:
+ // the day-to-day list is Upcoming / On hire / Overdue unless past
+ // bookings are opened. The Overdue chip turns red when > 0 (same inline
+ // danger-palette style as the stat tile).
+ const mainChips=['UPCOMING','ON HIRE','OVERDUE'].map(f=>{
+  const red=f==='OVERDUE'&&counts.OVERDUE>0?' style="color:#ff9d8f"':'';
+  return '<button type="button" class="gatelog-period-tab'+(filter===f?' is-active':'')+'" data-booking-filter="'+f+'" aria-pressed="'+(filter===f)+'"'+red+'>'+f+' ('+counts[f]+')</button>'}).join('');
+ const pastChips=['COMPLETED','CANCELLED'].map(f=>'<button type="button" class="gatelog-period-tab'+(filter===f?' is-active':'')+'" data-booking-filter="'+f+'" aria-pressed="'+(filter===f)+'">'+f+' ('+counts[f]+')</button>').join('');
+ const empty={UPCOMING:'No upcoming bookings.','ON HIRE':'Nothing on hire.','OVERDUE':'Nothing overdue — good.','COMPLETED':'No completed bookings yet.','CANCELLED':'No cancelled bookings.'}[filter]||'No bookings.';
+ return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>BOOKINGS</h2><span class="gatelog-muted">'+today+' · '+bookings.length+' BOOKING'+(bookings.length===1?'':'S')+'</span></div>'
+  +'<div class="gatelog-register-body"><div class="gatelog-filters" role="group" aria-label="Filter bookings by status">'+mainChips+'</div>'
+  +'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="bookingPastToggle">'+(pastOpen?'▾ PAST BOOKINGS':'▸ PAST BOOKINGS')+'</button></div>'
+  +(pastOpen?'<div class="gatelog-filters" role="group" aria-label="Past bookings">'+pastChips+'</div>':'')
+  +'<div class="field"><label for="bookingSearch">Search</label><input id="bookingSearch" type="search" placeholder="Customer name, size or type" value="'+esc(search)+'"></div>'
+  +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
+  +'<div class="gatelog-list" id="bookingList">'+(shown.length?shown.map(b=>bookingRow(b,today)).join(''):'<div class="gatelog-empty" role="status">'+empty+'</div>')+'</div>'
+  +'</div></section>';
+}
+function createFormHtml(rights,skipsDisabled,today){
+ const combos=availableCombos();
+ // Field order is the user's spec, exactly: customer picker → full name →
+ // customer type → address → waste (optional) → size → time period →
+ // phone + email → delivery instructions (optional) → placement
+ // instructions → site name (optional). Required = everything not marked
+ // optional. No other fields exist on this form.
+ const customerOptions=customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+ let sizeOptions='';
+ if(createPrefill){
+  const avail=availableFor(createPrefill.sizeYards,createPrefill.type);
+  sizeOptions='<option value="'+createPrefill.sizeYards+'|'+esc(createPrefill.type)+'" selected>'+createPrefill.sizeYards+' yard '+esc(createPrefill.type)+' — '+avail+' available (locked)</option>';
+ }else{
+  sizeOptions=combos.map(c=>'<option value="'+c.sizeYards+'|'+esc(c.type)+'">'+c.sizeYards+' yard '+esc(c.type)+' — '+c.available+' available</option>').join('');
+ }
+ return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>NEW BOOKING</h2><span class="gatelog-muted">'+(createPrefill?createPrefill.sizeYards+' yard '+esc(createPrefill.type)+' is locked for this booking':'Pick a size with availability')+'</span></div>'
+  +'<div class="gatelog-register-body">'
+  +(skipsDisabled?'<div class="gatelog-message" role="note">SKIPS is disabled — no skips can be booked.</div>':'')
+  +(!customers.length?'<div class="gatelog-message" role="note">No booking customers yet — enter a new customer below and they will be saved to the booking customer list.</div>':'')
+  +'<div class="field"><label for="bookingCustomer">Customer</label><select id="bookingCustomer"><option value="">Choose a customer</option>'+customerOptions+'<option value="__new__">— Enter a new customer —</option></select></div>'
+  +'<div class="field"><label for="bookingName">Full Name / Company name</label><input id="bookingName" maxlength="120" placeholder="Customer name"></div>'
+  +'<div class="field"><label for="bookingCustomerType">Customer type</label><select id="bookingCustomerType"><option value="">Choose domestic or commercial</option><option value="domestic">Domestic</option><option value="commercial">Commercial</option></select></div>'
+  +'<div class="field"><label for="bookingAddress">Address</label><input id="bookingAddress" maxlength="300" placeholder="Customer address"></div>'
+  +'<div class="field"><label for="bookingWaste">Estimated type of Waste (optional)</label><input id="bookingWaste" maxlength="200" placeholder="Estimated waste type"></div>'
+  +((!settings.types.length||!settings.sizes.length)?'<div class="gatelog-message" role="note">No skip types or sizes set yet — add them in SKIPS → SETTINGS.</div>':'')+'<div class="field"><label for="bookingSize">Size of skip</label><select id="bookingSize"'+(createPrefill?' disabled':'')+'>'+(sizeOptions||'<option value="">'+((!settings.types.length||!settings.sizes.length)?'No skip types or sizes set yet — add them in SKIPS → SETTINGS':'No skips available — set inventory in SKIPS → SETTINGS')+'</option>')+'</select></div>'
+  +'<div class="field"><label for="bookingDeliveryDate">Time period — Delivery date</label><input id="bookingDeliveryDate" type="date" value="'+today+'"></div>'
+  +'<div class="field"><label for="bookingHireEndDate">Time period — Hire end date</label><input id="bookingHireEndDate" type="date" value="'+addDaysISO(today,14)+'"></div>'
+  +'<div class="field"><label for="bookingPhone">Phone number</label><input id="bookingPhone" type="tel" maxlength="30" placeholder="Phone"></div>'
+  +'<div class="field"><label for="bookingEmail">Email</label><input id="bookingEmail" type="email" maxlength="120" placeholder="Email"></div>'
+  +'<h3>Delivery Instructions (optional)</h3>'
+  +'<div class="field"><label for="bookingAccessRestrictions">Access restrictions</label><input id="bookingAccessRestrictions" maxlength="300" placeholder="e.g. No access before 8am"></div>'
+  +'<div class="field"><label for="bookingAccessInstructions">Access instructions</label><input id="bookingAccessInstructions" maxlength="300" placeholder="e.g. Through the side gate"></div>'
+  +'<div class="field"><label for="bookingDeliveryLocation">Delivery location</label><input id="bookingDeliveryLocation" maxlength="300" placeholder="e.g. Front drive, left side"></div>'
+  +'<div class="field"><label for="bookingPlacement">Placement instructions</label><textarea id="bookingPlacement" maxlength="500" rows="3" placeholder="Where the skip should sit"></textarea></div>'
+  +'<div class="field"><label for="bookingSiteName">Site name (optional)</label><input id="bookingSiteName" maxlength="200" placeholder="Site name"></div>'
+  +'<div class="gatelog-form-actions"><button type="button" id="bookingCreateCancel">CANCEL</button><button type="button" class="gatelog-action gatelog-action-primary" id="bookingCreateBtn">SAVE BOOKING</button></div>'
+  +'</div></section>';
+}
+function wireCreateForm(rights,today){
+ const cancel=$('bookingCreateCancel');if(cancel)cancel.onclick=()=>{createOpen=false;view='list';render()};
+ const deliveryEl=$('bookingDeliveryDate'),endEl=$('bookingHireEndDate');
+ if(deliveryEl&&endEl)deliveryEl.onchange=()=>{if(isDateStr(deliveryEl.value))endEl.value=addDaysISO(deliveryEl.value,14)};
+ const customerEl=$('bookingCustomer');
+ if(customerEl)customerEl.onchange=()=>{
+  // Picking an existing customer prefills the same fields a new customer
+  // would fill in by hand. The prefilled values stay editable: they are
+  // the booking's snapshot, and the customer record itself is unchanged.
+  const value=customerEl.value;
+  const nameEl=$('bookingName'),typeEl=$('bookingCustomerType'),addrEl=$('bookingAddress'),phoneEl=$('bookingPhone'),emailEl=$('bookingEmail');
+  if(value==='__new__'){createMode='new';if(nameEl)nameEl.value='';if(typeEl)typeEl.value='';if(addrEl)addrEl.value='';if(phoneEl)phoneEl.value='';if(emailEl)emailEl.value='';if(nameEl)nameEl.focus();return}
+  createMode='pick';
+  const c=value?customerById(value):null;
+  if(c){if(nameEl)nameEl.value=c.name||'';if(typeEl)typeEl.value=String(c.customerType||'').toLowerCase();if(addrEl)addrEl.value=c.address||'';if(phoneEl)phoneEl.value=c.phone||'';if(emailEl)emailEl.value=c.email||''}
+ };
+ const btn=$('bookingCreateBtn');if(!btn)return;
+ btn.onclick=async()=>{
+  if(!rights.create){alert('BOOKING INPUT permission is required to create a booking.');return}
+  const sizeVal=$('bookingSize').value;
+  const sizeParts=String(sizeVal||'').split('|');
+  const name=String($('bookingName').value||'').trim();
+  const customerType=String($('bookingCustomerType').value||'').toLowerCase();
+  const address=String($('bookingAddress').value||'').trim();
+  const phone=String($('bookingPhone').value||'').trim();
+  const email=String($('bookingEmail').value||'').trim();
+  const input={
+   customerId:createMode==='pick'?String($('bookingCustomer').value||''):null,
+   newCustomer:createMode==='new'?{name:name,customerType:customerType,address:address,phone:phone,email:email}:null,
+   customerName:name,customerType:customerType,address:address,
+   wasteType:String($('bookingWaste').value||'').trim(),
+   sizeYards:parseInt(sizeParts[0],10),type:String(sizeParts[1]||'').trim(),
+   deliveryDate:$('bookingDeliveryDate').value,hireEndDate:$('bookingHireEndDate').value,
+   phone:phone,email:email,
+   deliveryInstructions:{accessRestrictions:$('bookingAccessRestrictions').value.trim(),accessInstructions:$('bookingAccessInstructions').value.trim(),deliveryLocation:$('bookingDeliveryLocation').value.trim()},
+   placementInstructions:$('bookingPlacement').value.trim(),
+   siteName:$('bookingSiteName').value.trim()
+  };
+  if(createMode==='pick'&&!input.customerId){alert('Choose a customer, or enter a new customer.');return}
+  btn.disabled=true;
+  try{
+   // One shared flow for both entry points. On validation failure the
+   // form is NOT re-rendered, so everything entered stays in place.
+   const booking=await createSkipBooking(input);
+   createOpen=false;view='detail';detailId=booking?booking.id:null;
+   message(booking?'Booking saved — '+booking.sizeYards+' yard '+booking.type+' booked until '+fmtDate(booking.hireEndDate)+'.':'Booking saved.');
+   render();
+  }catch(error){message(error.message||'Booking could not be saved.',true)}
+  finally{btn.disabled=false}
+ };
+}
+function detailHtml(b,rights,today){
+ const st=displayStatus(b,today);
+ const status=String(b.status||'').toUpperCase();
+ const di=b.deliveryInstructions||{};
+ const linkedFrom=b.exchangeFromBookingId?bookingById(b.exchangeFromBookingId):null;
+ const linkedTo=b.exchangeToBookingId?bookingById(b.exchangeToBookingId):null;
+ let actions='';
+ if(status==='BOOKED'&&rights.create)actions+='<button type="button" class="gatelog-action" data-booking-deliver="'+esc(b.id)+'">MARK DELIVERED</button>';
+ // Collect is offered ON_HIRE, and on a BOOKED booking only once its
+ // delivery date has passed (DESIGN §4.3: the skip was never delivered —
+ // completing it directly is allowed, sparingly). The server enforces the
+ // same rule; an upcoming BOOKED booking has no Collect button.
+ const pastDelivery=status==='BOOKED'&&isDateStr(String(b.deliveryDate||''))&&String(b.deliveryDate)<=today;
+ if((status==='ON_HIRE'||pastDelivery)&&rights.create)actions+='<button type="button" class="gatelog-action gatelog-action-primary" data-booking-collect="'+esc(b.id)+'">MARK COLLECTED</button>';
+ if(status==='BOOKED'&&rights.edit)actions+='<button type="button" class="gatelog-action" data-booking-cancel="'+esc(b.id)+'">CANCEL BOOKING</button>';
+ if(status==='ON_HIRE'&&rights.edit)actions+='<button type="button" class="gatelog-action" data-booking-exchange="'+esc(b.id)+'">EXCHANGE</button>';
+ if(rights.edit&&(status==='BOOKED'||status==='ON_HIRE'))actions+='<button type="button" class="gatelog-action" data-booking-edit="'+esc(b.id)+'">EDIT DATES / DETAILS</button>';
+ return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>BOOKING · '+b.sizeYards+' YARD '+esc(String(b.type||'').toUpperCase())+'</h2><span class="gatelog-muted">'+st+' · '+esc(daysLabel(b,today))+'</span></div>'
+  +'<div class="gatelog-register-body"><div class="gatelog-customer-card"><div class="gatelog-customer-card-main">'
+  +'<strong>'+esc(b.customerName||'')+'</strong>'
+  +'<span>'+esc(String(b.customerType||''))+(b.siteName?' · Site: '+esc(b.siteName):'')+'</span>'
+  +'<span>'+b.sizeYards+' yard '+esc(b.type||'')+'</span>'
+  +'<span>Delivery '+fmtDate(b.deliveryDate)+' · Hire ends '+fmtDate(b.hireEndDate)+'</span>'
+  +'<span>'+esc(b.address||'')+'</span>'
+  +'<span>'+esc(b.phone||'')+(b.email?' · '+esc(b.email):'')+'</span>'
+  +(b.wasteType?'<span>Estimated waste: '+esc(b.wasteType)+'</span>':'')
+  +((di.accessRestrictions||di.accessInstructions||di.deliveryLocation)?'<span>Delivery instructions: '+[di.accessRestrictions,di.accessInstructions,di.deliveryLocation].filter(x=>x).map(x=>esc(x)).join(' · ')+'</span>':'')
+  +(b.placementInstructions?'<span>Placement: '+esc(b.placementInstructions)+'</span>':'')
+  +'<small>'+(b.deliveredDate?'Delivered '+fmtDate(b.deliveredDate)+' · ':'')+(b.collectedDate?'Collected '+fmtDate(b.collectedDate)+' · ':'')+'Created by '+esc(b.createdBy||'')+'</small>'
+  +(b.cancelledReason?'<small>Cancelled: '+esc(b.cancelledReason)+'</small>':'')
+  +(linkedFrom?'<small>Exchanged from a '+linkedFrom.sizeYards+' yard '+esc(linkedFrom.type||'')+' booking <button type="button" data-booking-open="'+esc(linkedFrom.id)+'">OPEN</button></small>':'')
+  +(linkedTo?'<small>Exchanged to a '+linkedTo.sizeYards+' yard '+esc(linkedTo.type||'')+' booking <button type="button" data-booking-open="'+esc(linkedTo.id)+'">OPEN</button></small>':'')
+  +'</div></div>'
+  +(actions?'<div class="gatelog-toolbar-actions">'+actions+'</div>':'')
+  +(editOpen?editFormHtml(b):'')
+  +(exchangeOpen?exchangeFormHtml(b,today):'')
+  +'<div class="gatelog-form-actions"><button type="button" id="bookingDetailBack">BACK TO LIST</button></div>'
+  +'</div></section>';
+}
+function editFormHtml(b){
+ const di=b.deliveryInstructions||{};
+ // Size, type and customer are NOT editable after booking — only dates and
+ // details. To change those, cancel and re-book.
+ return '<div class="gatelog-register-body"><h3>EDIT DATES / DETAILS</h3>'
+  +'<p class="gatelog-muted">Size, type and customer cannot be changed after booking — cancel and re-book instead.</p>'
+  +'<div class="field"><label for="bookingEditDelivery">Delivery date</label><input id="bookingEditDelivery" type="date" value="'+esc(b.deliveryDate||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditEnd">Hire end date</label><input id="bookingEditEnd" type="date" value="'+esc(b.hireEndDate||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditWaste">Estimated type of Waste (optional)</label><input id="bookingEditWaste" maxlength="200" value="'+esc(b.wasteType||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditAddress">Address</label><input id="bookingEditAddress" maxlength="300" value="'+esc(b.address||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditPhone">Phone</label><input id="bookingEditPhone" type="tel" maxlength="30" value="'+esc(b.phone||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditEmail">Email</label><input id="bookingEditEmail" type="email" maxlength="120" value="'+esc(b.email||'')+'"></div>'
+  +'<h3>Delivery Instructions (optional)</h3>'
+  +'<div class="field"><label for="bookingEditAccessRestrictions">Access restrictions</label><input id="bookingEditAccessRestrictions" maxlength="300" value="'+esc(di.accessRestrictions||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditAccessInstructions">Access instructions</label><input id="bookingEditAccessInstructions" maxlength="300" value="'+esc(di.accessInstructions||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditDeliveryLocation">Delivery location</label><input id="bookingEditDeliveryLocation" maxlength="300" value="'+esc(di.deliveryLocation||'')+'"></div>'
+  +'<div class="field"><label for="bookingEditPlacement">Placement instructions</label><textarea id="bookingEditPlacement" maxlength="500" rows="3">'+esc(b.placementInstructions||'')+'</textarea></div>'
+  +'<div class="field"><label for="bookingEditSiteName">Site name (optional)</label><input id="bookingEditSiteName" maxlength="200" value="'+esc(b.siteName||'')+'"></div>'
+  +'<div class="gatelog-form-actions"><button type="button" id="bookingEditCancel">CANCEL</button><button type="button" class="gatelog-action gatelog-action-primary" id="bookingEditSave">SAVE CHANGES</button></div></div>';
+}
+function exchangeFormHtml(b,today){
+ // Same-size exchange is ALLOWED (assembly alignment, 5 Dec 2026): the
+ // server judges availability on the post-exchange set, so the old booking
+ // completing in the same write frees one unit of the current size+type.
+ // availableCombos() counts the old booking as active, so the current
+ // combo is missing from it exactly when it is fully out — add it back
+ // with its post-exchange availability (derived available + 1 freed unit).
+ const combos=availableCombos();
+ const curSize=parseInt(b.sizeYards,10),curType=String(b.type||'');
+ if(curSize&&curType&&!combos.some(c=>c.sizeYards===curSize&&String(c.type)===curType)){
+  combos.push({sizeYards:curSize,type:curType,available:availableFor(curSize,curType)+1});
+  combos.sort((a,b)=>a.sizeYards-b.sizeYards||String(a.type).localeCompare(String(b.type)));
+ }
+ return '<div class="gatelog-register-body"><h3>EXCHANGE — COLLECT THIS HIRE AND START A NEW ONE</h3>'
+  +'<div class="field"><label for="bookingExchangeSize">Replacement size + type</label><select id="bookingExchangeSize">'+(combos.length?combos.map(c=>'<option value="'+c.sizeYards+'|'+esc(c.type)+'">'+c.sizeYards+' yard '+esc(c.type)+' — '+c.available+' available'+(c.sizeYards===curSize&&String(c.type)===curType?' · current size':'')+'</option>').join(''):'<option value="">No replacements available</option>')+'</select></div>'
+  +'<div class="field"><label for="bookingExchangeDelivery">New delivery date</label><input id="bookingExchangeDelivery" type="date" value="'+today+'"></div>'
+  +'<div class="field"><label for="bookingExchangeEnd">New hire end date</label><input id="bookingExchangeEnd" type="date" value="'+addDaysISO(today,14)+'"></div>'
+  +'<div class="field"><label for="bookingExchangeDamaged"><input id="bookingExchangeDamaged" type="checkbox"> Skip came back damaged (adds one to out of service)</label></div>'
+  +'<div class="gatelog-form-actions"><button type="button" id="bookingExchangeCancel">CANCEL</button><button type="button" class="gatelog-action gatelog-action-primary" id="bookingExchangeConfirm">CONFIRM EXCHANGE</button></div></div>';
+}
+function wireDetailForm(detail,rights,today){
+ const back=$('bookingDetailBack');if(back)back.onclick=()=>{view='list';detailId=null;editOpen=false;exchangeOpen=false;render()};
+ if(!detail)return;
+ const b=detail;
+ const deliverBtn=document.querySelector('[data-booking-deliver]');
+ if(deliverBtn)deliverBtn.onclick=async()=>{deliverBtn.disabled=true;try{await markDelivered(b.id);message('Booking marked delivered — now ON HIRE.');render()}catch(e){message(e.message||'Could not mark delivered.',true)}finally{deliverBtn.disabled=false}};
+ const collectBtn=document.querySelector('[data-booking-collect]');
+ if(collectBtn)collectBtn.onclick=async()=>{
+  const damaged=window.confirm('Skip came back damaged? OK = damaged (adds one to out of service), Cancel = fine (back to available).');
+  if(!window.confirm('Mark this booking collected?'))return;
+  collectBtn.disabled=true;
+  try{await markCollected(b.id,damaged);message(damaged?'Skip collected — one more out of service (damaged).':'Skip collected — back to available.');render()}catch(e){message(e.message||'Could not mark collected.',true)}finally{collectBtn.disabled=false}};
+ const cancelBtn=document.querySelector('[data-booking-cancel]');
+ if(cancelBtn)cancelBtn.onclick=async()=>{
+  const reason=window.prompt('Cancel this booking — type a reason:','');
+  if(reason===null)return;
+  cancelBtn.disabled=true;
+  try{await cancelBooking(b.id,reason);message('Booking cancelled — one unit back to available.');render()}catch(e){message(e.message||'Could not cancel the booking.',true)}finally{cancelBtn.disabled=false}};
+ const editBtn=document.querySelector('[data-booking-edit]');
+ if(editBtn)editBtn.onclick=()=>{editOpen=!editOpen;exchangeOpen=false;render()};
+ const exchangeBtn=document.querySelector('[data-booking-exchange]');
+ if(exchangeBtn)exchangeBtn.onclick=()=>{exchangeOpen=!exchangeOpen;editOpen=false;render()};
+ const editSave=$('bookingEditSave');
+ if(editSave)editSave.onclick=async()=>{
+  const deliveryDate=$('bookingEditDelivery').value,hireEndDate=$('bookingEditEnd').value;
+  if(!isDateStr(deliveryDate)||!isDateStr(hireEndDate)||daysBetween(deliveryDate,hireEndDate)<1){alert('End date must be after delivery date.');return}
+  editSave.disabled=true;
+  try{await updateBooking(b.id,{deliveryDate:deliveryDate,hireEndDate:hireEndDate,wasteType:$('bookingEditWaste').value.trim(),address:$('bookingEditAddress').value.trim(),phone:$('bookingEditPhone').value.trim(),email:$('bookingEditEmail').value.trim(),deliveryInstructions:{accessRestrictions:$('bookingEditAccessRestrictions').value.trim(),accessInstructions:$('bookingEditAccessInstructions').value.trim(),deliveryLocation:$('bookingEditDeliveryLocation').value.trim()},placementInstructions:$('bookingEditPlacement').value.trim(),siteName:$('bookingEditSiteName').value.trim()});editOpen=false;message('Booking updated.');render()}catch(e){message(e.message||'Could not save the booking.',true)}finally{editSave.disabled=false}};
+ const editCancel=$('bookingEditCancel');if(editCancel)editCancel.onclick=()=>{editOpen=false;render()};
+ const exConfirm=$('bookingExchangeConfirm');
+ if(exConfirm)exConfirm.onclick=async()=>{
+  const parts=String($('bookingExchangeSize').value||'').split('|');
+  const sizeYards=parseInt(parts[0],10),type=String(parts[1]||'').trim();
+  if(!sizeYards||!type){alert('Choose a replacement size + type.');return}
+  const deliveryDate=$('bookingExchangeDelivery').value,hireEndDate=$('bookingExchangeEnd').value;
+  if(!isDateStr(deliveryDate)||!isDateStr(hireEndDate)||daysBetween(deliveryDate,hireEndDate)<1){alert('End date must be after delivery date.');return}
+  if(!window.confirm('Exchange to a '+sizeYards+' yard '+type+' skip, '+fmtDate(deliveryDate)+' to '+fmtDate(hireEndDate)+'? One action: this hire completes and the new booking starts.'))return;
+  exConfirm.disabled=true;
+  try{const created=await exchangeBooking(b.id,{sizeYards:sizeYards,type:type,deliveryDate:deliveryDate,hireEndDate:hireEndDate,damaged:$('bookingExchangeDamaged').checked});
+   exchangeOpen=false;detailId=created?created.id:detailId;view='detail';
+   message(created?'Exchange saved — '+created.sizeYards+' yard '+created.type+' now booked until '+fmtDate(created.hireEndDate)+'.':'Exchange saved.');
+   render()}catch(e){message(e.message||'Could not exchange the booking.',true)}finally{exConfirm.disabled=false}};
+ const exCancel=$('bookingExchangeCancel');if(exCancel)exCancel.onclick=()=>{exchangeOpen=false;render()};
+}
+async function load(){
+ const offline=window.YARDHUB_GITHUB_OFFLINE===true;
+ try{
+  const result=await window.DowntimeCentral.state();
+  // The customer picker reads from the real get-state payload —
+  // bank.bookings.customers — on every plain load(). No test-state
+  // injection and no other module is involved in the load path.
+  bookings=Array.isArray(result.payload?.bookings?.bookings)?result.payload.bookings.bookings:[];
+  customers=Array.isArray(result.payload?.bookings?.customers)?result.payload.bookings.customers.map(c=>({id:String(c.id||''),name:String(c.name||''),customerType:String(c.customerType||'').toLowerCase(),address:String(c.address||''),phone:String(c.phone||''),email:String(c.email||''),})).filter(c=>c.id&&c.name):[];
+  inventory=Array.isArray(result.payload?.skips?.inventory)?result.payload.skips.inventory:[];
+  settings=result.payload?.skips?.settings||{types:[],sizes:[]};
+  version=parseInt(result.version,10)||version;loaded=true;render();
+  if(offline)message('OFFLINE · CACHED DATA · READ ONLY — bookings and skip changes need a connection.',true);
+ }catch(error){message(error.message||'Bookings could not be loaded.',true);render();}
+}
+function open(){
+ const disabled=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;
+ if(Array.isArray(disabled)&&disabled.map(v=>String(v).toUpperCase()).includes('BOOKING')){window.alert('BOOKING is disabled for this company by the platform administrator.');return}
+ const hub=$('yardHub');if(!hub||hub.hidden)return;
+ const show=()=>{ensureWorkspace();document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=true);$('bookingWorkspace').hidden=false;window.scrollTo({top:0,behavior:'instant'});return load().catch(e=>message(e.message,true))};
+ if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('booking',show).catch(()=>{});
+ else show();
+}
+window.BOOKING={open,showHome,render,load,createSkipBooking,openCreate,markDelivered,markCollected,cancelBooking,updateBooking,exchangeBooking,derivedOverdue,filterCounts,availableFor,availableCombos,shownBookings,rights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.bookings)bookings=o.bookings;if(o.customers)customers=o.customers;if(o.inventory)inventory=o.inventory;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.filter)filter=o.filter;if(o.search!==undefined)search=o.search;if(o.view)view=o.view;}};
+})();

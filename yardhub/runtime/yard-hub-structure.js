@@ -13,7 +13,7 @@
   // Canonical first-paint order for the built-in hub tiles. Published menu
   // metadata may still hide, title or add tiles, but it must not reshuffle
   // these built-in tiles and cause a visible reorder after load.
-  const hubLauncherOrder=['gatelog','downtime','check-sheets','repair-maintenance','bulletin','staff-management'];
+  const hubLauncherOrder=['gatelog','downtime','check-sheets','repair-maintenance','skips','booking','bulletin','staff-management'];
   function hubLauncherRank(button){
     const app=String(button?.dataset?.app||'');
     const kind=String(button?.dataset?.structureKind||'');
@@ -157,7 +157,7 @@
     // but keep them out of the visible launcher when not registered in the published menu.
     current.forEach((button,app)=>{
       if(ordered.includes(button))return;
-      if(app==='staff-management'||app==='bulletin'){button.hidden=false;ordered.push(button);return;}
+      if(app==='staff-management'||app==='bulletin'||app==='skips'||app==='booking'){button.hidden=false;ordered.push(button);return;}
       button.hidden=true;
       ordered.push(button);
     });
