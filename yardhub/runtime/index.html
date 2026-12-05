@@ -24,7 +24,7 @@ main{padding:24px;max-width:1700px;width:100%;margin:auto}
 .weekbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.weeklabel{font-weight:800;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
 .day-weekbar{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;margin:0 0 10px}
 .day-weekbar .weeklabel{min-width:0;text-align:center;white-space:nowrap;overflow:hidden}
-.weeklyKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 15px}.kpi{padding:14px 16px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;box-shadow:var(--shadow)}.kpi span{display:block;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.5px}.kpi strong{display:block;font-size:25px;font-weight:900;margin-top:4px}.kpi.blue{background:linear-gradient(145deg,#0c3760,#102638);border-color:#2163a3}.kpi.blue strong{color:#4aa3ff}.kpi.run-green,.stat.run-green{background:linear-gradient(145deg,#14532d,#0b2e18);border-color:#22c55e}.kpi.run-green strong,.stat.run-green strong{color:#4ade80}.kpi.run-yellow,.stat.run-yellow{background:linear-gradient(145deg,#3a2f10,#221c0b);border-color:#eab308}.kpi.run-yellow strong,.stat.run-yellow strong{color:#ffd21b}.kpi.run-orange,.stat.run-orange{background:linear-gradient(145deg,#431407,#220b05);border-color:#f97316}.kpi.run-orange strong,.stat.run-orange strong{color:#fb923c}.kpi.run-red,.stat.run-red{background:linear-gradient(145deg,#450a0a,#220505);border-color:#ef4444}.kpi.run-red strong,.stat.run-red strong{color:#f87171}
+.weeklyKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 15px}.kpi{padding:14px 16px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;box-shadow:var(--shadow)}.kpi span{display:block;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.5px}.kpi strong{display:block;font-size:25px;font-weight:900;margin-top:4px;overflow:hidden;text-overflow:ellipsis}.kpi.blue{background:linear-gradient(145deg,#0c3760,#102638);border-color:#2163a3}.kpi.blue strong{color:#4aa3ff}.kpi.run-green,.stat.run-green{background:linear-gradient(145deg,#14532d,#0b2e18);border-color:#22c55e}.kpi.run-green strong,.stat.run-green strong{color:#4ade80}.kpi.run-yellow,.stat.run-yellow{background:linear-gradient(145deg,#3a2f10,#221c0b);border-color:#eab308}.kpi.run-yellow strong,.stat.run-yellow strong{color:#ffd21b}.kpi.run-orange,.stat.run-orange{background:linear-gradient(145deg,#431407,#220b05);border-color:#f97316}.kpi.run-orange strong,.stat.run-orange strong{color:#fb923c}.kpi.run-red,.stat.run-red{background:linear-gradient(145deg,#450a0a,#220505);border-color:#ef4444}.kpi.run-red strong,.stat.run-red strong{color:#f87171}
 .days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:15px 0 18px}
 .day{padding:14px 8px;text-align:center;min-height:100px;background:linear-gradient(145deg,#172b3a,#0d1b26);border:1px solid #3a5264;border-radius:12px;box-shadow:0 5px 14px #0002}.day.selected{background:linear-gradient(145deg,#ffd21b,#f0b700);color:#101820;border-color:#ffda33;box-shadow:0 5px 20px #ffc40025}.day small{display:block;font-weight:700;opacity:.82}
 .layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,.8fr);gap:14px}
@@ -64,7 +64,7 @@ main{padding:24px;max-width:1700px;width:100%;margin:auto}
  #exportBtn{grid-column:1/-1;width:100%;padding:10px}
  .weeklyKpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
  .kpi{padding:9px 7px;border-radius:9px;min-width:0}
- .kpi span{font-size:9px;line-height:1.15;letter-spacing:.15px}
+ .kpi span{font-size:11px;line-height:1.15;letter-spacing:.15px}
  .kpi strong{font-size:17px;white-space:nowrap;letter-spacing:-.3px}
  .days{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:9px 0}
  .day{min-width:0;min-height:60px;padding:8px 2px;border-radius:8px;font-size:11px;line-height:1.2}
@@ -186,7 +186,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  #exportBtn{border-radius:12px;box-shadow:0 7px 20px #ffc40020}
  .weeklyKpis{gap:6px}
  .kpi{padding:10px 8px;border-radius:11px}
- .kpi span{font-size:9px;letter-spacing:.35px}
+ .kpi span{font-size:11px;letter-spacing:.35px}
  .kpi strong{font-size:19px;letter-spacing:-.45px}
  .days{gap:5px;margin:10px 0 13px}
  .day{min-height:67px;padding:9px 3px;border-radius:10px}
@@ -697,20 +697,20 @@ button.gatelog-kpi:focus-visible{outline:2px solid #55a9ff;outline-offset:3px}
 .bulletin-pin--pinned{border-color:#856d1d;box-shadow:0 0 0 1px #ffd21a55}
 .bulletin-pin-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .bulletin-pin-icon{font-size:19px;line-height:1}
-.bulletin-pin-type{font-size:10px;font-weight:950;letter-spacing:1px;color:#ffdf42}
+.bulletin-pin-type{font-size:11px;font-weight:950;letter-spacing:1px;color:#ffdf42}
 .bulletin-pin--idea .bulletin-pin-type{color:#ffd21a}
 .bulletin-pin--reminder .bulletin-pin-type{color:#ff9b8e}
 .bulletin-pin--message .bulletin-pin-type{color:#7db8f8}
 .bulletin-pin--purchase .bulletin-pin-type{color:#7fe3a5}
-.bulletin-pin-status{font-size:10px;font-weight:950;letter-spacing:1px;padding:3px 8px;border-radius:999px;border:1px solid #63768a;color:#c7d3de}
+.bulletin-pin-status{font-size:11px;font-weight:950;letter-spacing:1px;padding:3px 8px;border-radius:999px;border:1px solid #63768a;color:#c7d3de}
 .bulletin-pin-status--pending{border-color:#ff725e;color:#ff9b8e}
 .bulletin-pin-status--approved{border-color:#3ecf6e;color:#7fe3a5}
-.bulletin-pin-pinned{font-size:10px;font-weight:950;letter-spacing:1px;color:#ffd21a}
+.bulletin-pin-pinned{font-size:11px;font-weight:950;letter-spacing:1px;color:#ffd21a}
 .bulletin-pin h3{margin:9px 0 4px;font-size:17px}
 .bulletin-pin p{margin:0 0 8px;color:#dbe4ea;white-space:pre-wrap;overflow-wrap:anywhere}
 .bulletin-pin-meta{font-size:11px;color:#9eafbe}
 .bulletin-pin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.bulletin-pin-actions button{padding:8px 12px;font-size:12px}
+.bulletin-pin-actions button{padding:8px 12px;font-size:12px;min-height:44px}
 .bulletin-empty{color:#9eafbe;padding:18px 4px}
 .bulletin-notice{background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #344d60;border-left:6px solid #63768a;border-radius:14px;padding:14px 16px;color:#dbe4ea;font-size:13px;margin-bottom:16px}
 .bulletin-empty-panel{display:grid;gap:4px;justify-items:start;background:linear-gradient(145deg,#142735,#0d1b26);border:1px dashed #344d60;border-radius:14px;padding:22px 16px;color:#9eafbe}
@@ -721,7 +721,7 @@ button.gatelog-kpi:focus-visible{outline:2px solid #55a9ff;outline-offset:3px}
 .yard-hub-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:23px;padding:12px 3px;border-top:1px solid #2a4155;color:#8295a7;font-size:10px;letter-spacing:.5px}
 .yard-return-button{width:100%;margin:0 0 10px;text-align:left;border-color:#856d1d;color:#ffd21a;background:#1c2b35}
 @media(max-width:760px){.yard-hero{align-items:flex-start;flex-direction:column;min-height:0;padding:27px 22px}.yard-session{align-self:stretch;justify-content:space-between}.yard-hero:before{inset:0 0 0 40%}.yard-grid{gap:12px}.yard-tile{min-height:200px;padding:26px 18px;grid-template-columns:minmax(90px,.75fr) 1fr;gap:12px}.yard-tile-icon svg{height:82px}.yard-tile-divider{left:39%;height:90px}.yard-tile-copy{padding-left:5px}.yard-tile-copy strong{font-size:clamp(19px,3.2vw,26px)}}
-@media(max-width:540px){.yard-hub{padding:10px}.yard-hero{gap:20px;padding:23px 16px;margin-bottom:18px}.yard-wordmark{font-size:48px;gap:10px;letter-spacing:-2px}.yard-wordmark:before{width:12px;height:40px}.yard-tagline{margin:10px 0 0 24px;font-size:9px;letter-spacing:3px}.yard-hero-rule{margin:15px 0 0 24px}.yard-grid{grid-template-columns:1fr;gap:10px}.yard-tile{grid-template-columns:92px minmax(0,1fr);min-height:145px;padding:21px 17px}.yard-tile-icon svg{width:68px;height:68px}.yard-tile-divider{left:31%;height:70px}.yard-tile-copy{padding-left:8px}.yard-tile-copy strong{font-size:22px}.yard-tile-copy small{margin-top:6px;font-size:9px}.yard-tile-status{margin-top:8px;font-size:8px}.yard-tile:after{width:75px;height:68px}.yard-modules-heading{margin-bottom:10px}.yard-modules-heading span{font-size:9px}.yard-hub-footer{font-size:9px;flex-wrap:wrap}}
+@media(max-width:540px){.yard-hub{padding:10px}.yard-hero{gap:20px;padding:23px 16px;margin-bottom:18px}.yard-wordmark{font-size:48px;gap:10px;letter-spacing:-2px}.yard-wordmark:before{width:12px;height:40px}.yard-tagline{margin:10px 0 0 24px;font-size:11px;letter-spacing:3px}.yard-hero-rule{margin:15px 0 0 24px}.yard-grid{grid-template-columns:1fr;gap:10px}.yard-tile{grid-template-columns:92px minmax(0,1fr);min-height:145px;padding:21px 17px}.yard-tile-icon svg{width:68px;height:68px}.yard-tile-divider{left:31%;height:70px}.yard-tile-copy{padding-left:8px}.yard-tile-copy strong{font-size:22px}.yard-tile-copy small{margin-top:6px;font-size:11px}.yard-tile-status{margin-top:8px;font-size:11px}.yard-tile:after{width:75px;height:68px}.yard-modules-heading{margin-bottom:10px}.yard-modules-heading span{font-size:11px}.yard-hub-footer{font-size:11px;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.yard-tile{transition:none}.yard-tile-active:hover{transform:none}}
 
 </style>
@@ -1134,7 +1134,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <button class="primary" id="exportBtn">⇩ Export Weekly PDF</button>
 </div>
 <div class="tablewrap weekly-table-wrap"><table><thead><tr><th>Day</th><th>Downtime</th><th>Downtime %</th><th>Running %</th><th>Date implemented</th><th>Plant start</th><th>Plant finish</th><th>Operator</th></tr></thead><tbody id="weekBody"></tbody></table></div>
-<p class="muted weekly-tap-hint">Tap a day to see its downtime, times and operator.</p>
+<p class="muted weekly-tap-hint">Tap a day to see its times, percentages and operator.</p>
 <p id="weeklySwipeHint" class="muted weekly-swipe-hint" hidden>Swipe the table to see the rest of the week.</p>
 <div class="weekly-analytics-subsection">
 <h3>Week highlights</h3>
@@ -1335,7 +1335,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
   <button id="overviewClose" class="overview-overlay-close" type="button" aria-label="Close Plant Overview">✕ CLOSE</button>
   <iframe id="overviewFrame" class="overview-overlay-frame" title="Live Plant Overview" loading="lazy"></iframe>
 </div>
-<div class="modalback" id="dailyOperatorModal"><div class="modal daily-operator-modal"><div class="detailtop"><small>OFFICIAL DAILY OPERATOR RECORD</small><button id="closeDailyOperator" type="button" aria-label="Close">✕</button></div><h2>OPERATOR ON DUTY</h2><p id="dailyOperatorDateLabel" class="muted">Select a calendar date and operator.</p><div class="field"><label for="dailyOperatorDate">CALENDAR DATE</label><input id="dailyOperatorDate" class="input" type="date"></div><div class="field" style="margin-top:12px"><label for="dailyOperatorSelect">AVAILABLE OPERATORS</label><select id="dailyOperatorSelect" class="input"></select></div><div id="dailyOperatorRecordMeta" class="detailbox" style="white-space:pre-line">No assignment recorded for this date.</div><div class="field" style="margin-top:10px"><label for="dailyOperatorReason">REASON (REQUIRED WHEN UNLOCKING)</label><textarea id="dailyOperatorReason" class="input" rows="2" maxlength="240" placeholder="Reason for changing the official assignment"></textarea></div><div class="modalfoot"><button id="unlockDailyOperator" class="danger" type="button" hidden>UNLOCK ASSIGNMENT</button><button id="confirmDailyOperator" class="primary" type="button">CONFIRM &amp; LOCK</button></div><small id="dailyOperatorAccessNote" class="muted"></small></div></div>
+<div class="modalback" id="dailyOperatorModal"><div class="modal daily-operator-modal"><div class="detailtop"><small>OFFICIAL DAILY OPERATOR RECORD</small><button id="closeDailyOperator" type="button" aria-label="Close">✕</button></div><h2>OPERATOR ON DUTY</h2><p id="dailyOperatorDateLabel" class="muted">Select a calendar date and operator.</p><div class="field"><label for="dailyOperatorDate">CALENDAR DATE</label><input id="dailyOperatorDate" class="input" type="date"></div><div class="field" style="margin-top:12px"><label for="dailyOperatorSelect">AVAILABLE OPERATORS</label><select id="dailyOperatorSelect" class="input"></select></div><div id="dailyOperatorRecordMeta" class="detailbox" style="white-space:pre-line">No assignment recorded for this date.</div><div class="field" style="margin-top:10px"><label for="dailyOperatorReason">REASON (REQUIRED WHEN UNLOCKING)</label><textarea id="dailyOperatorReason" class="input" rows="2" maxlength="240" placeholder="Reason for changing the official assignment"></textarea></div><div class="modalfoot"><button id="cancelDailyOperator" type="button">CANCEL</button><button id="unlockDailyOperator" class="danger" type="button" hidden>UNLOCK ASSIGNMENT</button><button id="confirmDailyOperator" class="primary" type="button">CONFIRM &amp; LOCK</button></div><small id="dailyOperatorAccessNote" class="muted"></small></div></div>
 <div class="modalback" id="detailsModal"><div class="modal detailsmodal"><div class="detailtop"><small id="detailNumber">DOWNTIME ENTRY</small><button id="closeDetails">✕</button></div><h2 id="detailArea">Area</h2><div class="detailbox"><label>Reason</label><p id="detailReason"></p></div><div class="detailbox"><label>Duration</label><strong id="detailDuration"></strong></div><div class="detailbox" id="detailPhotoBox" style="display:none"><label>PHOTO EVIDENCE</label><div id="detailPhotoContent"></div></div><div class="modalfoot"><button id="closeDetailsFoot" type="button">CLOSE</button><button id="detailEdit" class="primary">EDIT ENTRY</button></div><div class="yardhub-danger-row"><button id="detailDelete" class="danger yardhub-danger-btn" type="button">DELETE ENTRY</button></div></div></div>
 <div class="modalback" id="entryModal"><div class="modal"><div class="detailtop"><small>ADD DOWNTIME ENTRY</small><button id="closeEntryX" type="button" aria-label="Close">✕</button></div><h2>Add downtime entry</h2>
 <div class="field"><label id="entryAreaLabel" for="entryAreaPick">Part / area of plant</label><button type="button" id="entryAreaPick" class="entry-pick" aria-haspopup="dialog" aria-controls="areaPickerModal"><span class="entry-pick-value" id="entryAreaPickValue">CHOOSE PART / AREA</span><span class="entry-pick-chevron" aria-hidden="true">›</span></button><input class="input" id="areaManual" placeholder="Or enter area manually" style="margin-top:8px"></div>
@@ -1825,7 +1825,7 @@ function renderDailyOperatorSummary(){const date=day()?.date||'',record=dailyOpe
 function renderDailyOperatorDialog(){const date=$('dailyOperatorDate')?.value||day()?.date||'',record=dailyOperatorRecords[date],select=$('dailyOperatorSelect'),locked=!!record?.is_locked,canManage=canManageDailyOperator();$('dailyOperatorDateLabel').textContent='Official operator record · '+prettyDate(date);select.innerHTML=staffRoster().map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join('');if(record)select.value=record.operator_name;select.disabled=!canManage||locked;const events=dailyOperatorHistory[date]||[];$('dailyOperatorRecordMeta').textContent=(record?(record.operator_name+' · '+(locked?'LOCKED':'UNLOCKED')+' · Assigned by '+(record.assigned_by||'—')+' · '+(record.assigned_at?new Date(record.assigned_at).toLocaleString('en-GB'):'time unavailable')+(record.locked_by?' · Locked by '+record.locked_by:'')+(record.updated_by?' · Last updated by '+record.updated_by+' · '+(record.updated_at?new Date(record.updated_at).toLocaleString('en-GB'):'—'):'')):'No assignment recorded for this date.')+(events.length?'\\n\\nCHANGE HISTORY\\n'+events.map(event=>event.action+' · '+event.actor+' · '+new Date(event.created_at).toLocaleString('en-GB')+(event.reason?' · '+event.reason:'')).join('\\n'):'');$('confirmDailyOperator').hidden=locked;$('confirmDailyOperator').disabled=!canManage||!select.value;$('unlockDailyOperator').hidden=!locked||!canManage;$('dailyOperatorAccessNote').textContent=canManage?'Only admins and supervisors can assign, unlock or replace the daily record.':'Read-only record. Supervisor permission is required to change it.'}
 async function openDailyOperatorDialog(date=day()?.date){if(!date)return;$('dailyOperatorDate').value=date;$('dailyOperatorReason').value='';$('dailyOperatorModal').classList.add('show');await loadDailyOperatorRange(date,date);renderDailyOperatorDialog()}
 $('openDailyOperator')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!centralReady){window.yardhubAlert('The central data is still connecting. Wait a moment and try again.');return}if(!canManageDailyOperator()){window.yardhubAlert('This record is view-only. Only a supervisor can change the daily operator.');return}openDailyOperatorDialog();});
-$('closeDailyOperator')?.addEventListener('click',()=>$('dailyOperatorModal').classList.remove('show'));
+$('closeDailyOperator')?.addEventListener('click',()=>$('dailyOperatorModal').classList.remove('show')); $('cancelDailyOperator')?.addEventListener('click',()=>$('dailyOperatorModal').classList.remove('show'));
 $('dailyOperatorDate')?.addEventListener('change',async()=>{const date=$('dailyOperatorDate').value;if(date)await loadDailyOperatorRange(date,date);renderDailyOperatorDialog()});
 $('confirmDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyOperator())return;const date=$('dailyOperatorDate').value,operator=$('dailyOperatorSelect').value,button=$('confirmDailyOperator');if(!date||!operator)return;button.disabled=true;button.textContent='SAVING…';try{const result=await window.DowntimeCentral.assignDailyOperator(date,operator,$('dailyOperatorReason').value);if(result.record)mergeDailyOperatorRecords([result.record]);await loadDailyOperatorRange(date,date);$('dailyOperatorModal').classList.remove('show');render();cloudStatus('OFFICIAL DAILY OPERATOR LOCKED · '+operator.toUpperCase()+' · '+prettyDate(date));}catch(error){await window.yardhubAlert(error.message||'The daily operator could not be locked. Try again.')}finally{button.textContent='CONFIRM & LOCK';renderDailyOperatorDialog()}});
 $('unlockDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyOperator())return;const date=$('dailyOperatorDate').value,reason=$('dailyOperatorReason').value.trim(),button=$('unlockDailyOperator');if(reason.length<4){await window.yardhubAlert('Write a reason for unlocking this assignment first.');return}button.disabled=true;try{await window.DowntimeCentral.unlockDailyOperator(date,reason);await loadDailyOperatorRange(date,date);renderDailyOperatorDialog();render();}catch(error){await window.yardhubAlert(error.message||'The daily operator could not be unlocked. Try again.')}finally{button.disabled=false}});
@@ -1837,12 +1837,13 @@ $('entriesBody').innerHTML=d.entries.length?d.entries.map((e,i)=>'<tr class="ent
 document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openDetails(Number(b.dataset.detail)));
 $('scheduled').textContent=fmt(c.scheduled);$('breakExcludedStat').textContent=fmt(c.breakDeduction);$('net').textContent=fmt(c.net);$('downtime').textContent=fmt(c.down);$('running').textContent=fmt(c.run);$('downPct').textContent=pct(c.downPct);$('runPct').textContent=pct(c.runPct);paintRunPctTile('runPct',c.runPct);$('dayFootnote').textContent=c.over?'Warning: recorded downtime exceeds net available plant time. Check the entries.':'Changes sync automatically when the central connection is available.';$('dayFootnote').hidden=!c.over;
 let totals=week().days.map(calc),totalNet=totals.reduce((a,x)=>a+x.net,0),totalDown=totals.reduce((a,x)=>a+x.down,0),totalRun=Math.max(0,totalNet-totalDown);renderWeeklyIntelligence();if($("undoBtn"))$("undoBtn").disabled=!state.undoAction;$("dayHeading").textContent=DAYS[selected].toUpperCase();
-$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];const op=safe(dailyOperatorRecords[x.date]?.operator_name||'NOT ASSIGNED');return '<tr class="weekly-day-row '+(i===selected?'current':'')+'"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.machineStart||x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+op+'</td></tr><tr class="weekly-day-detail" hidden><td colspan="8"><span class="weekly-detail-line"><b>Downtime</b>'+fmt(z.down)+'</span><span class="weekly-detail-line"><b>Downtime %</b>'+pct(z.downPct)+'</span><span class="weekly-detail-line"><b>Running %</b>'+pct(z.runPct)+'</span><span class="weekly-detail-line"><b>Date</b>'+prettyDate(x.date)+'</span><span class="weekly-detail-line"><b>Plant start</b>'+(x.machineStart||x.start||'—')+'</span><span class="weekly-detail-line"><b>Plant finish</b>'+(x.stop||'—')+'</span><span class="weekly-detail-line"><b>Operator</b>'+op+'</span></td></tr>'}).join('');
+$('weekBody').innerHTML=week().days.map((x,i)=>{let z=totals[i];const op=safe(dailyOperatorRecords[x.date]?.operator_name||'NOT ASSIGNED');return '<tr class="weekly-day-row '+(i===selected?'current':'')+'" tabindex="0" role="button" aria-expanded="false"><td>'+DAYS[i]+'</td><td>'+fmt(z.down)+'</td><td>'+pct(z.downPct)+'</td><td>'+pct(z.runPct)+'</td><td>'+prettyDate(x.date)+'</td><td>'+(x.machineStart||x.start||'—')+'</td><td>'+(x.stop||'—')+'</td><td>'+op+'</td></tr><tr class="weekly-day-detail" hidden><td colspan="8"><span class="weekly-detail-line"><b>Downtime</b>'+fmt(z.down)+'</span><span class="weekly-detail-line"><b>Downtime %</b>'+pct(z.downPct)+'</span><span class="weekly-detail-line"><b>Running %</b>'+pct(z.runPct)+'</span><span class="weekly-detail-line"><b>Date</b>'+prettyDate(x.date)+'</span><span class="weekly-detail-line"><b>Plant start</b>'+(x.machineStart||x.start||'—')+'</span><span class="weekly-detail-line"><b>Plant finish</b>'+(x.stop||'—')+'</span><span class="weekly-detail-line"><b>Operator</b>'+op+'</span></td></tr>'}).join('');
 $('topWeekDown').textContent=fmt(c.down);$('topWeekPct').textContent=pct(c.downPct);$('topWeekRunPct').textContent=pct(c.runPct);$('weekDown').textContent=fmt(totalDown);$('weekNet').textContent=fmt(totalNet);$('weekPct').textContent=pct(totalNet?totalDown/totalNet*100:0);$('weekRunPct').textContent=pct(totalNet?totalRun/totalNet*100:0);paintRunPctTile('topWeekRunPct',c.runPct);paintRunPctTile('weekRunPct',totalNet?totalRun/totalNet*100:0);
 enforceOperatorMode();
 }
 let detailIndex=-1;
-$('weekBody')?.addEventListener('click',event=>{if(!window.matchMedia('(max-width:600px)').matches)return;const row=event.target.closest('tr.weekly-day-row');if(!row)return;const detail=row.nextElementSibling;if(detail&&detail.classList.contains('weekly-day-detail'))detail.hidden=!detail.hidden});
+$('weekBody')?.addEventListener('click',event=>{if(!window.matchMedia('(max-width:600px)').matches)return;const row=event.target.closest('tr.weekly-day-row');if(!row)return;const detail=row.nextElementSibling;if(detail&&detail.classList.contains('weekly-day-detail')){detail.hidden=!detail.hidden;row.setAttribute('aria-expanded',String(!detail.hidden))}});
+$('weekBody')?.addEventListener('keydown',event=>{if(event.key!=='Enter'&&event.key!==' ')return;const row=event.target.closest('tr.weekly-day-row');if(!row)return;event.preventDefault();row.click()});
 function openDetails(i){detailIndex=i;let e=day().entries[i];if(!e)return;$('detailNumber').textContent='DOWNTIME ENTRY #'+String(i+1).padStart(2,'02');$('detailArea').textContent=e.area;$('detailReason').textContent=e.reason;$('detailDuration').textContent=String(e.hours||0).padStart(2,'0')+'h '+String(e.minutes||0).padStart(2,'0')+'m';photoDetails(e);$('detailsModal').classList.add('show')}
 $('closeDetails').onclick=()=>$('detailsModal').classList.remove('show');
 $('detailEdit').onclick=()=>{if(operatorReadOnly)return;$('detailsModal').classList.remove('show');openEntry(detailIndex)};
@@ -1893,8 +1894,8 @@ let downtimeModalHistoryPushed=false;
 function downtimeTopModal(){const open=[...document.querySelectorAll('.modalback.show')].filter(m=>!['areaPickerModal','reasonPickerModal','reportPreviewModal'].includes(m.id));return open[open.length-1]||null}
 const downtimeModalObserver=new MutationObserver(()=>{const open=downtimeTopModal();if(open&&!downtimeModalHistoryPushed&&window.YARDHUB_MODAL_HISTORY){window.YARDHUB_MODAL_HISTORY.push();downtimeModalHistoryPushed=true}if(!open&&downtimeModalHistoryPushed){downtimeModalHistoryPushed=false;if(window.YARDHUB_MODAL_HISTORY)window.YARDHUB_MODAL_HISTORY.back()}});
 document.querySelectorAll('.modalback').forEach(m=>downtimeModalObserver.observe(m,{attributes:true,attributeFilter:['class']}));
-document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const top=downtimeTopModal();if(!top)return;const close=DOWNTIME_MODAL_CLOSES[top.id];if(close){event.preventDefault();close()}});
-if(window.YARDHUB_MODAL_CLOSERS)window.YARDHUB_MODAL_CLOSERS.push(()=>{const s=$('staffModalBackdrop');if(s&&!s.hidden){s.hidden=true;staffModalHistoryPushed=false;return true}const c=$('crewSwitchboardBackdrop');if(c&&!c.hidden){c.hidden=true;const t=$('crewSwitchboardBtn');if(t)t.setAttribute('aria-expanded','false');crewSwitchboardHistoryPushed=false;return true}const top=downtimeTopModal();if(!top)return false;downtimeModalHistoryPushed=false;const close=DOWNTIME_MODAL_CLOSES[top.id];if(close){close();return true}return false});
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const roles=$('staffRolesModalBackdrop');if(roles&&!roles.hidden){event.preventDefault();roles.hidden=true;return}const top=downtimeTopModal();if(!top)return;const close=DOWNTIME_MODAL_CLOSES[top.id];if(close){event.preventDefault();close()}});
+if(window.YARDHUB_MODAL_CLOSERS)window.YARDHUB_MODAL_CLOSERS.push(()=>{const r=$('staffRolesModalBackdrop');if(r&&!r.hidden){r.hidden=true;return true}const s=$('staffModalBackdrop');if(s&&!s.hidden){s.hidden=true;staffModalHistoryPushed=false;return true}const c=$('crewSwitchboardBackdrop');if(c&&!c.hidden){c.hidden=true;const t=$('crewSwitchboardBtn');if(t)t.setAttribute('aria-expanded','false');crewSwitchboardHistoryPushed=false;return true}const top=downtimeTopModal();if(!top)return false;downtimeModalHistoryPushed=false;const close=DOWNTIME_MODAL_CLOSES[top.id];if(close){close();return true}return false});
 // PHOTO EVIDENCE — optional, private signed-upload workflow (24h expiry)
 let photoDraft=null, photoExisting=null, photoEntryKey=null, photoRecordId=null, photoPendingDelete=null, pendingPhotoDeletes=[], photoUploading=false, photoRemoved=false;
 let SB_URL='https://github-native.invalid', SB_KEY='github-native';
@@ -3159,6 +3160,7 @@ window.addEventListener('yardhub:github-connected',()=>{
     <div class="yardhub-github-connect-kicker">GITHUB DATA CONNECTION</div>
     <h1 id="yardhub-github-connect-title">Connect WS PILOT to GitHub</h1>
     <p class="yardhub-github-connect-lead">Ask your administrator for these details. You only do this once on each device.</p>
+    <p class="yardhub-github-connect-note"><strong>I don't have these details — what do I do?</strong> Ask the person who set up WS PILOT for your company for the private data repository name and a token — or ask them to type the details in for you on this device. WS PILOT cannot open until this is done, and there is no way past this screen without them.</p>
     <details class="yardhub-github-connect-it">
     <summary>Details for IT</summary>
     <p>Connect the <strong>private</strong> GitHub repository that stores this WS PILOT installation&rsquo;s data. It is separate from the application source. A new data repository starts completely empty &mdash; nothing is imported from any other application.</p>
@@ -3252,7 +3254,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
  main{padding:10px;width:100%;min-width:0}
  .weeklyKpis{gap:6px;margin:8px 0 16px}
  .kpi{padding:10px 8px;border-radius:11px;min-width:0}
- .kpi span{font-size:9px;line-height:1.15;letter-spacing:.3px}
+ .kpi span{font-size:11px;line-height:1.15;letter-spacing:.3px}
  .kpi strong{font-size:18px;white-space:nowrap;letter-spacing:-.45px}
  .day-setup-panel,.downtime-entry-panel{padding:12px}
  .day-setup>summary{gap:7px;flex-wrap:wrap;min-height:46px;padding-right:26px}
@@ -3825,10 +3827,25 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 <style id="yardhub-ui-polish">
 /* Weekly summary actions: Export Daily PDF gets its own full-width row (it used to fall into the 40px arrow column). */
 .weekly-controls #exportDailyBtn,.weekly-collapse .weekly-controls #exportDailyBtn{grid-column:1/-1;width:100%;min-width:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;padding:10px}
-/* Weekly table: every column stays visible and scrolls sideways; Day, Downtime and Downtime % come first. */
+/* BATCH 3 (F-C4/H3): the weekly table is a card list on phones — no
+   sideways scroll. Each day is one card (day + downtime); tap it to expand
+   the full detail (Batch 2 F-S26 tap-to-expand, kept). Desktop above 600px
+   keeps the table (min-width:760px, scrolling inside its own wrapper). */
 @media(max-width:600px){
- .weekly .weekly-table-wrap table th,.weekly .weekly-table-wrap table td{display:table-cell}
- .weekly-table-wrap table{min-width:640px}
+ .weekly .weekly-table-wrap{overflow-x:visible;border:0;background:transparent;padding:0}
+ .weekly .weekly-table-wrap table{min-width:0;width:100%;margin:0}
+ .weekly .weekly-table-wrap thead{display:none}
+ .weekly .weekly-table-wrap tbody{display:grid;gap:8px}
+ .weekly .weekly-table-wrap table th,.weekly .weekly-table-wrap table td{display:block;white-space:normal}
+ .weekly-day-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;min-height:44px;padding:12px 14px;border:1px solid #344d60;border-radius:12px;background:linear-gradient(145deg,#192d3b,#0d1b26);cursor:pointer}
+ .weekly-day-row td:nth-child(1){font-size:15px;font-weight:950}
+ .weekly-day-row td:nth-child(2){font-size:15px;font-weight:950;color:#ffd21a;text-align:right;font-variant-numeric:tabular-nums}
+ .weekly .weekly-table-wrap .weekly-day-row td:nth-child(n+3){display:none}
+ .weekly-day-row.current{border-color:#ffd21a;background:linear-gradient(145deg,#393119,#211d14)}
+ .weekly .weekly-table-wrap .weekly-day-row.current td{background:transparent}
+ .weekly-day-row:focus-visible{outline:3px solid #58a9ff;outline-offset:2px}
+ .weekly-day-detail:not([hidden]){display:block}
+ .weekly-day-detail td{padding:12px 14px;border:1px solid #2d4658;border-radius:12px;background:#091a27}
 }
 /* Small refresh icon (same language as the hero menu / home icons). */
 .yardhub-refresh-icon{box-sizing:border-box;width:46px;height:46px;min-width:46px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:1px solid #334b5d;border-radius:9px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#ffc400;box-shadow:none;font-size:0;line-height:1;cursor:pointer}
@@ -3886,7 +3903,7 @@ body.settings-subpage-open #returnMainMenu{display:none!important}
 #entryModal .entry-pick:disabled{cursor:not-allowed;opacity:.6}
 #entryModal .entry-pick:disabled .entry-pick-chevron{color:#9aafbd}
 #entryModal .entry-pick-hint{margin:6px 0 0;font-size:11px}
-.entry-picker-back .entry-picker{width:min(560px,100%);max-height:min(86dvh,760px);display:flex;flex-direction:column;overflow:hidden}
+.entry-picker-back .entry-picker{width:min(560px,100%);max-width:560px;max-height:min(86dvh,760px);display:flex;flex-direction:column;overflow:hidden}
 .entry-picker-back .entry-picker h2{margin:10px 0 4px}
 .entry-picker-back .entry-picker-note{margin:0 0 12px;font-size:12px}
 .entry-picker-back .entry-picker-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow-y:auto;padding:2px 2px 4px;margin:0}

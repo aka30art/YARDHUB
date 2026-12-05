@@ -72,7 +72,7 @@
  .rm-module-root .hero:after,.gatelog-screen .gatelog-hero-stripe{top:-20%;right:16%;width:8px;height:140%}
  .rm-module-root .downtime-mark,.gatelog-screen .gatelog-brand-name{font-size:16px}
  .rm-module-root .hero-word{margin-top:8px;font-size:46px;letter-spacing:-2px}
- .rm-module-root .hero-tag{margin-top:6px;font-size:9px;letter-spacing:1.6px}
+ .rm-module-root .hero-tag{margin-top:6px;font-size:11px;letter-spacing:1.6px}
  .rm-module-root .icon-button,.gatelog-screen .gatelog-hero-icon{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:var(--hub-r-sm)}
  .rm-module-root .icon-button{font-size:19px}
  .gatelog-screen .gatelog-hero-icon svg{width:22px;height:22px}
@@ -81,7 +81,7 @@
  .gatelog-screen{padding:9px 10px 22px}
  .gatelog-screen .gatelog-hero-top{gap:7px}.gatelog-screen .gatelog-hero-actions{gap:6px}.gatelog-screen .gatelog-hero-title{margin-top:8px}
  .gatelog-screen .gatelog-hero-title h1{margin:0;font-size:46px;line-height:.93;letter-spacing:-2px}
- .gatelog-screen .gatelog-hero-title p{max-width:100%;margin:6px 0 0 4px;font-size:9px;line-height:1.35;letter-spacing:1.6px;overflow-wrap:anywhere}
+ .gatelog-screen .gatelog-hero-title p{max-width:100%;margin:6px 0 0 4px;font-size:11px;line-height:1.35;letter-spacing:1.6px;overflow-wrap:anywhere}
  .gatelog-screen .gatelog-session-label{max-width:116px;font-size:11px}
  .gatelog-screen .gatelog-statistics{border-radius:var(--hub-r-md)}
 }
@@ -92,6 +92,6 @@
  .gatelog-screen .gatelog-hero-actions{gap:4px}
  .gatelog-screen .gatelog-hero-icon{width:44px;height:44px;min-width:44px;min-height:44px}
  .gatelog-screen .gatelog-hero-title h1{font-size:42px;letter-spacing:-2px}
- .gatelog-screen .gatelog-hero-title p{font-size:8px;letter-spacing:.7px}
+ .gatelog-screen .gatelog-hero-title p{font-size:11px;letter-spacing:.7px}
 }
 @media(prefers-reduced-motion:reduce){#yardHub .yard-tile,#yardHub .yard-hub-settings-card{transition:none!important}}
