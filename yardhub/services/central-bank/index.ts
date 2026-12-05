@@ -775,6 +775,22 @@ Deno.serve(async(req)=>{
   }
   const nextBookings=(bookings||[]).map((bk)=>String(bk.id)===String(oldBooking.id)?oldDone:bk).concat([newBooking]);
   return {inventory:nextInventory,bookings:nextBookings,oldBooking:oldDone,newBooking};};
+ const applyBookingDelete=(bookings,input)=>{
+  const booking=(bookings||[]).find((bk)=>String(bk&&bk.id)===String(input.bookingId));
+  if(!booking)throw skipsErr("Booking not found. Refresh and try again.",404);
+  const status=String(booking.status||"").toUpperCase();
+  if(status!=="COMPLETED"&&status!=="CANCELLED")throw skipsErr("Only a past (completed or cancelled) booking can be permanently removed — an active booking can never be removed.",409);
+  const confirmation=String(input.confirmation||"");
+  if(confirmation!==String(booking.customerName||""))throw skipsErr("Type the customer name "+String(booking.customerName||"")+" exactly to confirm the permanent removal.",400);
+  // The customer record is NOT deleted. If the deleted booking was part
+  // of an exchange pair, clear the exchange reference on the counterpart
+  // booking so no link dangles (the counterpart booking itself stays).
+  const next=(bookings||[]).filter((bk)=>String(bk.id)!==String(booking.id)).map((bk)=>{
+   const copy={...bk};
+   if(String(copy.exchangeFromBookingId||"")===String(booking.id))copy.exchangeFromBookingId=null;
+   if(String(copy.exchangeToBookingId||"")===String(booking.id))copy.exchangeToBookingId=null;
+   return copy;});
+  return {bookings:next,booking};};
  // __SKIPS_BOOKING_PURE_END__
  const commitSkipsBookings=async(actionName:string,details:any,conflictLabel:string,extra?:any)=>{
    bank.skips={inventory:bank.skips.inventory.map(skipsInventoryRowShape),settings:bank.skips.settings};
@@ -891,6 +907,15 @@ Deno.serve(async(req)=>{
      bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
      return commitSkipsBookings("bookings-exchange",{bookingId:result.oldBooking.id,newBookingId:result.newBooking.id,oldSizeYards:result.oldBooking.sizeYards,oldType:result.oldBooking.type,newSizeYards:result.newBooking.sizeYards,newType:result.newBooking.type},"Bookings",{booking:result.newBooking,oldBooking:result.oldBooking});
    }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be exchanged."},(error as any)?.status||400);}
+ }
+ if(action==="bookings-delete"){
+   if(!priv.canManageBooking)return json({error:"BOOKING MANAGE permission is required to permanently remove a booking."},403);
+   const versionError=skipsBookingsVersionCheck("Bookings");if(versionError)return versionError;
+   try{
+     const result=applyBookingDelete(bank.bookings.bookings,body);
+     bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
+     return commitSkipsBookings("bookings-delete",{bookingId:result.booking.id,customerName:result.booking.customerName,sizeYards:result.booking.sizeYards,type:result.booking.type},"Bookings",{deletedBookingId:result.booking.id});
+   }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be removed."},(error as any)?.status||400);}
  }
  if(action==="identity-reset"){
 
