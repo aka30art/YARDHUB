@@ -67,7 +67,7 @@ function ensureWorkspace(){let host=$('bookingWorkspace');if(host)return host;co
 function showHome(){const host=$('bookingWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
 let bookings=[],customers=[],inventory=[],settings={types:[],sizes:[]},version=0,loaded=false;
-let view='list',filter='UPCOMING',pastOpen=false,search='',detailId=null,createPrefill=null,createMode='pick',createOpen=false,editOpen=false,exchangeOpen=false;
+let view='list',filter='UPCOMING',pastOpen=false,search='',detailId=null,detailOpen=false,detailExpanded=false,createPrefill=null,createMode='pick',createOpen=false,editOpen=false,exchangeOpen=false;
 const FILTERS=['UPCOMING','ON HIRE','OVERDUE','COMPLETED','CANCELLED'];
 function activeBookingsFor(sizeYards,type){
  return bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sizeYards,10)&&String(b.type)===String(type));
@@ -224,15 +224,22 @@ function openCreate(prefill){
  createMode='pick';createOpen=true;view='create';editOpen=false;exchangeOpen=false;render();
  const el=$('bookingCustomer');if(el)el.focus();
 }
+// List rows are tiles (point 4), reusing .gatelog-customer-card — the same
+// card style as the catalogue and settings rows. The whole tile is
+// tappable; Enter/Space on the tile opens it too. Same content as before.
 function bookingRow(b,today){
  const d=derivedOverdue(b,today);const st=displayStatus(b,today);
- return '<article class="gatelog-row booking-row" data-booking="'+esc(b.id)+'">'
-  +'<div class="gatelog-row-main"><strong>'+esc(b.customerName||'')+'</strong><span>'+b.sizeYards+' yard '+esc(b.type||'')+'</span>'
+ return '<article class="gatelog-customer-card booking-tile" data-booking="'+esc(b.id)+'" tabindex="0" role="button" aria-label="Open booking for '+esc(b.customerName||'')+'">'
+  +'<div class="gatelog-customer-card-main"><strong>'+esc(b.customerName||'')+'</strong><span>'+b.sizeYards+' yard '+esc(b.type||'')+'</span>'
   +'<span>'+fmtDate(b.deliveryDate)+' → '+fmtDate(b.hireEndDate)+' · '+esc(daysLabel(b,today))+'</span></div>'
-  +'<div class="gatelog-row-side"><span>'+st+'</span>'
+  +'<div><span>'+st+'</span>'
   +'<button type="button" data-booking-open="'+esc(b.id)+'">OPEN</button></div></article>';
 }
 function heroHtml(){
+ // BOOKING has no settings of its own: the menu entry opens the SKIPS
+ // settings pop-up (point 3), gated on SKIPS MANAGE — false when the
+ // SKIPS script is absent.
+ const skipsManage=!!(window.SKIPS&&typeof window.SKIPS.rights==='function'&&window.SKIPS.rights().manage);
  return '<header class="gatelog-hero">'
   +'<div class="gatelog-hero-decor" aria-hidden="true"><div class="gatelog-hero-grid"></div><div class="gatelog-hero-stripe"></div></div>'
   +'<div class="gatelog-hero-top">'
@@ -240,7 +247,7 @@ function heroHtml(){
   +'<div class="gatelog-hero-actions">'
   +'<button class="gatelog-hero-icon" id="bookingRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
   +'<details class="gatelog-main-menu" id="bookingMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open BOOKING main menu" title="BOOKING Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu"><button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="BOOKING Main Menu">'+(skipsManage?'<button id="bookingMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')+'<button id="bookingMenuRefresh" type="button">↻ &nbsp; REFRESH DATA</button><button id="bookingMenuHome" type="button">⌂ &nbsp; BACK TO WS PILOT</button></nav></details>'
   +'<button class="gatelog-hero-icon" id="bookingHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
   +'</div></div>'
   +'<div class="gatelog-hero-title"><h1><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">BOOK</span><span class="gatelog-title-light">ING</span></h1><p>SKIP HIRE BOOKINGS · CUSTOMERS, DATES AND COLLECTION</p></div>'
@@ -267,14 +274,17 @@ function render(){
   +'<div class="gatelog-kpi" data-booking-tile="COMPLETED"><strong>'+counts.COMPLETED+'</strong><span>COMPLETED</span></div>'
   +'</div></div>'
   +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
-  +(rights.create?'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action gatelog-action-primary" id="bookingNewBtn">＋ NEW BOOKING</button></div>':'')
+  +(rights.create?'<div class="gatelog-toolbar-actions booking-main-actions"><button type="button" class="gatelog-action gatelog-action-primary" id="bookingNewBtn">＋ NEW BOOKING</button></div>':'')
   +'<div id="bookingMessage" class="gatelog-message" role="status"></div>'
   +(view==='create'?createFormHtml(rights,skipsDisabled,today)
-    :view==='detail'&&detail?detailHtml(detail,rights,today)
     :listHtml(rights,counts,shown,today))
+  +(detailOpen&&detail?detailModalHtml(detail,rights,today):'')
   +'</div>';
+ syncModalBodyClass();
  $('bookingHome').onclick=showHome;
  const menu=$('bookingMainMenu');
+ const menuSettings=$('bookingMenuSettings');
+ if(menuSettings)menuSettings.onclick=()=>{if(menu)menu.open=false;if(window.SKIPS&&typeof window.SKIPS.openSettings==='function')window.SKIPS.openSettings()};
  const menuRefresh=$('bookingMenuRefresh');
  if(menuRefresh)menuRefresh.onclick=()=>{if(menu)menu.open=false;load().catch(e=>message(e.message||'Bookings could not be refreshed.',true))};
  const menuHome=$('bookingMenuHome');
@@ -285,7 +295,8 @@ function render(){
  const newBtn=$('bookingNewBtn');if(newBtn)newBtn.onclick=()=>openCreate(null);
  host.querySelectorAll('[data-booking-tile]').forEach(tile=>{tile.onclick=()=>{filter=tile.dataset.bookingTile;if(filter==='COMPLETED'||filter==='CANCELLED')pastOpen=true;view='list';render()}});
  host.querySelectorAll('[data-booking-filter]').forEach(btn=>{btn.onclick=()=>{filter=btn.dataset.bookingFilter;view='list';render()}});
- host.querySelectorAll('[data-booking-open]').forEach(btn=>{btn.onclick=()=>{detailId=btn.dataset.bookingOpen;view='detail';editOpen=false;exchangeOpen=false;render()}});
+ host.querySelectorAll('[data-booking-open]').forEach(btn=>{btn.onclick=()=>{openDetail(btn.dataset.bookingOpen)}});
+ host.querySelectorAll('.booking-tile').forEach(tile=>{tile.addEventListener('click',e=>{if(e.target.closest('[data-booking-open]'))return;openDetail(tile.dataset.booking)});tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(tile.dataset.booking)}})});
  const pastBtn=$('bookingPastToggle');if(pastBtn)pastBtn.onclick=()=>{pastOpen=!pastOpen;render()};
  const searchEl=$('bookingSearch');if(searchEl)searchEl.oninput=()=>{search=searchEl.value;const rows=$('bookingList');if(rows){const t=todayISO();rows.innerHTML=shownBookings(t).map(b=>bookingRow(b,t)).join('')||'<div class="gatelog-empty" role="status">No bookings match that search.</div>'}};
  wireCreateForm(rights,today);
@@ -303,7 +314,7 @@ function listHtml(rights,counts,shown,today){
  const empty={UPCOMING:'No upcoming bookings.','ON HIRE':'Nothing on hire.','OVERDUE':'Nothing overdue — good.','COMPLETED':'No completed bookings yet.','CANCELLED':'No cancelled bookings.'}[filter]||'No bookings.';
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>BOOKINGS</h2><span class="gatelog-muted">'+today+' · '+bookings.length+' BOOKING'+(bookings.length===1?'':'S')+'</span></div>'
   +'<div class="gatelog-register-body"><div class="gatelog-filters" role="group" aria-label="Filter bookings by status">'+mainChips+'</div>'
-  +'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="bookingPastToggle">'+(pastOpen?'▾ PAST BOOKINGS':'▸ PAST BOOKINGS')+'</button></div>'
+  +'<div class="gatelog-toolbar-actions booking-main-actions"><button type="button" class="gatelog-action" id="bookingPastToggle">'+(pastOpen?'▾ PAST BOOKINGS':'▸ PAST BOOKINGS')+'</button></div>'
   +(pastOpen?'<div class="gatelog-filters" role="group" aria-label="Past bookings">'+pastChips+'</div>':'')
   +'<div class="field"><label for="bookingSearch">Search</label><input id="bookingSearch" type="search" placeholder="Customer name, size or type" value="'+esc(search)+'"></div>'
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
@@ -334,7 +345,7 @@ function createFormHtml(rights,skipsDisabled,today){
   +'<div class="field"><label for="bookingCustomerType">Customer type</label><select id="bookingCustomerType"><option value="">Choose domestic or commercial</option><option value="domestic">Domestic</option><option value="commercial">Commercial</option></select></div>'
   +'<div class="field"><label for="bookingAddress">Address</label><input id="bookingAddress" maxlength="300" placeholder="Customer address"></div>'
   +'<div class="field"><label for="bookingWaste">Estimated type of Waste (optional)</label><input id="bookingWaste" maxlength="200" placeholder="Estimated waste type"></div>'
-  +((!settings.types.length||!settings.sizes.length)?'<div class="gatelog-message" role="note">No skip types or sizes set yet — add them in SKIPS → SETTINGS.</div>':'')+'<div class="field"><label for="bookingSize">Size of skip</label><select id="bookingSize"'+(createPrefill?' disabled':'')+'>'+(sizeOptions||'<option value="">'+((!settings.types.length||!settings.sizes.length)?'No skip types or sizes set yet — add them in SKIPS → SETTINGS':'No skips available — set inventory in SKIPS → SETTINGS')+'</option>')+'</select></div>'
+  +((!settings.types.length||!settings.sizes.length)?'<div class="gatelog-message" role="note">No skip types or sizes set yet — add them in SKIPS → MENU → SETTINGS.</div>':'')+'<div class="field"><label for="bookingSize">Size of skip</label><select id="bookingSize"'+(createPrefill?' disabled':'')+'>'+(sizeOptions||'<option value="">'+((!settings.types.length||!settings.sizes.length)?'No skip types or sizes set yet — add them in SKIPS → MENU → SETTINGS':'No skips available — set inventory in SKIPS → MENU → SETTINGS')+'</option>')+'</select></div>'
   +'<div class="field"><label for="bookingDeliveryDate">Time period — Delivery date</label><input id="bookingDeliveryDate" type="date" value="'+today+'"></div>'
   +'<div class="field"><label for="bookingHireEndDate">Time period — Hire end date</label><input id="bookingHireEndDate" type="date" value="'+addDaysISO(today,14)+'"></div>'
   +'<div class="field"><label for="bookingPhone">Phone number</label><input id="bookingPhone" type="tel" maxlength="30" placeholder="Phone"></div>'
@@ -392,14 +403,21 @@ function wireCreateForm(rights,today){
    // One shared flow for both entry points. On validation failure the
    // form is NOT re-rendered, so everything entered stays in place.
    const booking=await createSkipBooking(input);
-   createOpen=false;view='detail';detailId=booking?booking.id:null;
+   createOpen=false;view='list';
    message(booking?'Booking saved — '+booking.sizeYards+' yard '+booking.type+' booked until '+fmtDate(booking.hireEndDate)+'.':'Booking saved.');
-   render();
+   openDetail(booking?booking.id:null);
   }catch(error){message(error.message||'Booking could not be saved.',true)}
   finally{btn.disabled=false}
  };
 }
-function detailHtml(b,rights,today){
+// Booking detail as a modal pop-up (point 4), same .gatelog-modal pattern
+// as the settings pop-up. The old inline detail view is gone: render()
+// always shows the list, and this modal is appended when detailOpen.
+// Summary tiles first (always visible); the rest only when expanded —
+// omit a tile when its value is empty. Customer type has no tile of its
+// own in the spec split, so it stays as a small line under CUSTOMER (it
+// was shown in the old detail card and is not dropped).
+function detailModalHtml(b,rights,today){
  const st=displayStatus(b,today);
  const status=String(b.status||'').toUpperCase();
  const di=b.deliveryInstructions||{};
@@ -416,27 +434,38 @@ function detailHtml(b,rights,today){
  if(status==='BOOKED'&&rights.edit)actions+='<button type="button" class="gatelog-action" data-booking-cancel="'+esc(b.id)+'">CANCEL BOOKING</button>';
  if(status==='ON_HIRE'&&rights.edit)actions+='<button type="button" class="gatelog-action" data-booking-exchange="'+esc(b.id)+'">EXCHANGE</button>';
  if(rights.edit&&(status==='BOOKED'||status==='ON_HIRE'))actions+='<button type="button" class="gatelog-action" data-booking-edit="'+esc(b.id)+'">EDIT DATES / DETAILS</button>';
- return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>BOOKING · '+b.sizeYards+' YARD '+esc(String(b.type||'').toUpperCase())+'</h2><span class="gatelog-muted">'+st+' · '+esc(daysLabel(b,today))+'</span></div>'
-  +'<div class="gatelog-register-body"><div class="gatelog-customer-card"><div class="gatelog-customer-card-main">'
-  +'<strong>'+esc(b.customerName||'')+'</strong>'
-  +'<span>'+esc(String(b.customerType||''))+(b.siteName?' · Site: '+esc(b.siteName):'')+'</span>'
-  +'<span>'+b.sizeYards+' yard '+esc(b.type||'')+'</span>'
-  +'<span>Delivery '+fmtDate(b.deliveryDate)+' · Hire ends '+fmtDate(b.hireEndDate)+'</span>'
-  +'<span>'+esc(b.address||'')+'</span>'
-  +'<span>'+esc(b.phone||'')+(b.email?' · '+esc(b.email):'')+'</span>'
-  +(b.wasteType?'<span>Estimated waste: '+esc(b.wasteType)+'</span>':'')
-  +((di.accessRestrictions||di.accessInstructions||di.deliveryLocation)?'<span>Delivery instructions: '+[di.accessRestrictions,di.accessInstructions,di.deliveryLocation].filter(x=>x).map(x=>esc(x)).join(' · ')+'</span>':'')
-  +(b.placementInstructions?'<span>Placement: '+esc(b.placementInstructions)+'</span>':'')
-  +'<small>'+(b.deliveredDate?'Delivered '+fmtDate(b.deliveredDate)+' · ':'')+(b.collectedDate?'Collected '+fmtDate(b.collectedDate)+' · ':'')+'Created by '+esc(b.createdBy||'')+'</small>'
-  +(b.cancelledReason?'<small>Cancelled: '+esc(b.cancelledReason)+'</small>':'')
-  +(linkedFrom?'<small>Exchanged from a '+linkedFrom.sizeYards+' yard '+esc(linkedFrom.type||'')+' booking <button type="button" data-booking-open="'+esc(linkedFrom.id)+'">OPEN</button></small>':'')
-  +(linkedTo?'<small>Exchanged to a '+linkedTo.sizeYards+' yard '+esc(linkedTo.type||'')+' booking <button type="button" data-booking-open="'+esc(linkedTo.id)+'">OPEN</button></small>':'')
-  +'</div></div>'
+ const stat=(label,value,extra)=>'<div class="gatelog-stat"><span>'+label+'</span><strong>'+value+'</strong>'+(extra||'')+'</div>';
+ const summaryTiles=stat('CUSTOMER',esc(b.customerName||''),b.customerType?'<small>'+esc(String(b.customerType))+'</small>':'')
+  +stat('SKIP',b.sizeYards+' yard '+esc(b.type||''))
+  +stat('DATES',fmtDate(b.deliveryDate)+' → '+fmtDate(b.hireEndDate))
+  +stat('STATUS',st+' · '+esc(daysLabel(b,today)));
+ const expanded=[];
+ if(b.phone)expanded.push(stat('PHONE',esc(b.phone)));
+ if(b.email)expanded.push(stat('EMAIL',esc(b.email)));
+ if(b.address)expanded.push(stat('ADDRESS',esc(b.address)));
+ if(b.wasteType)expanded.push(stat('ESTIMATED WASTE',esc(b.wasteType)));
+ const diText=[di.accessRestrictions,di.accessInstructions,di.deliveryLocation].filter(x=>x).map(x=>esc(x)).join(' · ');
+ if(diText)expanded.push(stat('DELIVERY INSTRUCTIONS',diText));
+ if(b.placementInstructions)expanded.push(stat('PLACEMENT',esc(b.placementInstructions)));
+ if(b.siteName)expanded.push(stat('SITE NAME',esc(b.siteName)));
+ if(b.createdBy)expanded.push(stat('CREATED BY',esc(b.createdBy)));
+ if(b.deliveredDate)expanded.push(stat('DELIVERED',fmtDate(b.deliveredDate)));
+ if(b.collectedDate)expanded.push(stat('COLLECTED',fmtDate(b.collectedDate)));
+ if(b.cancelledReason)expanded.push(stat('CANCELLED REASON',esc(b.cancelledReason)));
+ if(linkedFrom)expanded.push('<div class="gatelog-stat"><span>EXCHANGED FROM</span><strong>'+linkedFrom.sizeYards+' yard '+esc(linkedFrom.type||'')+'</strong><button type="button" class="gatelog-action" data-booking-open="'+esc(linkedFrom.id)+'">OPEN</button></div>');
+ if(linkedTo)expanded.push('<div class="gatelog-stat"><span>EXCHANGED TO</span><strong>'+linkedTo.sizeYards+' yard '+esc(linkedTo.type||'')+'</strong><button type="button" class="gatelog-action" data-booking-open="'+esc(linkedTo.id)+'">OPEN</button></div>');
+ return '<div class="gatelog-modal" id="bookingDetailModal" role="dialog" aria-modal="true" aria-labelledby="bookingDetailModalTitle">'
+  +'<div class="gatelog-modal-backdrop" data-booking-close></div>'
+  +'<section class="gatelog-modal-window"><header class="gatelog-modal-head">'
+  +'<div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="bookingDetailModalTitle">BOOKING · '+b.sizeYards+' YARD '+esc(String(b.type||'').toUpperCase())+'</h2></div>'
+  +'<button class="gatelog-modal-close" id="bookingDetailClose" data-booking-close aria-label="Close">×</button></header>'
+  +'<div class="gatelog-statistics-grid">'+summaryTiles+'</div>'
+  +'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="bookingDetailExpand">'+(detailExpanded?'▴ FEWER DETAILS':'▾ MORE DETAILS')+'</button></div>'
+  +(detailExpanded&&expanded.length?'<div class="gatelog-statistics-grid">'+expanded.join('')+'</div>':'')
   +(actions?'<div class="gatelog-toolbar-actions">'+actions+'</div>':'')
   +(editOpen?editFormHtml(b):'')
   +(exchangeOpen?exchangeFormHtml(b,today):'')
-  +'<div class="gatelog-form-actions"><button type="button" id="bookingDetailBack">BACK TO LIST</button></div>'
-  +'</div></section>';
+  +'</section></div>';
 }
 function editFormHtml(b){
  const di=b.deliveryInstructions||{};
@@ -479,7 +508,9 @@ function exchangeFormHtml(b,today){
   +'<div class="gatelog-form-actions"><button type="button" id="bookingExchangeCancel">CANCEL</button><button type="button" class="gatelog-action gatelog-action-primary" id="bookingExchangeConfirm">CONFIRM EXCHANGE</button></div></div>';
 }
 function wireDetailForm(detail,rights,today){
- const back=$('bookingDetailBack');if(back)back.onclick=()=>{view='list';detailId=null;editOpen=false;exchangeOpen=false;render()};
+ const expandBtn=$('bookingDetailExpand');
+ if(expandBtn)expandBtn.onclick=()=>{detailExpanded=!detailExpanded;render();const again=$('bookingDetailExpand');if(again)again.focus()};
+ document.querySelectorAll('[data-booking-close]').forEach(b=>{b.onclick=()=>closeDetail()});
  if(!detail)return;
  const b=detail;
  const deliverBtn=document.querySelector('[data-booking-deliver]');
@@ -517,11 +548,32 @@ function wireDetailForm(detail,rights,today){
   if(!window.confirm('Exchange to a '+sizeYards+' yard '+type+' skip, '+fmtDate(deliveryDate)+' to '+fmtDate(hireEndDate)+'? One action: this hire completes and the new booking starts.'))return;
   exConfirm.disabled=true;
   try{const created=await exchangeBooking(b.id,{sizeYards:sizeYards,type:type,deliveryDate:deliveryDate,hireEndDate:hireEndDate,damaged:$('bookingExchangeDamaged').checked});
-   exchangeOpen=false;detailId=created?created.id:detailId;view='detail';
+   exchangeOpen=false;detailId=created?created.id:detailId;detailOpen=true;detailExpanded=false;editOpen=false;
    message(created?'Exchange saved — '+created.sizeYards+' yard '+created.type+' now booked until '+fmtDate(created.hireEndDate)+'.':'Exchange saved.');
-   render()}catch(e){message(e.message||'Could not exchange the booking.',true)}finally{exConfirm.disabled=false}};
+   render();const closeBtn=$('bookingDetailClose');if(closeBtn)closeBtn.focus()}catch(e){message(e.message||'Could not exchange the booking.',true)}finally{exConfirm.disabled=false}};
  const exCancel=$('bookingExchangeCancel');if(exCancel)exCancel.onclick=()=>{exchangeOpen=false;render()};
 }
+// ---- Booking detail pop-up (point 4) open/close.
+// Body scroll lock reflects whether EITHER modal is open (detail or the
+// SKIPS settings pop-up) — never blindly removed while the other is open.
+function syncModalBodyClass(){
+ const s=$('skipsSettingsModal');
+ const d=$('bookingDetailModal');
+ document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||d));
+}
+function openDetail(id){
+ detailId=id;detailOpen=true;detailExpanded=false;editOpen=false;exchangeOpen=false;render();
+ const closeBtn=$('bookingDetailClose');if(closeBtn)closeBtn.focus();
+}
+function closeDetail(){
+ detailOpen=false;editOpen=false;exchangeOpen=false;render();
+}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ // The settings pop-up's own listener (skips-app.js, registered first)
+ // closes settings first and stops this listener when it did.
+ if(detailOpen)closeDetail();
+});
 async function load(){
  const offline=window.YARDHUB_GITHUB_OFFLINE===true;
  try{
@@ -545,5 +597,5 @@ function open(){
  if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('booking',show).catch(()=>{});
  else show();
 }
-window.BOOKING={open,showHome,render,load,createSkipBooking,openCreate,markDelivered,markCollected,cancelBooking,updateBooking,exchangeBooking,derivedOverdue,filterCounts,availableFor,availableCombos,shownBookings,rights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.bookings)bookings=o.bookings;if(o.customers)customers=o.customers;if(o.inventory)inventory=o.inventory;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.filter)filter=o.filter;if(o.search!==undefined)search=o.search;if(o.view)view=o.view;}};
+window.BOOKING={open,showHome,render,load,openDetail,closeDetail,createSkipBooking,openCreate,markDelivered,markCollected,cancelBooking,updateBooking,exchangeBooking,derivedOverdue,filterCounts,availableFor,availableCombos,shownBookings,rights:bookingRights,setVersion:v=>{version=parseInt(v,10)||0},setTestState:o=>{if(o.bookings)bookings=o.bookings;if(o.customers)customers=o.customers;if(o.inventory)inventory=o.inventory;if(o.settings)settings=o.settings;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.filter)filter=o.filter;if(o.search!==undefined)search=o.search;if(o.view)view=o.view;if(o.detailId!==undefined)detailId=o.detailId;if(o.detailOpen!==undefined)detailOpen=!!o.detailOpen;if(o.detailExpanded!==undefined)detailExpanded=!!o.detailExpanded;}};
 })();
