@@ -78,6 +78,9 @@
 .yard-hub-protected-tier strong{color:#f7f8fa;font-size:13px}
 .yard-hub-protected-tier small{color:#91a5b6;font-size:10px;line-height:1.4}
 .yard-hub-user-modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+/* BATCH 1 (F-B4): keep SAVE visible while a long settings form scrolls — the same
+   sticky pattern as the DOWNTIME entry modal, with the form's own background. */
+.yard-hub-user-modal-actions{position:sticky;bottom:0;padding-top:12px;background:linear-gradient(180deg,#0c1e2eee,#0c1e2e);z-index:2}
 @media(max-width:700px){
   .yard-hub-settings-home,.yard-hub-tier-grid{grid-template-columns:1fr}
   .yard-hub-settings-card{min-height:145px}
