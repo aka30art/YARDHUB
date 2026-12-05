@@ -109,7 +109,7 @@ function normalizeBank(p:any){
  for(const [tier,permissions] of Object.entries(lockedRolePrivileges))Object.assign(b.tiers[tier],permissions);
  b.staff=b.staff||{roster:[],profiles:{}};
  b.bulletin=b.bulletin&&Array.isArray(b.bulletin.pins)?{pins:b.bulletin.pins.filter((pin:any)=>pin&&typeof pin==="object")}:{pins:[]};
- b.skips=(()=>{const raw=b.skips&&typeof b.skips==="object"&&!Array.isArray(b.skips)?b.skips:{};const seen=new Set<string>();const inventory=(Array.isArray(raw.inventory)?raw.inventory:[]).filter((r:any)=>r&&typeof r==="object"&&typeof r.type==="string"&&String(r.type).trim()&&Number.isInteger(Number(r.sizeYards))).map((r:any)=>({type:String(r.type).trim(),sizeYards:Number(r.sizeYards),owned:Math.max(0,Number(r.owned)||0),outOfService:Math.max(0,Number(r.outOfService)||0)})).filter((r:any)=>{const key=r.type.toLowerCase()+"|"+r.sizeYards;if(seen.has(key))return false;seen.add(key);return true;});const types=Array.isArray(raw.settings?.types)&&raw.settings.types.length?raw.settings.types.filter((x:any)=>typeof x==="string"&&String(x).trim()).map((x:any)=>String(x).trim()):[];const sizes=Array.isArray(raw.settings?.sizes)&&raw.settings.sizes.length?raw.settings.sizes.map((x:any)=>Number(x)).filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=60):[];return {inventory,settings:{types,sizes}};})();
+ b.skips=(()=>{const raw=b.skips&&typeof b.skips==="object"&&!Array.isArray(b.skips)?b.skips:{};const seen=new Set<string>();const inventory=(Array.isArray(raw.inventory)?raw.inventory:[]).filter((r:any)=>r&&typeof r==="object"&&typeof r.type==="string"&&String(r.type).trim()&&Number.isInteger(Number(r.sizeYards))).map((r:any)=>({type:String(r.type).trim(),sizeYards:Number(r.sizeYards),owned:Math.max(0,Number(r.owned)||0),outOfService:Math.max(0,Number(r.outOfService)||0)})).filter((r:any)=>{const key=r.type.toLowerCase()+"|"+r.sizeYards;if(seen.has(key))return false;seen.add(key);return true;});const types=Array.isArray(raw.settings?.types)&&raw.settings.types.length?raw.settings.types.filter((x:any)=>typeof x==="string"&&String(x).trim()).map((x:any)=>String(x).trim()):[];const sizes=Array.isArray(raw.settings?.sizes)&&raw.settings.sizes.length?raw.settings.sizes.map((x:any)=>Number(x)).filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=60):[];return {inventory,settings:{types,sizes,statsResetAt:typeof raw.settings?.statsResetAt==="string"&&raw.settings.statsResetAt&&!isNaN(Date.parse(raw.settings.statsResetAt))?raw.settings.statsResetAt:null}};})();
  b.bookings=(()=>{const raw=b.bookings&&typeof b.bookings==="object"&&!Array.isArray(b.bookings)?b.bookings:{};return {bookings:Array.isArray(raw.bookings)?raw.bookings.filter((bk:any)=>bk&&typeof bk==="object"):[],customers:Array.isArray(raw.customers)?raw.customers.filter((c:any)=>c&&typeof c==="object"):[]};})();
  b.statsSource=b.statsSource||{weeks:b.appData.weeks||{}};
  return b;
@@ -615,10 +615,10 @@ Deno.serve(async(req)=>{
   const kind=String(input.kind||"");
   if(kind==="type"){const value=String(input.value||"").trim();if(!value||value.length>30)throw skipsErr("Type label is required (30 characters or fewer).",400);
    if((settings.types||[]).some((x)=>String(x).toLowerCase()===value.toLowerCase()))throw skipsErr("That type already exists.",409);
-   return {settings:{types:[...(settings.types||[]),value],sizes:settings.sizes||[]}};}
+   return {settings:{types:[...(settings.types||[]),value],sizes:settings.sizes||[],statsResetAt:settings.statsResetAt||null}};}
   if(kind==="size"){const value=Number(input.value);if(!Number.isInteger(value)||value<1||value>60)throw skipsErr("Size must be a whole number of yards, 1–60.",400);
    if((settings.sizes||[]).includes(value))throw skipsErr("That size already exists.",409);
-   return {settings:{types:settings.types||[],sizes:[...(settings.sizes||[]),value]}};}
+   return {settings:{types:settings.types||[],sizes:[...(settings.sizes||[]),value],statsResetAt:settings.statsResetAt||null}};}
   throw skipsErr("Preset kind must be type or size.",400);};
  const applySkipsSettingsRemovePreset=(settings,inventory,bookings,input)=>{
   const kind=String(input.kind||"");
@@ -627,13 +627,13 @@ Deno.serve(async(req)=>{
    if(row)throw skipsErr(value+" is in use — "+(Number(row.owned)||0)+" owned with "+(Number(row.outOfService)||0)+" out of service. Set the inventory to zero first.",409);
    const active=skipsActiveCountForType(bookings,value);
    if(active)throw skipsErr(value+" is used by "+active+" active booking"+(active===1?"":"s")+" — cancel or collect them first.",409);
-   return {settings:{types:(settings.types||[]).filter((x)=>String(x)!==value),sizes:settings.sizes||[]}};}
+   return {settings:{types:(settings.types||[]).filter((x)=>String(x)!==value),sizes:settings.sizes||[],statsResetAt:settings.statsResetAt||null}};}
   if(kind==="size"){const value=Number(input.value);
    const row=(inventory||[]).find((r)=>Number(r.sizeYards)===value&&((Number(r.owned)||0)>0||(Number(r.outOfService)||0)>0));
    if(row)throw skipsErr(value+" yard is in use — "+(Number(row.owned)||0)+" owned with "+(Number(row.outOfService)||0)+" out of service. Set the inventory to zero first.",409);
    const active=skipsActiveCountForSize(bookings,value);
    if(active)throw skipsErr(value+" yard is used by "+active+" active booking"+(active===1?"":"s")+" — cancel or collect them first.",409);
-   return {settings:{types:settings.types||[],sizes:(settings.sizes||[]).filter((x)=>Number(x)!==value)}};}
+   return {settings:{types:settings.types||[],sizes:(settings.sizes||[]).filter((x)=>Number(x)!==value),statsResetAt:settings.statsResetAt||null}};}
   throw skipsErr("Preset kind must be type or size.",400);};
  const applySkipsInventorySet=(inventory,settings,bookings,input,opts)=>{
   const {type,sizeYards}=skipsValidateSizeType(settings,input.type,input.sizeYards);
@@ -824,6 +824,13 @@ Deno.serve(async(req)=>{
      bank.skips={inventory:bank.skips.inventory,settings:result.settings};
      return commitSkipsBookings("skips-settings-remove-preset",{kind:String(body.kind||""),value:String(body.value??"")},"Skips");
    }catch(error){return json({error:error instanceof Error?error.message:"Preset could not be removed."},(error as any)?.status||400);}
+ }
+ if(action==="skips-stats-reset"){
+   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to reset booking statistics."},403);
+   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   const nowISO=new Date().toISOString();
+   bank.skips={inventory:bank.skips.inventory,settings:{...(bank.skips.settings||{}),types:bank.skips.settings?.types||[],sizes:bank.skips.settings?.sizes||[],statsResetAt:nowISO}};
+   return commitSkipsBookings("skips-stats-reset",{statsResetAt:nowISO},"Skips",{statsResetAt:nowISO});
  }
  if(action==="skips-inventory-set"){
    if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to set skip inventory."},403);
