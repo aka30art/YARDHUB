@@ -142,8 +142,6 @@ function render(){
  const rights=skipsRights();const bRights=bookingRights();const today=todayISO();
  const counts=summaryCounts(null,today);
  const list=filteredGroups(today);
- const sizeChips=['ALL',...settings.sizes.map(String)];
- const typeChips=['ALL',...settings.types];
  // OVERDUE tile turns red when > 0. No new CSS class exists for it, so the
  // red uses an inline style in the existing danger palette (#ff9d8f, as
  // used for danger buttons in the shared stylesheet); inline style wins
@@ -162,7 +160,7 @@ function render(){
   +'<div id="skipsMessage" class="gatelog-message" role="status"></div>'
   +(view==='available'?availableHtml(bRights)
     :view==='rented'?rentedHtml(bRights,today)
-    :summaryHtml(rights,list,counts,sizeChips,typeChips,today))
+    :summaryHtml(rights,list,counts,today))
   +'</div>';
  $('skipsHome').onclick=showHome;
  const menu=$('skipsMainMenu');
@@ -177,22 +175,32 @@ function render(){
  $('skipsRefresh').onclick=()=>{load().catch(e=>message(e.message||'Skips could not be refreshed.',true))};
  host.querySelectorAll('[data-skips-tile]').forEach(tile=>{tile.onclick=()=>{tileFilter=tile.dataset.skipsTile;view='summary';render()}});
  host.querySelectorAll('[data-skips-view]').forEach(btn=>{btn.onclick=()=>{view=btn.dataset.skipsView;render()}});
- host.querySelectorAll('[data-size-filter]').forEach(btn=>{btn.onclick=()=>{sizeFilter=btn.dataset.sizeFilter;view='summary';render()}});
- host.querySelectorAll('[data-type-filter]').forEach(btn=>{btn.onclick=()=>{typeFilter=btn.dataset.typeFilter;view='summary';render()}});
+ host.querySelectorAll('[data-filter-open]').forEach(btn=>{btn.onclick=()=>openFilterPop(btn.dataset.filterOpen)});
  const clearBtn=$('skipsClearFilters');if(clearBtn)clearBtn.onclick=()=>{sizeFilter='ALL';typeFilter='ALL';tileFilter='ALL';render()};
  const addInv=$('skipsAddInventoryBtn');if(addInv)addInv.onclick=()=>openOwned(null);
  wireAvailable(bRights);
  wireRented(bRights);
  wireGroupTiles();
 }
-function summaryHtml(rights,list,counts,sizeChips,typeChips,today){
+function summaryHtml(rights,list,counts,today){
  const filtersActive=sizeFilter!=='ALL'||typeFilter!=='ALL'||tileFilter!=='ALL';
  // Search is not applicable to counts: groups are counts by size + type,
  // not individual records, so there is nothing to search.
+ // Round 3 (5 Dec 2026): the summary used to show one chip per size and
+ // one per type, all at once. Only two filter controls remain — "All
+ // sizes" and "All types" — and tapping one opens a pop-up listing the
+ // specific sizes/types plus an "All" option (see openFilterPop). Each
+ // control shows the current selection: "All sizes" when unfiltered, the
+ // chosen size ("2 yard") when filtered, yellow when filtered — the same
+ // is-active language the old chips used. The AVAILABLE / RENTED buttons
+ // and the group list below are unchanged, and the "Clear filters"
+ // button stays: it also clears the KPI-tile filter, which the pop-ups
+ // do not touch.
+ const sizeLabel=sizeFilter==='ALL'?'All sizes':sizeFilter+' yard';
+ const typeLabel=typeFilter==='ALL'?'All types':typeFilter;
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>SKIP SUMMARY</h2><span class="gatelog-muted">'+today+' · '+list.length+' group'+(list.length===1?'':'s')+'</span></div>'
   +'<div class="gatelog-register-body">'
-  +'<div class="gatelog-filters" role="group" aria-label="Filter by size">'+sizeChips.map(s=>'<button type="button" class="gatelog-period-tab'+(sizeFilter===s?' is-active':'')+'" data-size-filter="'+s+'">'+(s==='ALL'?'All sizes':s+' yard')+'</button>').join('')+'</div>'
-  +'<div class="gatelog-filters" role="group" aria-label="Filter by type">'+typeChips.map(tp=>'<button type="button" class="gatelog-period-tab'+(typeFilter===tp?' is-active':'')+'" data-type-filter="'+tp+'">'+(tp==='ALL'?'All types':tp)+'</button>').join('')+'</div>'
+  +'<div class="gatelog-filters" role="group" aria-label="Filter skips by size or type"><button type="button" class="gatelog-period-tab'+(sizeFilter!=='ALL'?' is-active':'')+'" data-filter-open="size">'+sizeLabel+'</button><button type="button" class="gatelog-period-tab'+(typeFilter!=='ALL'?' is-active':'')+'" data-filter-open="type">'+typeLabel+'</button></div>'
   +(filtersActive?'<button type="button" id="skipsClearFilters">Clear filters</button>':'')
   +'<div class="gatelog-toolbar-actions skips-main-actions"><button type="button" class="gatelog-action" data-skips-view="available">AVAILABLE ('+counts.available+')</button><button type="button" class="gatelog-action" data-skips-view="rented">RENTED ('+counts.rented+')</button></div>'
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
@@ -285,7 +293,8 @@ function anySkipsModalOpen(){return SETTINGS_MODAL_IDS.some(id=>{const m=$(id);r
 function syncModalBodyClass(){
  const d=$('bookingDetailModal');
  const st=$('bookingStatusModal');
- document.body.classList.toggle('gatelog-modal-open',!!(anySkipsModalOpen()||d||st));
+ const f=$('skipsFilterModal');
+ document.body.classList.toggle('gatelog-modal-open',!!(anySkipsModalOpen()||d||st||(f&&!f.hidden)));
 }
 function ensurePopup(id,title,bodyId){
  let modal=$(id);
@@ -352,16 +361,36 @@ function closeSettings(){
  hideAllSettingsModals();
  syncModalBodyClass();
 }
-// ---- Per-setting pop-ups. TYPES and SIZES carry the SAME rows, add
-// fields and server actions/validation as the old combined pop-up — only
-// the container changed. The preset-removal note stays with each list.
+// ---- Owned totals per preset, for the settings tiles (round 3, 5 Dec
+// 2026): a size tile shows the total OWNED of that size across ALL types;
+// a type tile shows the total OWNED of that type across ALL sizes. Owned
+// — not available — because the tile answers "how many of these do we
+// own": owned includes units currently rented or out of service. Derived
+// from the inventory groups, never stored.
+function ownedForSize(sizeYards){
+ return inventory.reduce((n,r)=>n+(parseInt(r.sizeYards,10)===parseInt(sizeYards,10)?(parseInt(r.owned,10)||0):0),0);
+}
+function ownedForType(type){
+ return inventory.reduce((n,r)=>n+(String(r.type)===String(type)?(parseInt(r.owned,10)||0):0),0);
+}
+// ---- Per-setting pop-ups. TYPES and SIZES carry the SAME add fields
+// and server actions/validation as the old combined pop-up — only the
+// container changed. The preset-removal note stays with each list.
+// Round 3: each preset is now a clean tile, reusing the BOOKING
+// .gatelog-customer-card pattern (name / amount / used-by line / REMOVE
+// on the tile — no new CSS, no new look). On a phone the card collapses
+// to one column and REMOVE goes full-width underneath (gatelog-app.css
+// max-width:520px), so the button stays reachable. The "used by N" line
+// and the remove guard are unchanged: used counts inventory rows +
+// active bookings, and the server still refuses a removal while any use
+// remains.
 function typesBodyHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
  const typeRows=settings.types.map(tp=>{
   const used=inventory.filter(r=>String(r.type)===tp).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&String(b.type)===tp).length;
-  return '<p>'+esc(tp)+' · used by '+used+' <button type="button" data-preset-remove="type" data-preset-value="'+esc(tp)+'">REMOVE</button></p>'}).join('');
+  return '<article class="gatelog-customer-card"><div class="gatelog-customer-card-main"><strong>'+esc(tp)+'</strong><span>'+ownedForType(tp)+' owned</span><small>used by '+used+'</small></div><button type="button" data-preset-remove="type" data-preset-value="'+esc(tp)+'">REMOVE</button></article>'}).join('');
  return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
-  +'<h3>TYPES</h3>'+(typeRows||'<p class="gatelog-muted">No types yet.</p>')
+  +'<h3>TYPES</h3>'+(typeRows?'<div class="gatelog-list">'+typeRows+'</div>':'<p class="gatelog-muted">No types yet.</p>')
   +'<div class="field"><label for="skipsNewType">Add a type</label><input id="skipsNewType" maxlength="30" placeholder="Type name"></div><button type="button" class="gatelog-action" id="skipsAddTypeBtn">ADD TYPE</button>'
   +'<p class="gatelog-muted">A preset cannot be removed while any inventory or active booking uses it — the server refuses and names the use.</p>';
 }
@@ -369,9 +398,9 @@ function sizesBodyHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
  const sizeRows=settings.sizes.map(sz=>{
   const used=inventory.filter(r=>parseInt(r.sizeYards,10)===parseInt(sz,10)).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sz,10)).length;
-  return '<p>'+sz+' yard · used by '+used+' <button type="button" data-preset-remove="size" data-preset-value="'+sz+'">REMOVE</button></p>'}).join('');
+  return '<article class="gatelog-customer-card"><div class="gatelog-customer-card-main"><strong>'+sz+' yard</strong><span>'+ownedForSize(sz)+' owned</span><small>used by '+used+'</small></div><button type="button" data-preset-remove="size" data-preset-value="'+sz+'">REMOVE</button></article>'}).join('');
  return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
-  +'<h3>SIZES (YARDS)</h3>'+(sizeRows||'<p class="gatelog-muted">No sizes yet.</p>')
+  +'<h3>SIZES (YARDS)</h3>'+(sizeRows?'<div class="gatelog-list">'+sizeRows+'</div>':'<p class="gatelog-muted">No sizes yet.</p>')
   +'<div class="field"><label for="skipsNewSize">Add a size (whole yards, 1–60)</label><input id="skipsNewSize" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Yards"></div><button type="button" class="gatelog-action" id="skipsAddSizeBtn">ADD SIZE</button>'
   +'<p class="gatelog-muted">A preset cannot be removed while any inventory or active booking uses it — the server refuses and names the use.</p>';
 }
@@ -455,6 +484,57 @@ function openSettingsView(key){
  renderSettingModal(key);
  showPopup(SETTING_MODAL_IDS[key]);
 }
+// ---- Summary filter pop-ups, round 3 (5 Dec 2026): the summary used to
+// show one chip per size and one per type, all at once. Only two controls
+// remain — "All sizes" and "All types" — and tapping one opens a pop-up
+// with the specific sizes/types plus an "All" option to clear that
+// filter. POP-UP, not a drop-down: tiles/pop-ups is the app-wide pattern
+// (same body-level .gatelog-modal as settings, via ensurePopup) and the
+// option list is short. The options reuse the existing
+// .gatelog-period-tab chips, so the selected option shows the same
+// yellow is-active as the old chips did. Picking an option sets exactly
+// the same sizeFilter/typeFilter the old chips set, so filteredGroups()
+// — and the groups shown — are unchanged. The pop-up closes outright
+// (X, backdrop or Escape); it never goes back to the settings hub, which
+// is why its close buttons are re-wired away from popupClose() here.
+let filterPopKind=null;
+function filterPopOptionsHtml(){
+ const opts=filterPopKind==='size'?['ALL',...settings.sizes.map(String)]:['ALL',...settings.types];
+ const current=filterPopKind==='size'?sizeFilter:typeFilter;
+ const label=v=>filterPopKind==='size'?(v==='ALL'?'All sizes':v+' yard'):(v==='ALL'?'All types':v);
+ return '<p class="gatelog-modal-intro">Show groups of one '+(filterPopKind==='size'?'size':'type')+', or all '+(filterPopKind==='size'?'sizes':'types')+'.</p>'
+  +'<div class="gatelog-period-tabs" role="group" aria-label="Filter by '+(filterPopKind==='size'?'size':'type')+'">'
+  +opts.map(v=>'<button type="button" class="gatelog-period-tab'+(current===v?' is-active':'')+'" data-filter-pick="'+filterPopKind+'" data-filter-value="'+esc(v)+'">'+esc(label(v))+'</button>').join('')
+  +'</div>';
+}
+function openFilterPop(kind){
+ filterPopKind=kind;
+ ensurePopup('skipsFilterModal',kind==='size'?'SKIPS · FILTER BY SIZE':'SKIPS · FILTER BY TYPE','skipsFilterBody');
+ // ensurePopup only sets the title when it creates the modal; a second
+ // open for the other kind must refresh it.
+ const title=$('skipsFilterModalTitle');
+ if(title)title.textContent=kind==='size'?'SKIPS · FILTER BY SIZE':'SKIPS · FILTER BY TYPE';
+ const body=$('skipsFilterBody');
+ if(body)body.innerHTML=filterPopOptionsHtml();
+ const modal=$('skipsFilterModal');
+ if(modal)modal.querySelectorAll('[data-popup-close]').forEach(b=>{b.onclick=()=>closeFilterPop()});
+ wireFilterPop();
+ showPopup('skipsFilterModal');
+}
+function wireFilterPop(){
+ document.querySelectorAll('[data-filter-pick]').forEach(btn=>{btn.onclick=()=>{
+  if(btn.dataset.filterPick==='size')sizeFilter=btn.dataset.filterValue;else typeFilter=btn.dataset.filterValue;
+  view='summary';
+  closeFilterPop();
+  render();
+ }});
+}
+function closeFilterPop(){
+ const modal=$('skipsFilterModal');
+ if(modal)modal.hidden=true;
+ filterPopKind=null;
+ syncModalBodyClass();
+}
 // ---- Owned counts, from a summary group tile. Same inventory-set /
 // mark-repaired / inventory-remove server actions and validation as the
 // old settings OWNED COUNTS section, same SKIPS MANAGE gate. The ADD
@@ -536,9 +616,12 @@ function wireOwned(g){
 }
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
- // Topmost first: a per-setting pop-up goes back to the hub; the hub (or
- // the owned-counts pop-up) closes outright. stopImmediatePropagation so
- // a booking detail pop-up underneath is not closed by the same keypress.
+ // Topmost first: the filter pop-up closes outright; a per-setting
+ // pop-up goes back to the hub; the hub (or the owned-counts pop-up)
+ // closes outright. stopImmediatePropagation so a booking detail pop-up
+ // underneath is not closed by the same keypress.
+ const filter=$('skipsFilterModal');
+ if(filter&&!filter.hidden){closeFilterPop();e.stopImmediatePropagation();return}
  const settingOpen=['skipsSettingsTypesModal','skipsSettingsSizesModal','skipsSettingsStatsModal'].find(id=>{const m=$(id);return m&&!m.hidden});
  if(settingOpen){backToSettingsHub();e.stopImmediatePropagation();return}
  const hub=$('skipsSettingsModal');
