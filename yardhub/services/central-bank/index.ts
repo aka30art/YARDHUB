@@ -109,6 +109,8 @@ function normalizeBank(p:any){
  for(const [tier,permissions] of Object.entries(lockedRolePrivileges))Object.assign(b.tiers[tier],permissions);
  b.staff=b.staff||{roster:[],profiles:{}};
  b.bulletin=b.bulletin&&Array.isArray(b.bulletin.pins)?{pins:b.bulletin.pins.filter((pin:any)=>pin&&typeof pin==="object")}:{pins:[]};
+ b.skips=(()=>{const raw=b.skips&&typeof b.skips==="object"&&!Array.isArray(b.skips)?b.skips:{};const seen=new Set<string>();const inventory=(Array.isArray(raw.inventory)?raw.inventory:[]).filter((r:any)=>r&&typeof r==="object"&&typeof r.type==="string"&&String(r.type).trim()&&Number.isInteger(Number(r.sizeYards))).map((r:any)=>({type:String(r.type).trim(),sizeYards:Number(r.sizeYards),owned:Math.max(0,Number(r.owned)||0),outOfService:Math.max(0,Number(r.outOfService)||0)})).filter((r:any)=>{const key=r.type.toLowerCase()+"|"+r.sizeYards;if(seen.has(key))return false;seen.add(key);return true;});const types=Array.isArray(raw.settings?.types)&&raw.settings.types.length?raw.settings.types.filter((x:any)=>typeof x==="string"&&String(x).trim()).map((x:any)=>String(x).trim()):[];const sizes=Array.isArray(raw.settings?.sizes)&&raw.settings.sizes.length?raw.settings.sizes.map((x:any)=>Number(x)).filter((n:number)=>Number.isInteger(n)&&n>=1&&n<=60):[];return {inventory,settings:{types,sizes}};})();
+ b.bookings=(()=>{const raw=b.bookings&&typeof b.bookings==="object"&&!Array.isArray(b.bookings)?b.bookings:{};return {bookings:Array.isArray(raw.bookings)?raw.bookings.filter((bk:any)=>bk&&typeof bk==="object"):[],customers:Array.isArray(raw.customers)?raw.customers.filter((c:any)=>c&&typeof c==="object"):[]};})();
  b.statsSource=b.statsSource||{weeks:b.appData.weeks||{}};
  return b;
 }
@@ -287,6 +289,15 @@ Deno.serve(async(req)=>{
    // approves purchase requests (there is no separate approve flag).
    const bulletinRights=moduleRights["Bulletin Board"]||{};
    Object.assign(priv,{canViewBulletin:bulletinRights.view===true,canAddBulletin:bulletinRights.enter===true,canManageBulletin:bulletinRights.manage===true,canApproveBulletin:bulletinRights.manage===true});
+   // SKIPS and BOOKING: optional seventh/eighth access rows.
+   // A role stored without a row resolves to OFF (resolver default), so
+   // these are all false until the role is re-saved. Booking "create" is
+   // the enter flag; delivered/collected are enter too; edit/cancel/
+   // exchange and mark-repaired are edit; inventory changes, preset
+   // changes and backdating are manage.
+   const skipsRights=moduleRights["SKIPS"]||{};
+   const bookingRights=moduleRights["BOOKING"]||{};
+   Object.assign(priv,{canViewSkips:skipsRights.view===true,canAddSkips:skipsRights.enter===true,canEditSkips:skipsRights.edit===true,canManageSkips:skipsRights.manage===true,canViewBooking:bookingRights.view===true,canCreateBooking:bookingRights.enter===true,canEditBooking:bookingRights.edit===true,canManageBooking:bookingRights.manage===true});
  }
  if(isRootAuthority){
    Object.assign(priv,{
@@ -298,12 +309,14 @@ Deno.serve(async(req)=>{
    }
    Object.assign(priv,{canManageStaff:true,canEnterStaff:true,canEditStaff:true,canViewStaff:true,canManageAssignments:true,canViewAssignments:true});
    Object.assign(priv,{canViewBulletin:true,canAddBulletin:true,canManageBulletin:true,canApproveBulletin:true});
+   Object.assign(priv,{canViewSkips:true,canAddSkips:true,canEditSkips:true,canManageSkips:true,canViewBooking:true,canCreateBooking:true,canEditBooking:true,canManageBooking:true});
  }
  // Bulletin Board is a ROOTS action too (PR #24 rule): the DEV root account
  // by tier/username may add, pin, remove and approve even when no ROOTS
  // assignment resolves in this session. isPermanentDeleteRoot already
  // encodes that rule; the canonical Bulletin row is checked above.
  if(isPermanentDeleteRoot)Object.assign(priv,{canViewBulletin:true,canAddBulletin:true,canManageBulletin:true,canApproveBulletin:true});
+ if(isPermanentDeleteRoot)Object.assign(priv,{canViewSkips:true,canAddSkips:true,canEditSkips:true,canManageSkips:true,canViewBooking:true,canCreateBooking:true,canEditBooking:true,canManageBooking:true});
  // Ordinary USER directory operations follow Staff Management MANAGE; protected control-plane governance remains immutable DEV-only.
  priv.canManageUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&moduleRights["Staff & Management"]?.manage===true);priv.canViewUsers=["DEV","DEV1","ADMIN"].includes(rootsAuthority||"")||(hasCanonicalIdentity&&resolvedYardRole&&(moduleRights["Staff & Management"]?.view===true||moduleRights["Staff & Management"]?.manage===true));
  const isCentralAdmin=isDevRoot;
@@ -511,7 +524,376 @@ Deno.serve(async(req)=>{
    pin.status="APPROVED";pin.approvedBy=String(currentUser.displayName||currentUser.username||"");pin.approvedAt=new Date().toISOString();
    return commitBulletinPins(pins,"bulletin-approve",{pinId, title:String(pin.title||"")});
  }
+ // SKIPS + BOOKING (company-bound, top-level bank.skips / bank.bookings).
+ // Count-based model (4 Dec 2026 correction): no individual skip records
+ // and no skip numbering. Skips are inventory COUNTS by size + type;
+ // Available = owned - outOfService - active bookings (BOOKED/ON_HIRE)
+ // for that size+type. BOOKING keeps its own customer list, separate from
+ // every other module. Commit via direct conditional update, as staff-save
+ // and bulletin do: the downtime_commit RPC carries staff-shaped audit
+ // events only. No new RPC or table. No price field exists anywhere in v1.
+ // __SKIPS_BOOKING_PURE_BEGIN__
+ const skipsTodayISO=()=>new Date().toISOString().slice(0,10);
+ const skipsIsDate=(value)=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00Z"));
+ const skipsAddDays=(dateStr,days)=>{const d=new Date(dateStr+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
+ const skipsDaysBetween=(fromStr,toStr)=>Math.round((Date.parse(toStr+"T00:00:00Z")-Date.parse(fromStr+"T00:00:00Z"))/86400000);
+ const skipsErr=(message,status)=>Object.assign(new Error(message),{status:status||400});
+ // OVERDUE is derived, never stored: ON_HIRE past its hire end date, or
+ // BOOKED past its delivery date and past its end date.
+ const skipsOverdueInfo=(booking,todayStr)=>{const status=String(booking&&booking.status||"").toUpperCase();const end=String(booking&&booking.hireEndDate||"");
+  if(!skipsIsDate(end))return {overdue:false,daysOverdue:0};
+  const onHire=status==="ON_HIRE";
+  const bookedPastDelivery=status==="BOOKED"&&skipsIsDate(String(booking.deliveryDate||""))&&String(booking.deliveryDate)<=todayStr;
+  if(!onHire&&!bookedPastDelivery)return {overdue:false,daysOverdue:0};
+  const days=skipsDaysBetween(end,todayStr);
+  return days>0?{overdue:true,daysOverdue:days}:{overdue:false,daysOverdue:0};};
+ const skipsActiveCount=(bookings,type,size)=>(bookings||[]).filter((bk)=>String(bk&&bk.type||"")===String(type)&&Number(bk&&bk.sizeYards)===Number(size)&&(String(bk.status)==="BOOKED"||String(bk.status)==="ON_HIRE")).length;
+ const skipsActiveCountForType=(bookings,type)=>(bookings||[]).filter((bk)=>String(bk&&bk.type||"")===String(type)&&(String(bk.status)==="BOOKED"||String(bk.status)==="ON_HIRE")).length;
+ const skipsActiveCountForSize=(bookings,size)=>(bookings||[]).filter((bk)=>Number(bk&&bk.sizeYards)===Number(size)&&(String(bk.status)==="BOOKED"||String(bk.status)==="ON_HIRE")).length;
+ const skipsFindRow=(inventory,type,size)=>{const r=(inventory||[]).find((x)=>String(x&&x.type||"")===String(type)&&Number(x&&x.sizeYards)===Number(size));return r||null;};
+ const skipsAvailable=(inventory,bookings,type,size)=>{const row=skipsFindRow(inventory,type,size);const owned=row?Number(row.owned)||0:0;const out=row?Number(row.outOfService)||0:0;return owned-out-skipsActiveCount(bookings,type,size);};
+ // Server-enforced RENTED redaction: a SKIPS-only reader gets size/type +
+ // dates only — no customer id/name, no address, no phone, no email, no
+ // waste type, no instructions, no site name.
+ const redactBookingsForSkips=(bookings)=>(bookings||[]).map((bk)=>({id:bk.id,sizeYards:bk.sizeYards,type:bk.type,deliveryDate:bk.deliveryDate,hireEndDate:bk.hireEndDate,status:bk.status,deliveredDate:bk.deliveredDate||null,collectedDate:bk.collectedDate||null,exchangeFromBookingId:bk.exchangeFromBookingId||null,exchangeToBookingId:bk.exchangeToBookingId||null,createdAt:bk.createdAt,updatedAt:bk.updatedAt,createdBy:bk.createdBy,updatedBy:bk.updatedBy}));
+ const skipsInventoryRowShape=(row)=>({type:String(row?.type||""),sizeYards:Number(row?.sizeYards)||0,owned:Math.max(0,Number(row?.owned)||0),outOfService:Math.max(0,Number(row?.outOfService)||0)});
+ const skipsCustomerShape=(c)=>({id:String(c?.id||""),name:String(c?.name||""),customerType:String(c?.customerType||"domestic"),address:String(c?.address||""),phone:String(c?.phone||""),email:String(c?.email||""),createdAt:String(c?.createdAt||""),createdBy:String(c?.createdBy||"")});
+ const skipsBookingShape=(bk)=>({id:String(bk?.id||""),sizeYards:Number(bk?.sizeYards)||0,type:String(bk?.type||""),customerId:String(bk?.customerId||""),customerName:String(bk?.customerName||""),customerType:String(bk?.customerType||"domestic"),address:String(bk?.address||""),wasteType:bk?.wasteType?String(bk.wasteType):null,deliveryDate:String(bk?.deliveryDate||""),hireEndDate:String(bk?.hireEndDate||""),phone:String(bk?.phone||""),email:String(bk?.email||""),deliveryInstructions:bk?.deliveryInstructions&&typeof bk.deliveryInstructions==="object"?{accessRestrictions:String(bk.deliveryInstructions.accessRestrictions||""),accessInstructions:String(bk.deliveryInstructions.accessInstructions||""),deliveryLocation:String(bk.deliveryInstructions.deliveryLocation||"")}:null,placementInstructions:String(bk?.placementInstructions||""),siteName:bk?.siteName?String(bk.siteName):null,status:String(bk?.status||"BOOKED"),deliveredDate:bk?.deliveredDate?String(bk.deliveredDate):null,collectedDate:bk?.collectedDate?String(bk.collectedDate):null,cancelledReason:bk?.cancelledReason?String(bk.cancelledReason):null,damagedOnReturn:bk?.damagedOnReturn===true,exchangeFromBookingId:bk?.exchangeFromBookingId?String(bk.exchangeFromBookingId):null,exchangeToBookingId:bk?.exchangeToBookingId?String(bk.exchangeToBookingId):null,createdAt:String(bk?.createdAt||""),updatedAt:String(bk?.updatedAt||""),createdBy:String(bk?.createdBy||""),updatedBy:String(bk?.updatedBy||"")});
+ const skipsValidateSizeType=(settings,type,size)=>{
+  const t=String(type||"");
+  if(!(settings.types||[]).includes(t))throw skipsErr("Skip type must be one of the preset types.",400);
+  const n=Number(size);
+  if(!(settings.sizes||[]).includes(n))throw skipsErr("Skip size must be one of the preset sizes.",400);
+  return {type:t,sizeYards:n};};
+ const skipsValidateDates=(deliveryDate,hireEndDate,todayStr,isManage,alreadyOnHire)=>{
+  if(!skipsIsDate(deliveryDate)||!skipsIsDate(hireEndDate))throw skipsErr("Delivery date and hire end date must both be valid dates.",400);
+  if(skipsDaysBetween(deliveryDate,hireEndDate)<1)throw skipsErr("End date must be after delivery date.",400);
+  if(alreadyOnHire)return;
+  if(deliveryDate>=todayStr)return;
+  if(isManage&&skipsDaysBetween(deliveryDate,todayStr)<=7)return;
+  if(isManage)throw skipsErr("Delivery date can be backdated by up to 7 days.",400);
+  throw skipsErr("Delivery date cannot be in the past.",400);};
+ const skipsValidateCustomerFields=(input)=>{
+  const name=String(input.name||"").trim();
+  if(!name||name.length>120)throw skipsErr("Customer name is required (120 characters or fewer).",400);
+  const customerType=String(input.customerType||"").toLowerCase();
+  if(customerType!=="domestic"&&customerType!=="commercial")throw skipsErr("Customer type must be domestic or commercial.",400);
+  const address=String(input.address||"").trim();
+  if(!address||address.length>300)throw skipsErr("Customer address is required (300 characters or fewer).",400);
+  const phone=String(input.phone||"").trim();
+  if(!phone||phone.length>30)throw skipsErr("Customer phone number is required (30 characters or fewer).",400);
+  const email=String(input.email||"").trim();
+  if(!email||email.length>120||!/.+@.+\..+/.test(email))throw skipsErr("A valid customer email address is required.",400);
+  return {name,customerType,address,phone,email};};
+ const skipsValidateContactOverride=(customer,input)=>{
+  const address=input.address!==undefined?String(input.address).trim():String(customer.address||"");
+  const phone=input.phone!==undefined?String(input.phone).trim():String(customer.phone||"");
+  const email=input.email!==undefined?String(input.email).trim():String(customer.email||"");
+  if(!address||address.length>300)throw skipsErr("Address is required (300 characters or fewer).",400);
+  if(!phone||phone.length>30)throw skipsErr("Phone number is required (30 characters or fewer).",400);
+  if(!email||email.length>120||!/.+@.+\..+/.test(email))throw skipsErr("A valid email address is required.",400);
+  return {address,phone,email};};
+ const skipsValidateBookingFields=(input)=>{
+  const wasteType=String(input.wasteType||"").trim();
+  if(wasteType.length>200)throw skipsErr("Estimated type of waste must be 200 characters or fewer.",400);
+  const rawInstructions=input.deliveryInstructions;
+  let deliveryInstructions=null;
+  if(rawInstructions!==undefined&&rawInstructions!==null){
+   if(typeof rawInstructions!=="object"||Array.isArray(rawInstructions))throw skipsErr("Delivery instructions must be an object.",400);
+   const accessRestrictions=String(rawInstructions.accessRestrictions||"");
+   const accessInstructions=String(rawInstructions.accessInstructions||"");
+   const deliveryLocation=String(rawInstructions.deliveryLocation||"");
+   if(accessRestrictions.length>300||accessInstructions.length>300||deliveryLocation.length>300)throw skipsErr("Delivery instructions must be 300 characters or fewer each.",400);
+   deliveryInstructions={accessRestrictions,accessInstructions,deliveryLocation};
+  }
+  const placementInstructions=String(input.placementInstructions||"");
+  if(placementInstructions.length>500)throw skipsErr("Placement instructions must be 500 characters or fewer.",400);
+  const siteName=String(input.siteName||"").trim();
+  if(siteName.length>200)throw skipsErr("Site name must be 200 characters or fewer.",400);
+  return {wasteType:wasteType||null,deliveryInstructions,placementInstructions,siteName:siteName||null};};
+ const applySkipsSettingsAddPreset=(settings,input)=>{
+  const kind=String(input.kind||"");
+  if(kind==="type"){const value=String(input.value||"").trim();if(!value||value.length>30)throw skipsErr("Type label is required (30 characters or fewer).",400);
+   if((settings.types||[]).some((x)=>String(x).toLowerCase()===value.toLowerCase()))throw skipsErr("That type already exists.",409);
+   return {settings:{types:[...(settings.types||[]),value],sizes:settings.sizes||[]}};}
+  if(kind==="size"){const value=Number(input.value);if(!Number.isInteger(value)||value<1||value>60)throw skipsErr("Size must be a whole number of yards, 1–60.",400);
+   if((settings.sizes||[]).includes(value))throw skipsErr("That size already exists.",409);
+   return {settings:{types:settings.types||[],sizes:[...(settings.sizes||[]),value]}};}
+  throw skipsErr("Preset kind must be type or size.",400);};
+ const applySkipsSettingsRemovePreset=(settings,inventory,bookings,input)=>{
+  const kind=String(input.kind||"");
+  if(kind==="type"){const value=String(input.value||"");
+   const row=(inventory||[]).find((r)=>String(r.type)===value&&((Number(r.owned)||0)>0||(Number(r.outOfService)||0)>0));
+   if(row)throw skipsErr(value+" is in use — "+(Number(row.owned)||0)+" owned with "+(Number(row.outOfService)||0)+" out of service. Set the inventory to zero first.",409);
+   const active=skipsActiveCountForType(bookings,value);
+   if(active)throw skipsErr(value+" is used by "+active+" active booking"+(active===1?"":"s")+" — cancel or collect them first.",409);
+   return {settings:{types:(settings.types||[]).filter((x)=>String(x)!==value),sizes:settings.sizes||[]}};}
+  if(kind==="size"){const value=Number(input.value);
+   const row=(inventory||[]).find((r)=>Number(r.sizeYards)===value&&((Number(r.owned)||0)>0||(Number(r.outOfService)||0)>0));
+   if(row)throw skipsErr(value+" yard is in use — "+(Number(row.owned)||0)+" owned with "+(Number(row.outOfService)||0)+" out of service. Set the inventory to zero first.",409);
+   const active=skipsActiveCountForSize(bookings,value);
+   if(active)throw skipsErr(value+" yard is used by "+active+" active booking"+(active===1?"":"s")+" — cancel or collect them first.",409);
+   return {settings:{types:settings.types||[],sizes:(settings.sizes||[]).filter((x)=>Number(x)!==value)}};}
+  throw skipsErr("Preset kind must be type or size.",400);};
+ const applySkipsInventorySet=(inventory,settings,bookings,input,opts)=>{
+  const {type,sizeYards}=skipsValidateSizeType(settings,input.type,input.sizeYards);
+  const owned=Number(input.owned);
+  if(!Number.isInteger(owned)||owned<0)throw skipsErr("Owned must be a whole number of skips, 0 or more.",400);
+  const active=skipsActiveCount(bookings,type,sizeYards);
+  const existing=skipsFindRow(inventory,type,sizeYards);
+  const out=existing?Number(existing.outOfService)||0:0;
+  if(owned<active+out)throw skipsErr("Owned cannot be below "+(active+out)+" — "+active+" on hire and "+out+" out of service for "+sizeYards+" yard "+type+".",409);
+  const row={type,sizeYards,owned,outOfService:out};
+  const next=existing?(inventory||[]).map((r)=>String(r.type)===type&&Number(r.sizeYards)===sizeYards?row:r):[...(inventory||[]),row];
+  return {inventory:next,row};};
+ const applySkipsInventoryRemove=(inventory,bookings,input)=>{
+  const type=String(input.type||"");const size=Number(input.sizeYards);
+  const row=skipsFindRow(inventory,type,size);
+  if(!row)throw skipsErr("No inventory row for "+size+" yard "+type+".",404);
+  const active=skipsActiveCount(bookings,type,size);
+  if(active)throw skipsErr(size+" yard "+type+" has "+active+" active booking"+(active===1?"":"s")+" — cancel or collect them first.",409);
+  if((Number(row.outOfService)||0)>0)throw skipsErr(size+" yard "+type+" has "+(Number(row.outOfService)||0)+" skip"+(Number(row.outOfService)===1?"":"s")+" out of service — mark them repaired first.",409);
+  // DESIGN §1.1: the row's owned count must first be set to 0 — removing a
+  // row that still owns units would silently delete owned skips.
+  if((Number(row.owned)||0)>0)throw skipsErr(size+" yard "+type+" still has "+(Number(row.owned)||0)+" owned — set owned to 0 first.",409);
+  return {inventory:(inventory||[]).filter((r)=>!(String(r.type)===type&&Number(r.sizeYards)===size)),row};};
+ const applySkipsMarkRepaired=(inventory,input,opts)=>{
+  const type=String(input.type||"");const size=Number(input.sizeYards);
+  const row=skipsFindRow(inventory,type,size);
+  if(!row)throw skipsErr("No inventory row for "+size+" yard "+type+".",404);
+  const out=Number(row.outOfService)||0;
+  if(out<=0)throw skipsErr("No "+size+" yard "+type+" skips are marked out of service.",409);
+  const next={...row,outOfService:out-1};
+  return {inventory:(inventory||[]).map((r)=>String(r.type)===type&&Number(r.sizeYards)===size?next:r),row:next};};
+ const applyBookingCreate=(inventory,bookings,customers,settings,input,opts)=>{
+  const {type,sizeYards}=skipsValidateSizeType(settings,input.type,input.sizeYards);
+  if(skipsAvailable(inventory,bookings,type,sizeYards)<1)throw skipsErr("No "+sizeYards+" yard "+type+" skips available.",409);
+  const customerId=String(input.customerId||"").trim();
+  let customer=null;let nextCustomers=customers||[];
+  if(customerId){
+   customer=(customers||[]).find((c)=>String(c&&c.id)===customerId);
+   if(!customer)throw skipsErr("Selected customer does not exist.",400);
+  }else{
+   const fields=skipsValidateCustomerFields(input.newCustomer||{});
+   customer={id:opts.newCustomerId,name:fields.name,customerType:fields.customerType,address:fields.address,phone:fields.phone,email:fields.email,createdAt:opts.nowISO,createdBy:opts.username};
+   nextCustomers=[...(customers||[]),customer];
+  }
+  skipsValidateDates(String(input.deliveryDate||""),String(input.hireEndDate||""),opts.today,opts.isManage,false);
+  const contact=skipsValidateContactOverride(customer,input);
+  // Snapshot rule (DESIGN §1.2): customerName / customerType are REQUIRED
+  // booking fields, copied at creation time from what the form sends — the
+  // form pre-fills them from the picked customer but they stay editable,
+  // so the booking keeps what was typed, not the record. The customer
+  // record itself is unchanged. (Assembly fix 5 Dec 2026: the server used
+  // to take name/type from the record and silently discard the form's
+  // edit.) Omitted values fall back to the record, as the contact
+  // override does for address/phone/email.
+  const snapName=String(input.customerName||"").trim();
+  const snapType=String(input.customerType||"").toLowerCase();
+  if(snapName.length>120)throw skipsErr("Customer name is required (120 characters or fewer).",400);
+  if(snapType&&snapType!=="domestic"&&snapType!=="commercial")throw skipsErr("Customer type must be domestic or commercial.",400);
+  const customerName=snapName||customer.name;
+  const customerType=snapType||customer.customerType;
+  const fields=skipsValidateBookingFields(input);
+  const booking={id:opts.newId,sizeYards,type,customerId:customer.id,customerName:customerName,customerType:customerType,address:contact.address,wasteType:fields.wasteType,deliveryDate:String(input.deliveryDate),hireEndDate:String(input.hireEndDate),phone:contact.phone,email:contact.email,deliveryInstructions:fields.deliveryInstructions,placementInstructions:fields.placementInstructions,siteName:fields.siteName,status:"BOOKED",deliveredDate:null,collectedDate:null,cancelledReason:null,damagedOnReturn:false,exchangeFromBookingId:null,exchangeToBookingId:null,createdAt:opts.nowISO,updatedAt:opts.nowISO,createdBy:opts.username,updatedBy:opts.username};
+  return {bookings:[...(bookings||[]),booking],customers:nextCustomers,booking,customer};};
+ const applyBookingUpdate=(bookings,input,opts)=>{
+  const booking=(bookings||[]).find((bk)=>String(bk&&bk.id)===String(input.bookingId));
+  if(!booking)throw skipsErr("Booking not found. Refresh and try again.",404);
+  const status=String(booking.status||"").toUpperCase();
+  if(status!=="BOOKED"&&status!=="ON_HIRE")throw skipsErr("Only an upcoming or on-hire booking can be edited.",409);
+  if(input.sizeYards!==undefined&&Number(input.sizeYards)!==Number(booking.sizeYards))throw skipsErr("A booking's size cannot be changed after creation — cancel it and book again, or exchange it.",400);
+  if(input.type!==undefined&&String(input.type)!==String(booking.type))throw skipsErr("A booking's type cannot be changed after creation — cancel it and book again, or exchange it.",400);
+  if(input.customerId!==undefined&&String(input.customerId)!==String(booking.customerId))throw skipsErr("A booking's customer cannot be changed after creation.",400);
+  if(input.newCustomer!==undefined)throw skipsErr("A booking's customer cannot be changed after creation.",400);
+  const deliveryDate=String(input.deliveryDate!==undefined?input.deliveryDate:booking.deliveryDate||"");
+  const hireEndDate=String(input.hireEndDate!==undefined?input.hireEndDate:booking.hireEndDate||"");
+  skipsValidateDates(deliveryDate,hireEndDate,opts.today,opts.isManage,status==="ON_HIRE");
+  const fields=skipsValidateBookingFields({wasteType:input.wasteType!==undefined?input.wasteType:booking.wasteType,deliveryInstructions:input.deliveryInstructions!==undefined?input.deliveryInstructions:booking.deliveryInstructions,placementInstructions:input.placementInstructions!==undefined?input.placementInstructions:booking.placementInstructions,siteName:input.siteName!==undefined?input.siteName:booking.siteName});
+  const contact=skipsValidateContactOverride(booking,input);
+  const merged={...booking,deliveryDate,hireEndDate,address:contact.address,phone:contact.phone,email:contact.email,wasteType:fields.wasteType,deliveryInstructions:fields.deliveryInstructions,placementInstructions:fields.placementInstructions,siteName:fields.siteName,updatedAt:opts.nowISO,updatedBy:opts.username};
+  return {bookings:(bookings||[]).map((bk)=>String(bk.id)===String(booking.id)?merged:bk),booking:merged};};
+ const applyBookingMarkDelivered=(bookings,input,opts)=>{
+  const booking=(bookings||[]).find((bk)=>String(bk&&bk.id)===String(input.bookingId));
+  if(!booking)throw skipsErr("Booking not found. Refresh and try again.",404);
+  if(String(booking.status||"").toUpperCase()!=="BOOKED")throw skipsErr("Only an upcoming booking can be marked delivered.",409);
+  const next={...booking,status:"ON_HIRE",deliveredDate:opts.today,updatedAt:opts.nowISO,updatedBy:opts.username};
+  return {bookings:(bookings||[]).map((bk)=>String(bk.id)===String(booking.id)?next:bk),booking:next};};
+ const applyBookingMarkCollected=(inventory,bookings,input,opts)=>{
+  const booking=(bookings||[]).find((bk)=>String(bk&&bk.id)===String(input.bookingId));
+  if(!booking)throw skipsErr("Booking not found. Refresh and try again.",404);
+  // ON_HIRE collects; a BOOKED booking collects only once its delivery date
+  // has passed (DESIGN §4.3: the skip was never delivered — completing it
+  // directly is allowed, sparingly). An upcoming BOOKED booking cannot be
+  // collected — it must be delivered or cancelled first.
+  const status=String(booking.status||"").toUpperCase();
+  const pastDelivery=status==="BOOKED"&&skipsIsDate(String(booking.deliveryDate||""))&&String(booking.deliveryDate)<=opts.today;
+  if(status!=="ON_HIRE"&&!pastDelivery)throw skipsErr("Only an on-hire booking can be collected.",409);
+  const damaged=input.damaged===true;
+  const nextBooking={...booking,status:"COMPLETED",collectedDate:opts.today,damagedOnReturn:damaged,updatedAt:opts.nowISO,updatedBy:opts.username};
+  let nextInventory=inventory||[];let row=null;
+  if(damaged){
+   row=skipsFindRow(inventory,booking.type,booking.sizeYards);
+   if(!row)throw skipsErr("Inventory row for "+booking.sizeYards+" yard "+booking.type+" is missing — the damaged skip cannot be recorded.",409);
+   const nextRow={...row,outOfService:(Number(row.outOfService)||0)+1};
+   nextInventory=(inventory||[]).map((r)=>String(r.type)===String(row.type)&&Number(r.sizeYards)===Number(row.sizeYards)?nextRow:r);
+   row=nextRow;
+  }
+  return {inventory:nextInventory,bookings:(bookings||[]).map((bk)=>String(bk.id)===String(booking.id)?nextBooking:bk),booking:nextBooking,row};};
+ const applyBookingCancel=(bookings,input,opts)=>{
+  const booking=(bookings||[]).find((bk)=>String(bk&&bk.id)===String(input.bookingId));
+  if(!booking)throw skipsErr("Booking not found. Refresh and try again.",404);
+  if(String(booking.status||"").toUpperCase()!=="BOOKED")throw skipsErr("Only an upcoming booking can be cancelled — an on-hire skip must be collected.",409);
+  const reason=String(input.reason||"").trim();
+  if(!reason||reason.length>300)throw skipsErr("Type a reason for cancelling (300 characters or fewer).",400);
+  const nextBooking={...booking,status:"CANCELLED",cancelledReason:reason,updatedAt:opts.nowISO,updatedBy:opts.username};
+  return {bookings:(bookings||[]).map((bk)=>String(bk.id)===String(booking.id)?nextBooking:bk),booking:nextBooking};};
+ const applyBookingExchange=(inventory,bookings,settings,input,opts)=>{
+  const oldBooking=(bookings||[]).find((bk)=>String(bk&&bk.id)===String(input.bookingId));
+  if(!oldBooking)throw skipsErr("Booking not found. Refresh and try again.",404);
+  if(String(oldBooking.status||"").toUpperCase()!=="ON_HIRE")throw skipsErr("Only an on-hire booking can be exchanged.",409);
+  const {type,sizeYards}=skipsValidateSizeType(settings,input.type,input.sizeYards);
+  const deliveryDate=String(input.deliveryDate||opts.today);
+  const hireEndDate=String(input.hireEndDate||skipsAddDays(deliveryDate,14));
+  skipsValidateDates(deliveryDate,hireEndDate,opts.today,opts.isManage,false);
+  // Availability is judged on the post-exchange set: the old booking
+  // completes in this same write, so it no longer counts as active.
+  const others=(bookings||[]).filter((bk)=>String(bk.id)!==String(oldBooking.id));
+  if(skipsAvailable(inventory,others,type,sizeYards)<1)throw skipsErr("No "+sizeYards+" yard "+type+" skips available.",409);
+  const fields=skipsValidateBookingFields({wasteType:input.wasteType!==undefined?input.wasteType:oldBooking.wasteType,deliveryInstructions:input.deliveryInstructions!==undefined?input.deliveryInstructions:oldBooking.deliveryInstructions,placementInstructions:input.placementInstructions!==undefined?input.placementInstructions:oldBooking.placementInstructions,siteName:input.siteName!==undefined?input.siteName:oldBooking.siteName});
+  const contact=skipsValidateContactOverride(oldBooking,input);
+  const damaged=input.damaged===true;
+  const newBooking={id:opts.newId,sizeYards,type,customerId:oldBooking.customerId,customerName:oldBooking.customerName,customerType:oldBooking.customerType,address:contact.address,wasteType:fields.wasteType,deliveryDate,hireEndDate,phone:contact.phone,email:contact.email,deliveryInstructions:fields.deliveryInstructions,placementInstructions:fields.placementInstructions,siteName:fields.siteName,status:"BOOKED",deliveredDate:null,collectedDate:null,cancelledReason:null,damagedOnReturn:false,exchangeFromBookingId:oldBooking.id,exchangeToBookingId:null,createdAt:opts.nowISO,updatedAt:opts.nowISO,createdBy:opts.username,updatedBy:opts.username};
+  const oldDone={...oldBooking,status:"COMPLETED",collectedDate:opts.today,damagedOnReturn:damaged,exchangeToBookingId:newBooking.id,updatedAt:opts.nowISO,updatedBy:opts.username};
+  let nextInventory=inventory||[];let row=null;
+  if(damaged){
+   row=skipsFindRow(inventory,oldBooking.type,oldBooking.sizeYards);
+   if(!row)throw skipsErr("Inventory row for "+oldBooking.sizeYards+" yard "+oldBooking.type+" is missing — the damaged skip cannot be recorded.",409);
+   const nextRow={...row,outOfService:(Number(row.outOfService)||0)+1};
+   nextInventory=(inventory||[]).map((r)=>String(r.type)===String(row.type)&&Number(r.sizeYards)===Number(row.sizeYards)?nextRow:r);
+   row=nextRow;
+  }
+  const nextBookings=(bookings||[]).map((bk)=>String(bk.id)===String(oldBooking.id)?oldDone:bk).concat([newBooking]);
+  return {inventory:nextInventory,bookings:nextBookings,oldBooking:oldDone,newBooking};};
+ // __SKIPS_BOOKING_PURE_END__
+ const commitSkipsBookings=async(actionName:string,details:any,conflictLabel:string,extra?:any)=>{
+   bank.skips={inventory:bank.skips.inventory.map(skipsInventoryRowShape),settings:bank.skips.settings};
+   bank.bookings={bookings:bank.bookings.bookings.map(skipsBookingShape),customers:bank.bookings.customers.map(skipsCustomerShape)};
+   const {data:write,error}=await db.from("downtime_central_bank").update({payload:bank,version:(row?.version||0)+1,updated_at:new Date().toISOString()}).eq("id",1).eq("version",Number(body.version)).select("id").maybeSingle();
+   if(error||!write)return json({error:conflictLabel+" changed in another session. Refresh and try again."},409);
+   await db.from("downtime_central_audit").insert({username:currentUser.username,action:actionName,details});
+   return json({ok:true,version:(row?.version||0)+1,inventory:bank.skips.inventory,settings:bank.skips.settings,bookings:bank.bookings.bookings,customers:bank.bookings.customers,...(extra||{})});
+ };
+ const skipsBookingsVersionCheck=(conflictLabel:string)=>{
+   if(!row||!Number.isInteger(Number(row.version)))return json({error:"Central data bank version is unavailable."},503);
+   if(!Number.isInteger(Number(body.version))||Number(body.version)!==Number(row.version))return json({error:conflictLabel+" changed in another session. Refresh and try again."},409);
+   return null;
+ };
+ const skipsToday=()=>skipsTodayISO();
+ const skipsActor=()=>String(currentUser.username||"");
+ if(action==="skips-settings-add-preset"){
+   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to change skip presets."},403);
+   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   try{
+     const result=applySkipsSettingsAddPreset(bank.skips.settings,body);
+     bank.skips={inventory:bank.skips.inventory,settings:result.settings};
+     return commitSkipsBookings("skips-settings-add-preset",{kind:String(body.kind||""),value:String(body.value??"")},"Skips");
+   }catch(error){return json({error:error instanceof Error?error.message:"Preset could not be added."},(error as any)?.status||400);}
+ }
+ if(action==="skips-settings-remove-preset"){
+   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to change skip presets."},403);
+   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   try{
+     const result=applySkipsSettingsRemovePreset(bank.skips.settings,bank.skips.inventory,bank.bookings.bookings,body);
+     bank.skips={inventory:bank.skips.inventory,settings:result.settings};
+     return commitSkipsBookings("skips-settings-remove-preset",{kind:String(body.kind||""),value:String(body.value??"")},"Skips");
+   }catch(error){return json({error:error instanceof Error?error.message:"Preset could not be removed."},(error as any)?.status||400);}
+ }
+ if(action==="skips-inventory-set"){
+   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to set skip inventory."},403);
+   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   try{
+     const result=applySkipsInventorySet(bank.skips.inventory,bank.skips.settings,bank.bookings.bookings,body,{});
+     bank.skips={inventory:result.inventory,settings:bank.skips.settings};
+     return commitSkipsBookings("skips-inventory-set",{type:result.row.type,sizeYards:result.row.sizeYards,owned:result.row.owned},"Skips",{row:result.row});
+   }catch(error){return json({error:error instanceof Error?error.message:"Inventory could not be set."},(error as any)?.status||400);}
+ }
+ if(action==="skips-inventory-remove"){
+   if(!priv.canManageSkips)return json({error:"SKIPS MANAGE permission is required to remove skip inventory."},403);
+   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   try{
+     const result=applySkipsInventoryRemove(bank.skips.inventory,bank.bookings.bookings,body);
+     bank.skips={inventory:result.inventory,settings:bank.skips.settings};
+     return commitSkipsBookings("skips-inventory-remove",{type:result.row.type,sizeYards:result.row.sizeYards},"Skips",{row:result.row});
+   }catch(error){return json({error:error instanceof Error?error.message:"Inventory could not be removed."},(error as any)?.status||400);}
+ }
+ if(action==="skips-mark-repaired"){
+   if(!priv.canEditSkips&&!priv.canManageSkips)return json({error:"SKIPS EDIT permission is required to mark a skip repaired."},403);
+   const versionError=skipsBookingsVersionCheck("Skips");if(versionError)return versionError;
+   try{
+     const result=applySkipsMarkRepaired(bank.skips.inventory,body,{});
+     bank.skips={inventory:result.inventory,settings:bank.skips.settings};
+     return commitSkipsBookings("skips-mark-repaired",{type:result.row.type,sizeYards:result.row.sizeYards,outOfService:result.row.outOfService},"Skips",{row:result.row});
+   }catch(error){return json({error:error instanceof Error?error.message:"Skip could not be marked repaired."},(error as any)?.status||400);}
+ }
+ if(action==="bookings-create"){
+   if(!priv.canCreateBooking)return json({error:"BOOKING INPUT permission is required to create a booking."},403);
+   const versionError=skipsBookingsVersionCheck("Bookings");if(versionError)return versionError;
+   try{
+     const result=applyBookingCreate(bank.skips.inventory,bank.bookings.bookings,bank.bookings.customers,bank.skips.settings,body,{today:skipsToday(),isManage:priv.canManageBooking===true,newId:crypto.randomUUID(),newCustomerId:crypto.randomUUID(),nowISO:new Date().toISOString(),username:skipsActor()});
+     bank.bookings={bookings:result.bookings,customers:result.customers};
+     return commitSkipsBookings("bookings-create",{bookingId:result.booking.id,sizeYards:result.booking.sizeYards,type:result.booking.type,customerId:result.booking.customerId},"Bookings",{booking:result.booking,customer:result.customer});
+   }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be created."},(error as any)?.status||400);}
+ }
+ if(action==="bookings-update"){
+   if(!priv.canEditBooking&&!priv.canManageBooking)return json({error:"BOOKING EDIT permission is required to edit a booking."},403);
+   const versionError=skipsBookingsVersionCheck("Bookings");if(versionError)return versionError;
+   try{
+     const result=applyBookingUpdate(bank.bookings.bookings,body,{today:skipsToday(),isManage:priv.canManageBooking===true,nowISO:new Date().toISOString(),username:skipsActor()});
+     bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
+     return commitSkipsBookings("bookings-update",{bookingId:result.booking.id},"Bookings",{booking:result.booking});
+   }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be updated."},(error as any)?.status||400);}
+ }
+ if(action==="bookings-mark-delivered"){
+   if(!priv.canCreateBooking)return json({error:"BOOKING INPUT permission is required to mark a booking delivered."},403);
+   const versionError=skipsBookingsVersionCheck("Bookings");if(versionError)return versionError;
+   try{
+     const result=applyBookingMarkDelivered(bank.bookings.bookings,body,{today:skipsToday(),nowISO:new Date().toISOString(),username:skipsActor()});
+     bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
+     return commitSkipsBookings("bookings-mark-delivered",{bookingId:result.booking.id},"Bookings",{booking:result.booking});
+   }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be marked delivered."},(error as any)?.status||400);}
+ }
+ if(action==="bookings-mark-collected"){
+   if(!priv.canCreateBooking)return json({error:"BOOKING INPUT permission is required to mark a booking collected."},403);
+   const versionError=skipsBookingsVersionCheck("Bookings");if(versionError)return versionError;
+   try{
+     const result=applyBookingMarkCollected(bank.skips.inventory,bank.bookings.bookings,body,{today:skipsToday(),nowISO:new Date().toISOString(),username:skipsActor()});
+     bank.skips={inventory:result.inventory,settings:bank.skips.settings};
+     bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
+     return commitSkipsBookings("bookings-mark-collected",{bookingId:result.booking.id,sizeYards:result.booking.sizeYards,type:result.booking.type,damaged:body.damaged===true},"Bookings",{booking:result.booking,row:result.row});
+   }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be collected."},(error as any)?.status||400);}
+ }
+ if(action==="bookings-cancel"){
+   if(!priv.canEditBooking&&!priv.canManageBooking)return json({error:"BOOKING EDIT permission is required to cancel a booking."},403);
+   const versionError=skipsBookingsVersionCheck("Bookings");if(versionError)return versionError;
+   try{
+     const result=applyBookingCancel(bank.bookings.bookings,body,{nowISO:new Date().toISOString(),username:skipsActor()});
+     bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
+     return commitSkipsBookings("bookings-cancel",{bookingId:result.booking.id},"Bookings",{booking:result.booking});
+   }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be cancelled."},(error as any)?.status||400);}
+ }
+ if(action==="bookings-exchange"){
+   if(!priv.canEditBooking&&!priv.canManageBooking)return json({error:"BOOKING EDIT permission is required to exchange a booking."},403);
+   const versionError=skipsBookingsVersionCheck("Bookings");if(versionError)return versionError;
+   try{
+     const result=applyBookingExchange(bank.skips.inventory,bank.bookings.bookings,bank.skips.settings,body,{today:skipsToday(),isManage:priv.canManageBooking===true,newId:crypto.randomUUID(),nowISO:new Date().toISOString(),username:skipsActor()});
+     bank.skips={inventory:result.inventory,settings:bank.skips.settings};
+     bank.bookings={bookings:result.bookings,customers:bank.bookings.customers};
+     return commitSkipsBookings("bookings-exchange",{bookingId:result.oldBooking.id,newBookingId:result.newBooking.id,oldSizeYards:result.oldBooking.sizeYards,oldType:result.oldBooking.type,newSizeYards:result.newBooking.sizeYards,newType:result.newBooking.type},"Bookings",{booking:result.newBooking,oldBooking:result.oldBooking});
+   }catch(error){return json({error:error instanceof Error?error.message:"Booking could not be exchanged."},(error as any)?.status||400);}
+ }
  if(action==="identity-reset"){
+
    if(!isDevRoot)return json({error:"Only the currently authenticated immutable DEV may perform the one-time identity reset."},403);
    if(String(body.confirmation||"")!=="KEEP DEV - CLEAR USERS STAFF PHOTOS")return json({error:"Type KEEP DEV - CLEAR USERS STAFF PHOTOS exactly to confirm the permanent reset."},400);
    const currentDevPin=String(body.currentDevPin||"");
@@ -729,6 +1111,9 @@ Deno.serve(async(req)=>{
    return json({ok:true,dutyDate,isLocked:false,updatedBy:currentUser.username,updatedAt:now,centralVersion});
  }
  if(action==="get-state"){const publicBank={...bank,users:priv.canManageUsers||priv.canViewUsers?bank.users.map(safeUser):[safeUser(currentUser)]};const restrictedData={...(publicBank.appData||{})};if(!priv.canDeleteRecords&&priv.canViewDashboards)restrictedData.weeks=addStableRecordIds(restrictedData.weeks||{});if(!priv.canViewStaff&&!priv.canManageStaff&&!priv.canManageAssignments){publicBank.staff={roster:[],profiles:{}};delete restrictedData.staffRoster;delete restrictedData.operatorProfiles;}else if(!priv.canViewStaff&&!priv.canManageStaff&&priv.canManageAssignments){const assignmentProfiles=publicBank.staff?.profiles||{};const minimalProfiles=Object.fromEntries(Object.entries(assignmentProfiles).map(([name,profile]:any)=>[name,{name,onSite:profile?.onSite!==false,station:String(profile?.station||profile?.assignedStation||"").slice(0,100)}]));publicBank.staff={roster:publicBank.staff?.roster||[],profiles:minimalProfiles};restrictedData.staffRoster=publicBank.staff.roster;restrictedData.operatorProfiles=minimalProfiles;}if(!priv.canViewAssignments&&!priv.canManageAssignments){delete restrictedData.assignments;if(restrictedData.weeks){for(const weekData of Object.values(restrictedData.weeks) as any[]){for(const dayData of (weekData?.days||[])){delete dayData.operator;}}}if(priv.canViewStaff||priv.canManageStaff){const hideAssignments=(profiles:any)=>Object.fromEntries(Object.entries(profiles||{}).map(([name,profile]:any)=>{const clean={...profile};delete clean.station;delete clean.assignedStation;return [name,clean]}));publicBank.staff={...publicBank.staff,profiles:hideAssignments(publicBank.staff?.profiles)};restrictedData.operatorProfiles=hideAssignments(restrictedData.operatorProfiles);}}if(!priv.canViewDashboards){delete restrictedData.weeks;delete restrictedData.quickReasons;delete restrictedData.archive;}if(!(priv.canViewAreaPresets||priv.canManageAreaPresets||priv.canManageSettings))delete restrictedData.areas;if(!(priv.canViewReasonPresets||priv.canManageReasonPresets||priv.canAddDowntimeReasons||priv.canManageSettings))delete restrictedData.reasons;if(!(priv.canViewShiftSchedule||priv.canManageShiftSchedule||priv.canManageSettings)){delete restrictedData.shiftSchedule;delete restrictedData.shiftPresets;}if(!(priv.canViewDailyTasks||priv.canManageDailyTasks||priv.canManageSettings))delete restrictedData.dailyTaskPresets;if(!(priv.canViewStations||priv.canViewAssignments||priv.canManageAssignments||priv.canManageSettings))delete restrictedData.stationConfig;if(!priv.canViewReports)delete restrictedData.archive;if(hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view){const staffOnly:any={};for(const field of ["staffRoster","operatorProfiles","staffRoles","stationConfig"])if(Object.prototype.hasOwnProperty.call(restrictedData,field))staffOnly[field]=restrictedData[field];for(const field of Object.keys(restrictedData))delete restrictedData[field];Object.assign(restrictedData,staffOnly);}if(!priv.canViewBulletin)delete publicBank.bulletin;
+if(!priv.canViewSkips)delete publicBank.skips;
+if(!priv.canViewBooking&&!priv.canViewSkips)delete publicBank.bookings;
+else if(!priv.canViewBooking&&publicBank.bookings&&Array.isArray(publicBank.bookings.bookings))publicBank.bookings={bookings:redactBookingsForSkips(publicBank.bookings.bookings)};
 publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDashboards?(restrictedData.weeks||{}):{}};const {data:dailyOperators,error:dailyOperatorError}=await db.from("downtime_daily_operator_assignments").select("duty_date,operator_name,is_locked,assigned_by,assigned_at,locked_by,locked_at,updated_by,updated_at").order("duty_date",{ascending:false}).limit(400);if(dailyOperatorError)return json({error:"Daily operator register is unavailable"},503);const scopedDailyOperators=hasCanonicalIdentity&&!isRootAuthority&&!moduleRights.DOWNTIME.view?[]:(dailyOperators||[]);publicBank.dailyOperators=scopedDailyOperators;return json({payload:publicBank,dailyOperators:scopedDailyOperators,user:safeUser({...currentUser,rootsAuthority,yardRolePermissions:resolvedYardRole?.departments||null}),version:row?.version||0,updatedAt:row?.updated_at});}
  if(action==="save-state"){
    if(!priv.canEditTracker)return json({error:"Permission denied"},403);
