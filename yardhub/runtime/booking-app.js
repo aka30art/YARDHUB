@@ -295,11 +295,17 @@ function render(){
  const overdueStrong=counts.OVERDUE>0?'<strong style="color:#ff9d8f">'+counts.OVERDUE+'</strong>':'<strong>'+counts.OVERDUE+'</strong>';
  host.innerHTML='<div class="gatelog-screen booking-screen">'
   +heroHtml()
-  +'<div class="gatelog-toolbar booking-stats"><div class="gatelog-kpis">'
+  // Round 5 (5 Dec 2026): one row of three tiles — UPCOMING, ON HIRE,
+  // OVERDUE. The COMPLETED tile is gone (completed bookings live in
+  // SKIPS SETTINGS → PAST BOOKINGS). The inline 3-column grid wins
+  // outright over the shared 2-column rule (.gatelog-kpis in
+  // gatelog-app.css); each tile is min-width:0, so three fit a phone
+  // width in one row. The three that remain are still buttons opening
+  // their status pop-ups.
+  +'<div class="gatelog-toolbar booking-stats"><div class="gatelog-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
   +'<button type="button" class="gatelog-kpi" data-booking-tile="UPCOMING" aria-label="Show upcoming bookings"><strong>'+counts.UPCOMING+'</strong><span>UPCOMING</span></button>'
   +'<button type="button" class="gatelog-kpi" data-booking-tile="ON HIRE" aria-label="Show bookings on hire"><strong>'+counts['ON HIRE']+'</strong><span>ON HIRE</span></button>'
   +'<button type="button" class="gatelog-kpi" data-booking-tile="OVERDUE" aria-label="Show overdue bookings">'+overdueStrong+'<span>OVERDUE</span></button>'
-  +'<button type="button" class="gatelog-kpi" data-booking-tile="COMPLETED" aria-label="Show completed bookings"><strong>'+counts.COMPLETED+'</strong><span>COMPLETED</span></button>'
   +'</div></div>'
   +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
   +(rights.create?'<div class="gatelog-toolbar-actions booking-main-actions"><button type="button" class="gatelog-action gatelog-action-primary" id="bookingNewBtn">＋ NEW BOOKING</button></div>':'')
@@ -337,12 +343,15 @@ function listHtml(rights,counts,shown,today){
  // bookings are opened. The Overdue chip turns red when > 0 (same inline
  // danger-palette style as the stat tile).
  const mainChips=['UPCOMING','ON HIRE','OVERDUE'].map(f=>{
-  const red=f==='OVERDUE'&&counts.OVERDUE>0?' style="color:#ff9d8f"':'';
-  return '<button type="button" class="gatelog-period-tab'+(filter===f?' is-active':'')+'" data-booking-filter="'+f+'" aria-pressed="'+(filter===f)+'"'+red+'>'+f+' ('+counts[f]+')</button>'}).join('');
+  const red=f==='OVERDUE'&&counts.OVERDUE>0?';color:#ff9d8f':'';
+  return '<button type="button" class="gatelog-period-tab'+(filter===f?' is-active':'')+'" data-booking-filter="'+f+'" aria-pressed="'+(filter===f)+'" style="flex:1 1 0;min-width:0;padding:9px 4px'+red+'">'+f+' ('+counts[f]+')</button>'}).join('');
  const activeCount=counts.UPCOMING+counts['ON HIRE']+counts.OVERDUE;
  const empty={UPCOMING:'No upcoming bookings.','ON HIRE':'Nothing on hire.','OVERDUE':'Nothing overdue — good.'}[filter]||'No bookings.';
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>BOOKINGS</h2><span class="gatelog-muted">'+today+' · '+activeCount+' ACTIVE BOOKING'+(activeCount===1?'':'S')+'</span></div>'
-  +'<div class="gatelog-register-body"><div class="gatelog-filters" role="group" aria-label="Filter bookings by status">'+mainChips+'</div>'
+  // Round 5 (5 Dec 2026): the three filter buttons sit in one row —
+  // flex-wrap:nowrap on the container (see the per-button flex below).
+  // Same counts, same yellow active state.
+  +'<div class="gatelog-register-body"><div class="gatelog-filters" style="flex-wrap:nowrap" role="group" aria-label="Filter bookings by status">'+mainChips+'</div>'
   +'<div class="field"><label for="bookingSearch">Search</label><input id="bookingSearch" type="search" placeholder="Customer name, size or type" value="'+esc(search)+'"></div>'
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
   +'<div class="gatelog-list" id="bookingList">'+(shown.length?shown.map(b=>bookingRow(b,today)).join(''):'<div class="gatelog-empty" role="status">'+empty+'</div>')+'</div>'
