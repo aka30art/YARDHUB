@@ -23,7 +23,7 @@
 .yard-hub-view-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:3px 0 18px}
 .yard-hub-view-toolbar h2{margin:0 0 5px;color:#fff;font-size:23px;font-weight:950}
 .yard-hub-view-toolbar p{max-width:560px}
-.yard-hub-primary,.yard-hub-secondary,.yard-hub-small-button{min-height:39px;padding:9px 13px;border:1px solid #e5c326;border-radius:8px;background:#f5cb18;color:#101c26;font-size:10px;font-weight:950;letter-spacing:.6px;white-space:nowrap}
+.yard-hub-primary,.yard-hub-secondary,.yard-hub-small-button{min-height:44px;padding:9px 13px;border:1px solid #e5c326;border-radius:8px;background:#f5cb18;color:#101c26;font-size:10px;font-weight:950;letter-spacing:.6px;white-space:nowrap}
 .yard-hub-secondary{border-color:#52677b;background:#152b3d;color:#e8eef3}
 .yard-hub-primary:disabled,.yard-hub-secondary:disabled,.yard-hub-small-button:disabled{cursor:not-allowed;opacity:.42}
 .yard-hub-tier-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -39,7 +39,7 @@
 .yard-hub-status{color:#86d6a5;font-size:9px;font-weight:950;letter-spacing:.8px}
 .yard-hub-status.off{color:#f09b90}
 .yard-hub-user-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
-.yard-hub-small-button{min-height:32px;padding:7px 10px;border-color:#5b7185;background:#132b3e;color:#f3f6f8;font-size:9px}
+.yard-hub-small-button{min-height:44px;padding:7px 10px;border-color:#5b7185;background:#132b3e;color:#f3f6f8;font-size:12px}
 .yard-hub-small-button.danger{border-color:#8f5651;color:#ffc0b8}
 .yard-hub-tier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .yard-hub-tier-card{min-width:0;padding:14px;border:1px solid #465d72;border-radius:12px;background:linear-gradient(145deg,#132b40,#0b1c2c)}
@@ -63,14 +63,15 @@
 .yard-hub-role-warning{margin:12px 0 0;padding:12px;border-left:3px solid #ff8f82;background:#3a1d1a;color:#ffc0b8;font-size:11px;line-height:1.5}
 .yard-hub-empty{padding:18px;color:#9eafbe}
 .yard-hub-user-modal{position:fixed;z-index:10000;inset:0;display:grid;place-items:center;padding:16px;background:#020912d9;overflow:auto}
+@media(max-width:520px){.yard-hub-user-modal{place-items:end center;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 .yard-hub-user-modal[hidden]{display:none}
-.yard-hub-user-form{display:grid;gap:13px;width:min(100%,480px);max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid #5a6f83;border-radius:14px;background:#0c1e2e;box-shadow:0 24px 70px #0009}
+.yard-hub-user-form{display:grid;gap:13px;width:min(100%,480px);max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:1px solid #5a6f83;border-radius:14px;background:#0c1e2e;box-shadow:0 24px 70px #0009}
 .yard-hub-user-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.yard-hub-user-modal-head span{color:#f5cb18;font-size:9px;font-weight:950;letter-spacing:1.5px}
+.yard-hub-user-modal-head span{color:#f5cb18;font-size:12px;font-weight:950;letter-spacing:1.5px}
 .yard-hub-user-modal-head h2{margin:5px 0 0;color:#fff;font-size:23px}
-.yard-hub-modal-close{width:35px;height:35px;border:1px solid #50667a;border-radius:8px;background:#152d40;color:#fff;font-size:24px}
-.yard-hub-user-form>label{display:grid;gap:6px;color:#aab9c6;font-size:9px;font-weight:950;letter-spacing:.9px}
-.yard-hub-user-form input:not([type="checkbox"]),.yard-hub-user-form select{width:100%;min-height:42px;padding:10px;border:1px solid #465d72;border-radius:8px;background:#071725;color:#f8fafb;font-size:13px}
+.yard-hub-modal-close{width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #50667a;border-radius:8px;background:#152d40;color:#fff;font-size:24px}
+.yard-hub-user-form>label{display:grid;gap:6px;color:#aab9c6;font-size:12px;font-weight:950;letter-spacing:.9px}
+.yard-hub-user-form input:not([type="checkbox"]),.yard-hub-user-form select{width:100%;min-height:44px;padding:10px;border:1px solid #465d72;border-radius:8px;background:#071725;color:#f8fafb;font-size:13px}
 .yard-hub-enabled-option{display:flex!important;align-items:center;grid-template-columns:auto 1fr}
 .yard-hub-enabled-option input{width:17px;height:17px;accent-color:#f5cb18}
 .yard-hub-protected-tier{display:grid;gap:4px;padding:11px;border:1px solid #465b70;border-radius:8px;background:#12293c}
@@ -78,6 +79,7 @@
 .yard-hub-protected-tier strong{color:#f7f8fa;font-size:13px}
 .yard-hub-protected-tier small{color:#91a5b6;font-size:10px;line-height:1.4}
 .yard-hub-user-modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.yard-hub-user-modal-actions .yardhub-danger-row{flex:1 1 100%}
 /* BATCH 1 (F-B4): keep SAVE visible while a long settings form scrolls — the same
    sticky pattern as the DOWNTIME entry modal, with the form's own background. */
 .yard-hub-user-modal-actions{position:sticky;bottom:0;padding-top:12px;background:linear-gradient(180deg,#0c1e2eee,#0c1e2e);z-index:2}
@@ -107,7 +109,9 @@
 .yard-hub-role-permission-head span{font-size:11px;color:#91a9b8}
 .yard-hub-role-permissions{display:grid;gap:8px}
 .yard-hub-role-permission-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(150px,220px);align-items:center;gap:12px;padding:10px;border:1px solid #304b5e;border-radius:10px;background:#0c1b26}
-.yard-hub-role-permission-row>strong{font-size:11px;color:#dce7ed}
+.yard-hub-role-permission-row>strong{font-size:12px;color:#dce7ed}
+.yardhub-role-explainer{grid-column:1/-1;margin:2px 0 0;color:#9eafbe;font-size:12px;line-height:1.5}
+.yardhub-role-levels-note{margin:12px 0 0;padding:12px;border-left:3px solid #e4c222;background:#132a3c;color:#c8d6df;font-size:12px;line-height:1.6}
 .yard-hub-role-level{display:block;min-width:0}
 .yard-hub-role-level select{width:100%;min-height:38px;padding:8px 10px;border:1px solid #38576b;border-radius:8px;background:#102332;color:#f3f7fa;font-size:11px;font-weight:850}
 .yard-hub-role-form{max-width:760px}
