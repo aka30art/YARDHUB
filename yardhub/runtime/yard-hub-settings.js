@@ -7,10 +7,10 @@
   const roleLabels={OWNER:'OWNER · ROOT',DEVACC:'DEVACC',ADMIN:'ADMIN',MANAGER:'MANAGER',SUPERVISOR:'SUPERVISOR',MECHANIC:'MECHANIC',USER:'USER',SPECTATOR:'SPECTATOR'};
   const sections=[{key:'floor',label:'STAFF MANAGEMENT'},{key:'checkSheets',label:'DAILY'},{key:'repairMaintenance',label:'REPAIRS & MAINTENANCE'},{key:'repairMaintenanceMachinery',label:'R&M MACHINERY'}];
   const modes=['NONE','READ','INPUT','EDIT'];
-  const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic','Bulletin'];
+  const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic','Bulletin','Skips','Booking'];
   const yardPermissionLevels=['OFF','READ ONLY','INPUT','EDIT','MANAGE'];
   // Visible names only: the stored department code stays the value everywhere.
-  const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic',Bulletin:'Bulletin Board (Bulletin)'};
+  const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic',Bulletin:'Bulletin Board (Bulletin)',Skips:'Skips (Skips)',Booking:'Booking (Booking)'};
   const yardDepartmentName=code=>yardDepartmentNames[code]||code;
   const yardLevelWords={'OFF':'no access','READ ONLY':'view only','INPUT':'view and add','EDIT':'view, add and edit','MANAGE':'full access'};
   const staffDepartmentRules={SCPL:{roles:['Main Operator','Picking Line Crew']},'R&M':{role:'Mechanic'},Management:{role:'Manager'},SCFL:{role:'Floor Crew'},Traffic:{role:'Gateman'}};
@@ -305,13 +305,15 @@
   // Audit fix E: preset levels for the six fixed roles (settings-api
   // worksiteRoleHomeLevels + bulletinPresetRow). Used to flag a stored role
   // whose matrix differs from the current preset — never to rewrite it.
+  // Audit fix E (extended): preset levels for the six fixed roles, now with
+  // the Skips/Booking rows (DESIGN §5.3). Display/diff only — never rewrites.
   const yardRolePresetLevels={
-    'Manager':{Management:'MANAGE',Bulletin:'MANAGE'},
-    'Mechanic':{'R&M':'EDIT',Bulletin:'INPUT'},
-    'Picking Line Crew':{SCPL:'INPUT',Bulletin:'INPUT'},
-    'Floor Crew':{SCFL:'INPUT',Bulletin:'INPUT'},
-    'Gateman':{Traffic:'EDIT',Bulletin:'INPUT'},
-    'Main Operator':{SCPL:'MANAGE',Bulletin:'INPUT'}
+    'Manager':{Management:'MANAGE',Bulletin:'MANAGE',Skips:'MANAGE',Booking:'MANAGE'},
+    'Mechanic':{'R&M':'EDIT',Bulletin:'INPUT',Skips:'INPUT',Booking:'READ ONLY'},
+    'Picking Line Crew':{SCPL:'INPUT',Bulletin:'INPUT',Skips:'OFF',Booking:'OFF'},
+    'Floor Crew':{SCFL:'INPUT',Bulletin:'INPUT',Skips:'OFF',Booking:'OFF'},
+    'Gateman':{Traffic:'EDIT',Bulletin:'INPUT',Skips:'READ ONLY',Booking:'READ ONLY'},
+    'Main Operator':{SCPL:'MANAGE',Bulletin:'INPUT',Skips:'READ ONLY',Booking:'READ ONLY'}
   };
   function yardRolePresetDifferences(role){
     const preset=yardRolePresetLevels[role?.name]||yardRolePresetLevels[Object.keys(yardRolePresetLevels).find(name=>name.toLowerCase()===String(role?.name||'').trim().toLowerCase())||''];
@@ -875,8 +877,10 @@
     return true;
   }
   // Shared by openYardRoleModal and refreshEditingRoleFromCatalogue: build
-  // the six-row working matrix, defaulting a missing Bulletin row to INPUT
+  // the eight-row working matrix, defaulting a missing Bulletin row to INPUT
   // (the resolver default) and remembering that the default was applied.
+  // A missing Skips or Booking row defaults to OFF (DESIGN §5.3) — no
+  // default flags are applied for those two rows.
   function permissionsForRoleModal(role){
     editingYardRoleBulletinDefaulted=!role||!(role.permissions||[]).some(item=>item.department==='Bulletin');
     return yardDepartments.map(department=>{
@@ -912,7 +916,7 @@
     if(saving||!isProtectedRoot())return;
     const name=String($('yardHubRoleName').value||'').trim(),description=String($('yardHubRoleDescription').value||'').trim(),status=String($('yardHubRoleStatus').value||'DRAFT');
     if(!name||name.length>80||description.length>500){setRoleModalError('Enter a valid WORKSITE ROLE name and description.');setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
-    if(workingYardRolePermissions.length!==6||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setRoleModalError('All six departments require a permission record.');setStatus('All six departments require a permission record.','error');return}
+    if(workingYardRolePermissions.length!==8||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setRoleModalError('All eight departments require a permission record.');setStatus('All eight departments require a permission record.','error');return}
     if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setRoleModalError('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.');setStatus('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.','error');return}
     if(editingYardRoleId){
       const storedRole=(state?.roleCatalogue||[]).find(role=>String(role.id)===String(editingYardRoleId));
@@ -937,7 +941,7 @@
         throw new Error('GitHub accepted the WORKSITE ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. WORKSITE ROLE is NOT confirmed as saved.');
       }
       $('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
-      setStatus('WORKSITE ROLE AND SIX-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('WORKSITE ROLE AND EIGHT-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
       setRoleModalError(error.message||'Unable to save WORKSITE ROLE.');
       setStatus(error.message||'Unable to save WORKSITE ROLE.','error');
