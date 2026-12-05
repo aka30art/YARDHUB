@@ -67,7 +67,7 @@ function ensureWorkspace(){let host=$('bookingWorkspace');if(host)return host;co
 function showHome(){const host=$('bookingWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
 let bookings=[],customers=[],inventory=[],settings={types:[],sizes:[]},version=0,loaded=false;
-let view='list',filter='UPCOMING',statusPop=null,search='',detailId=null,detailOpen=false,detailExpanded=false,createPrefill=null,createMode='pick',createOpen=false,editOpen=false,exchangeOpen=false;
+let view='list',filter='UPCOMING',statusPop=null,search='',detailId=null,detailOpen=false,detailExpanded=false,createPrefill=null,createMode='pick',createOpen=false,editOpen=false,exchangeOpen=false,collectChoiceOpen=false; // F-B2: DAMAGED / FINE choice showing in the detail pop-up.
 const FILTERS=['UPCOMING','ON HIRE','OVERDUE','COMPLETED','CANCELLED'];
 function activeBookingsFor(sizeYards,type){
  return bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sizeYards,10)&&String(b.type)===String(type));
@@ -495,10 +495,11 @@ function detailModalHtml(b,rights,today){
  if(rights.edit&&(status==='BOOKED'||status==='ON_HIRE'))actions+='<button type="button" class="gatelog-action" data-booking-edit="'+esc(b.id)+'">EDIT DATES / DETAILS</button>';
  // Permanent removal is offered ONLY for past bookings (COMPLETED /
  // CANCELLED) with BOOKING MANAGE. An ACTIVE booking never shows this
- // button — and the server refuses it with 409 if asked anyway. The red
- // is an inline style in the existing danger palette (#ff9d8f, as used
- // for the OVERDUE tile); there is no .danger rule for this modal.
- if((status==='COMPLETED'||status==='CANCELLED')&&rights.manage)actions+='<button type="button" class="gatelog-action" style="color:#ff9d8f" data-booking-delete="'+esc(b.id)+'">PERMANENTLY DELETE</button>';
+ // button — and the server refuses it with 409 if asked anyway. F-B8: it
+ // renders on its own row below the safe actions, with the shared
+ // .gatelog-modal-window .danger style (gatelog-app.css, Batch 1).
+ let deleteAction='';
+ if((status==='COMPLETED'||status==='CANCELLED')&&rights.manage)deleteAction='<button type="button" class="gatelog-action danger" style="width:100%" data-booking-delete="'+esc(b.id)+'">PERMANENTLY DELETE</button>';
  const stat=(label,value,extra)=>'<div class="gatelog-stat"><span>'+label+'</span><strong>'+value+'</strong>'+(extra||'')+'</div>';
  const summaryTiles=stat('CUSTOMER',esc(b.customerName||''),b.customerType?'<small>'+esc(String(b.customerType))+'</small>':'')
   +stat('SKIP',b.sizeYards+' yard '+esc(b.type||''))
@@ -527,7 +528,12 @@ function detailModalHtml(b,rights,today){
   +'<div class="gatelog-statistics-grid">'+summaryTiles+'</div>'
   +'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="bookingDetailExpand">'+(detailExpanded?'▴ FEWER DETAILS':'▾ MORE DETAILS')+'</button></div>'
   +(detailExpanded&&expanded.length?'<div class="gatelog-statistics-grid">'+expanded.join('')+'</div>':'')
-  +(actions?'<div class="gatelog-toolbar-actions">'+actions+'</div>':'')
+  +(collectChoiceOpen?'<div class="gatelog-form-actions gatelog-detail-actions"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action gatelog-action-primary" data-booking-collect-damaged>DAMAGED</button><button type="button" class="gatelog-action" data-booking-collect-fine>FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-booking-collect-cancel>CANCEL — DO NOT COLLECT</button></div>'
+   :(actions||deleteAction?'<div class="gatelog-form-actions gatelog-detail-actions">'
+    +(actions?'<div class="gatelog-toolbar-actions">'+actions+'</div>':'')
+    +(deleteAction?'<div>'+deleteAction+'</div>':'')
+    +'<button type="button" class="gatelog-action" style="width:100%" data-booking-close>DONE</button>'
+    +'</div>':''))
   +(editOpen?editFormHtml(b):'')
   +(exchangeOpen?exchangeFormHtml(b,today):'')
   +'</section></div>';
@@ -581,11 +587,13 @@ function wireDetailForm(detail,rights,today){
  const deliverBtn=document.querySelector('[data-booking-deliver]');
  if(deliverBtn)deliverBtn.onclick=async()=>{deliverBtn.disabled=true;try{await markDelivered(b.id);message('Booking marked delivered — now ON HIRE.');render()}catch(e){message(e.message||'Could not mark delivered.',true)}finally{deliverBtn.disabled=false}};
  const collectBtn=document.querySelector('[data-booking-collect]');
- if(collectBtn)collectBtn.onclick=async()=>{
-  const damaged=window.confirm('Skip came back damaged? OK = damaged (adds one to out of service), Cancel = fine (back to available).');
-  if(!window.confirm('Mark this booking collected?'))return;
-  collectBtn.disabled=true;
-  try{await markCollected(b.id,damaged);message(damaged?'Skip collected — one more out of service (damaged).':'Skip collected — back to available.');render()}catch(e){message(e.message||'Could not mark collected.',true)}finally{collectBtn.disabled=false}};
+ if(collectBtn)collectBtn.onclick=()=>{collectChoiceOpen=true;render();const first=document.querySelector('[data-booking-collect-damaged]');if(first)first.focus()};
+ const collectDamaged=document.querySelector('[data-booking-collect-damaged]');
+ if(collectDamaged)collectDamaged.onclick=async()=>{collectChoiceOpen=false;collectDamaged.disabled=true;try{await markCollected(b.id,true);message('Skip collected — one more out of service (damaged).');render()}catch(e){collectChoiceOpen=false;render();message(e.message||'Could not mark collected.',true)}finally{collectDamaged.disabled=false}};
+ const collectFine=document.querySelector('[data-booking-collect-fine]');
+ if(collectFine)collectFine.onclick=async()=>{collectChoiceOpen=false;collectFine.disabled=true;try{await markCollected(b.id,false);message('Skip collected — back to available.');render()}catch(e){collectChoiceOpen=false;render();message(e.message||'Could not mark collected.',true)}finally{collectFine.disabled=false}};
+ const collectCancel=document.querySelector('[data-booking-collect-cancel]');
+ if(collectCancel)collectCancel.onclick=()=>{collectChoiceOpen=false;render()};
  const cancelBtn=document.querySelector('[data-booking-cancel]');
  if(cancelBtn)cancelBtn.onclick=async()=>{
   const reason=window.prompt('Cancel this booking — type a reason:','');
@@ -601,7 +609,7 @@ function wireDetailForm(detail,rights,today){
   if(typed===null)return;
   if(typed!==b.customerName){alert('Removal cancelled — the typed name did not match.');return}
   deleteBtn.disabled=true;
-  try{await deleteBooking(b.id,typed);detailOpen=false;detailId=null;editOpen=false;exchangeOpen=false;render();message('Booking permanently removed.')}catch(e){message(e.message||'Could not remove the booking.',true)}finally{deleteBtn.disabled=false}};
+  try{await deleteBooking(b.id,typed);detailOpen=false;detailId=null;editOpen=false;exchangeOpen=false;collectChoiceOpen=false;render();message('Booking permanently removed.')}catch(e){message(e.message||'Could not remove the booking.',true)}finally{deleteBtn.disabled=false}};
  const editBtn=document.querySelector('[data-booking-edit]');
  if(editBtn)editBtn.onclick=()=>{editOpen=!editOpen;exchangeOpen=false;render()};
  const exchangeBtn=document.querySelector('[data-booking-exchange]');
@@ -623,7 +631,7 @@ function wireDetailForm(detail,rights,today){
   if(!window.confirm('Exchange to a '+sizeYards+' yard '+type+' skip, '+fmtDate(deliveryDate)+' to '+fmtDate(hireEndDate)+'? One action: this hire completes and the new booking starts.'))return;
   exConfirm.disabled=true;
   try{const created=await exchangeBooking(b.id,{sizeYards:sizeYards,type:type,deliveryDate:deliveryDate,hireEndDate:hireEndDate,damaged:$('bookingExchangeDamaged').checked});
-   exchangeOpen=false;detailId=created?created.id:detailId;detailOpen=true;detailExpanded=false;editOpen=false;
+   exchangeOpen=false;collectChoiceOpen=false;detailId=created?created.id:detailId;detailOpen=true;detailExpanded=false;editOpen=false;
    message(created?'Exchange saved — '+created.sizeYards+' yard '+created.type+' now booked until '+fmtDate(created.hireEndDate)+'.':'Exchange saved.');
    render();const closeBtn=$('bookingDetailClose');if(closeBtn)closeBtn.focus()}catch(e){message(e.message||'Could not exchange the booking.',true)}finally{exConfirm.disabled=false}};
  const exCancel=$('bookingExchangeCancel');if(exCancel)exCancel.onclick=()=>{exchangeOpen=false;render()};
@@ -670,11 +678,11 @@ function syncModalBodyClass(){
  document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||(types&&!types.hidden)||(sizes&&!sizes.hidden)||(stats&&!stats.hidden)||(owned&&!owned.hidden)||(inv&&!inv.hidden)||d||st||c));
 }
 function openDetail(id){
- detailId=id;detailOpen=true;detailExpanded=false;editOpen=false;exchangeOpen=false;render();
+ detailId=id;detailOpen=true;detailExpanded=false;editOpen=false;exchangeOpen=false;collectChoiceOpen=false;render();
  const closeBtn=$('bookingDetailClose');if(closeBtn)closeBtn.focus();
 }
 function closeDetail(){
- detailOpen=false;editOpen=false;exchangeOpen=false;render();
+ detailOpen=false;editOpen=false;exchangeOpen=false;collectChoiceOpen=false;render();
 }
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;

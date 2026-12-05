@@ -67,6 +67,7 @@ function showHome(){const host=$('skipsWorkspace');if(host)host.hidden=true;docu
 let inventory=[],settings={types:[],sizes:[]},bookings=[],version=0,loaded=false;
 let view='summary',sizeFilter='ALL',typeFilter='ALL',tileFilter='ALL';
 let ownedGroup=null;
+let collectChoiceId=null; // F-B2: booking id whose DAMAGED / FINE choice is showing.
 function activeBookingsFor(sizeYards,type){
  return bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sizeYards,10)&&String(b.type)===String(type));
 }
@@ -249,8 +250,10 @@ function rentedHtml(bRights,today,sizeFilter){
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>RENTED SKIPS</h2><span class="gatelog-muted">'+rows.length+' out on hire · size + due date only</span></div>'
   +'<div class="gatelog-register-body"><div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" data-skips-view="summary">← SUMMARY</button></div>'
   +(rows.length?rows.map(r=>'<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+r.sizeYards+' yard '+esc(r.type)+'</strong><span>Due back '+fmtDate(r.hireEndDate)+' · '+esc(r.daysLabel)+'</span></div><div class="gatelog-row-side">'
-   +(bRights.create?'<button type="button" class="gatelog-action" data-skips-collect="'+esc(r.bookingId)+'">MARK COLLECTED</button>':'')
-   +'</div></article>').join(''):'<div class="gatelog-empty" role="status">No skips out on hire.</div>')
+   +(bRights.create&&collectChoiceId!==r.bookingId?'<button type="button" class="gatelog-action" data-skips-collect="'+esc(r.bookingId)+'">MARK COLLECTED</button>':'')
+   +'</div>'
+   +(bRights.create&&collectChoiceId===r.bookingId?'<div style="grid-column:1/-1;display:grid;gap:8px"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action gatelog-action-primary" data-skips-collect-damaged="'+esc(r.bookingId)+'">DAMAGED</button><button type="button" class="gatelog-action" data-skips-collect-fine="'+esc(r.bookingId)+'">FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-skips-collect-cancel>CANCEL — DO NOT COLLECT</button></div>':'')
+   +'</article>').join(''):'<div class="gatelog-empty" role="status">No skips out on hire.</div>')
   +'</div></section>';
 }
 function wireAvailable(bRights){
@@ -262,13 +265,22 @@ function wireAvailable(bRights){
  }});
 }
 function wireRented(bRights){
- document.querySelectorAll('[data-skips-collect]').forEach(btn=>{btn.onclick=async()=>{
+ // F-B2: MARK COLLECTED opens the labelled DAMAGED / FINE choice in the row — no
+ // native confirm. One tap on DAMAGED or FINE does the whole collection.
+ document.querySelectorAll('[data-skips-collect]').forEach(btn=>{btn.onclick=()=>{
+  collectChoiceId=btn.dataset.skipsCollect;render();
+  const first=document.querySelector('[data-skips-collect-damaged]');if(first)first.focus();
+ }});
+ const runCollect=async(choiceBtn,bookingId,damaged)=>{
   if(!bRights.create){alert('BOOKING INPUT permission is required to mark a skip collected.');return}
   if(!window.BOOKING||typeof window.BOOKING.markCollected!=='function'){alert('The BOOKING module is not loaded yet. Refresh and try again.');return}
-  const damaged=window.confirm('Skip came back damaged? OK = damaged (adds one to out of service), Cancel = fine (back to available).');
-  btn.disabled=true;
-  try{await window.BOOKING.markCollected(btn.dataset.skipsCollect,damaged);await load();message(damaged?'Skip collected — one more out of service (damaged).':'Skip collected — back to available.')}catch(e){message(e.message||'Skip could not be collected.',true)}finally{btn.disabled=false}
- }});
+  collectChoiceId=null;
+  choiceBtn.disabled=true;
+  try{await window.BOOKING.markCollected(bookingId,damaged);await load();message(damaged?'Skip collected — one more out of service (damaged).':'Skip collected — back to available.')}catch(e){message(e.message||'Skip could not be collected.',true)}finally{choiceBtn.disabled=false}
+ };
+ document.querySelectorAll('[data-skips-collect-damaged]').forEach(btn=>{btn.onclick=()=>runCollect(btn,btn.dataset.skipsCollectDamaged,true)});
+ document.querySelectorAll('[data-skips-collect-fine]').forEach(btn=>{btn.onclick=()=>runCollect(btn,btn.dataset.skipsCollectFine,false)});
+ document.querySelectorAll('[data-skips-collect-cancel]').forEach(btn=>{btn.onclick=()=>{collectChoiceId=null;render()}});
 }
 // ---- SKIPS SETTINGS, round 2 (5 Dec 2026): the PR #44 settings pop-up
 // was one long scrolling list (TYPES + SIZES + OWNED COUNTS stacked), and
@@ -341,6 +353,8 @@ function showPopup(id){
 function hideAllSettingsModals(){SETTINGS_MODAL_IDS.forEach(id=>{const m=$(id);if(m)m.hidden=true})}
 function wireSettingsBack(){
  document.querySelectorAll('[data-settings-back]').forEach(b=>{b.onclick=()=>backToSettingsHub()});
+ // F-B6: CLOSE SETTINGS closes the whole settings stack outright.
+ document.querySelectorAll('[data-settings-close]').forEach(b=>{b.onclick=()=>closeSettings()});
 }
 function backToSettingsHub(){presetAddOpen={types:false,sizes:false};inventoryAddOpen=false;hideAllSettingsModals();renderSettingsHub();showPopup('skipsSettingsModal')}
 // ---- Settings hub: TYPES, SIZES, INVENTORY, STATISTICS. (Round 6:
@@ -410,8 +424,8 @@ function typesBodyHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
  const typeTiles=settings.types.map(tp=>{
   const used=inventory.filter(r=>String(r.type)===tp).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&String(b.type)===tp).length;
-  return '<div class="gatelog-kpi skips-preset-tile" style="position:relative;padding-bottom:46px;min-height:132px"><strong style="overflow-wrap:anywhere">'+esc(tp)+'</strong><span>'+ownedForType(tp)+' owned · used by '+used+'</span><button type="button" class="gatelog-modal-close" style="position:absolute;right:8px;bottom:8px;width:30px;height:30px;font-size:20px;line-height:1;padding:0" data-preset-remove="type" data-preset-value="'+esc(tp)+'" aria-label="Remove type '+esc(tp)+'">×</button></div>'}).join('');
- return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
+  return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+esc(tp)+'</strong><span>'+ownedForType(tp)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="width:100%;min-height:44px;margin-top:12px" data-preset-remove="type" data-preset-value="'+esc(tp)+'" aria-label="Remove type '+esc(tp)+'">REMOVE</button></div>'}).join('');
+ return '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-back>‹ BACK TO SETTINGS</button><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>'
   +'<button type="button" class="gatelog-action gatelog-action-primary" id="skipsShowAddTypeBtn" style="width:100%;padding:16px 12px;font-size:14px;margin-top:12px">ADD NEW TYPE</button>'
   +(presetAddOpen.types?'<div class="field"><label for="skipsNewType">Add a type</label><input id="skipsNewType" maxlength="30" placeholder="Type name"></div><button type="button" class="gatelog-action" id="skipsAddTypeBtn">ADD TYPE</button>':'')
   +(typeTiles?'<div class="gatelog-kpis" style="margin-top:12px">'+typeTiles+'</div>':'<p class="gatelog-muted">No types yet.</p>')
@@ -422,8 +436,8 @@ function sizesBodyHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
  const sizeTiles=settings.sizes.map(sz=>{
   const used=inventory.filter(r=>parseInt(r.sizeYards,10)===parseInt(sz,10)).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sz,10)).length;
-  return '<div class="gatelog-kpi skips-preset-tile" style="position:relative;padding-bottom:46px;min-height:132px"><strong style="overflow-wrap:anywhere">'+sz+' yard</strong><span>'+ownedForSize(sz)+' owned · used by '+used+'</span><button type="button" class="gatelog-modal-close" style="position:absolute;right:8px;bottom:8px;width:30px;height:30px;font-size:20px;line-height:1;padding:0" data-preset-remove="size" data-preset-value="'+sz+'" aria-label="Remove '+sz+' yard size">×</button></div>'}).join('');
- return '<button type="button" class="gatelog-action" data-settings-back>‹ BACK TO SETTINGS</button>'
+  return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+sz+' yard</strong><span>'+ownedForSize(sz)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="width:100%;min-height:44px;margin-top:12px" data-preset-remove="size" data-preset-value="'+sz+'" aria-label="Remove '+sz+' yard size">REMOVE</button></div>'}).join('');
+ return '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-back>‹ BACK TO SETTINGS</button><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>'
   +'<button type="button" class="gatelog-action gatelog-action-primary" id="skipsShowAddSizeBtn" style="width:100%;padding:16px 12px;font-size:14px;margin-top:12px">ADD NEW SIZE</button>'
   +(presetAddOpen.sizes?'<div class="field"><label for="skipsNewSize">Add a size (whole yards, 1–60)</label><input id="skipsNewSize" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Yards"></div><button type="button" class="gatelog-action" id="skipsAddSizeBtn">ADD SIZE</button>':'')
   +(sizeTiles?'<div class="gatelog-kpis" style="margin-top:12px">'+sizeTiles+'</div>':'<p class="gatelog-muted">No sizes yet.</p>')
@@ -668,9 +682,11 @@ function ownedBodyHtml(g){
  if(!g)return '<p class="gatelog-muted">No inventory row selected.</p>';
  return '<p class="gatelog-muted">Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</p>'
   +'<div class="field"><label for="skipsOwnedEdit">Owned (how many of this size + type the yard owns)</label><input id="skipsOwnedEdit" type="text" inputmode="numeric" pattern="[0-9]*" value="'+g.owned+'"></div>'
-  +'<button type="button" class="gatelog-action" id="skipsOwnedSaveBtn">SAVE</button> '
-  +(g.outOfService>0?'<button type="button" class="gatelog-action" id="skipsOwnedRepairedBtn">MARK REPAIRED</button> ':'')
-  +'<button type="button" class="gatelog-action" id="skipsOwnedRemoveBtn">REMOVE</button>'
+  +'<div style="display:grid;gap:8px;margin-top:12px">'
+  +'<button type="button" class="gatelog-action gatelog-action-primary" id="skipsOwnedSaveBtn" style="width:100%;min-height:44px">SAVE</button>'
+  +(g.outOfService>0?'<button type="button" class="gatelog-action" id="skipsOwnedRepairedBtn" style="width:100%;min-height:44px">MARK REPAIRED</button>':'')
+  +'<button type="button" class="gatelog-action danger" id="skipsOwnedRemoveBtn" style="width:100%;min-height:44px;margin-top:8px">REMOVE</button>'
+  +'</div>'
   +'<p class="gatelog-muted">MARK REPAIRED returns one out-of-service unit of that size + type to service. REMOVE deletes the inventory row for that size + type (refused while it is rented).</p>';
 }
 

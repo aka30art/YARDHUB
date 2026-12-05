@@ -95,6 +95,12 @@
 .gatelog-custom-waste{margin:12px 0 0}
 .gatelog-custom-waste span{font-size:10px;color:#9eafbe;font-weight:850}
 .gatelog-form-actions{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap}
+/* BATCH 1 (F-B4): keep SAVE / CANCEL visible while a long form scrolls — the same
+   sticky pattern as the DOWNTIME entry modal, with the window's own background. */
+.gatelog-modal-window .gatelog-form-actions{position:sticky;bottom:0;z-index:2;margin-top:12px;padding-top:12px;background:linear-gradient(180deg,#142b3bee,#091722)}
+.gatelog-modal-window .gatelog-detail-actions{display:grid;gap:12px}
+/* BATCH 1 (F-B5/F-B8): a real danger style for REMOVE / PERMANENTLY DELETE inside the shared modal. */
+.gatelog-modal-window .gatelog-action.danger,.gatelog-screen .gatelog-modal-window .gatelog-action.danger{border-color:#874b43;color:#ff9d8f;background:#2b1a17}
 .gatelog-form-note{margin:0;color:#91a4b5;font-size:10px}
 .gatelog-form-error{padding:9px 11px;border-radius:8px;background:#351c20;color:#ffb7ad;font-size:12px}
 body.gatelog-modal-open{overflow:hidden}
@@ -236,6 +242,7 @@ body.gatelog-modal-open{overflow:hidden}
 .gatelog-admin-toolbar{display:flex;gap:9px;align-items:center;margin:0 0 12px}
 .gatelog-admin-toolbar .gatelog-search{flex:1;min-width:0}
 .gatelog-admin-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(min-width:521px){.gatelog-admin-row-actions [data-waste-remove]{margin-left:12px}}
 .gatelog-admin-row-actions button{min-height:40px}
 @media(max-width:520px){.gatelog-admin-toolbar{flex-direction:column;align-items:stretch}.gatelog-admin-toolbar button{width:100%}.gatelog-admin-row-actions button{flex:1}}
 
