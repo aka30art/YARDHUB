@@ -61,15 +61,20 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
 }
 
 // VEHICLE MANAGEMENT — simple vehicle register (WS PILOT / YARDHUB).
-// Exactly what was specified 5 Dec 2026: Brand, Reg, Type (body/equipment
-// type), Size (GVW), Assigned driver, Availability, assignments,
-// inspections & documentation, and weekly mileage input by individual
-// drivers. Type, Size and Availability are free text the user fills in —
-// there is no built-in type list, size list or status list. Hero, tiles,
-// register and pop-ups reuse the gatelog/bulletin design system; zero
-// new CSS classes, zero embedded style blocks.
+// Round 2 (5 Dec 2026 23:44 GMT): top row of 3 tiles OFF ROAD /
+// AVAILABLE / ATTENTION (one flex row, no grid); SETTINGS presets for
+// BRAND / TYPE / SIZE (user-filled, start empty, mirroring SKIP
+// MANAGEMENT settings); add/edit picks Brand/Type/Size from presets,
+// Availability is an ON/OFF toggle (ON = on road), Mileage field +
+// REGISTER mileage column, Assigned driver from the STAFF database;
+// FLEET menu entry — one tile per vehicle, tap for a pop-up with the
+// registration details and the on/off-road toggle. Attention = existing
+// inspection/document due dates overdue or due within 30 days; check
+// names stay free text, no built-in check list.
 // Data: bank.vehicles = {vehicles:[], assignments:[], inspections:[],
-// mileage:[]}. The server records who entered each mileage reading.
+// mileage:[], presets:{brands:[],types:[],sizes:[]}}. The server
+// records who entered each mileage reading and sends a minimal
+// id+name driver list to Vehicles viewers only.
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
@@ -101,15 +106,42 @@ function message(text,isError){lastMessage={text:text||'',error:!!isError};const
 function ensureWorkspace(){let host=$('vehiclesWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='vehiclesWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
 function showHome(){const host=$('vehiclesWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
-let data={vehicles:[],assignments:[],inspections:[],mileage:[]};
-let version=0,loaded=false,view='register';
+let data={vehicles:[],assignments:[],inspections:[],mileage:[],presets:{brands:[],types:[],sizes:[]}};
+let drivers=[];
+let version=0,loaded=false,view='fleet',fleetFilter=null;
 const VIEWS=[
+ {key:'fleet',label:'FLEET'},
  {key:'register',label:'REGISTER'},
- {key:'availability',label:'AVAILABILITY'},
  {key:'assignments',label:'ASSIGNMENTS'},
  {key:'inspections',label:'INSPECTIONS & DOCUMENTATION'},
  {key:'mileage',label:'MILEAGE'}
 ];
+const ATTENTION_DAYS=30;
+function vehicleOnRoad(v){
+ if(v&&typeof v.onRoad==='boolean')return v.onRoad;
+ return !/off/i.test(String(v?.availability||''));
+}
+function attentionList(today){
+ const base=today||todayISO();
+ const limit=new Date(base+'T00:00:00Z');limit.setUTCDate(limit.getUTCDate()+ATTENTION_DAYS);
+ const limitStr=limit.toISOString().slice(0,10);
+ return data.inspections.filter(r=>isDateStr(r.dueDate)&&r.dueDate<=limitStr)
+  .slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate)));
+}
+function topCounts(today){
+ return {offRoad:data.vehicles.filter(v=>!vehicleOnRoad(v)).length,
+  available:data.vehicles.filter(v=>vehicleOnRoad(v)).length,
+  attention:attentionList(today).length};
+}
+function presetList(kind){
+ const list=data.presets?.[kind];
+ return Array.isArray(list)?list.filter(x=>String(x||'').trim()):[];
+}
+function driverName(v){return String(v?.assignedDriver||'').trim()||'Unassigned'}
+function mileageText(v){
+ const n=Number(v?.mileage);
+ return Number.isFinite(n)&&String(v?.mileage??'')!==''?n.toLocaleString('en-GB'):'—';
+}
 function vehicleById(id){return data.vehicles.find(v=>String(v.id)===String(id))||null}
 function vehicleLabel(record){
  const vehicle=vehicleById(record.vehicleId);
@@ -123,7 +155,8 @@ function applyResult(result){
   data={vehicles:Array.isArray(result.vehicleData.vehicles)?result.vehicleData.vehicles:[],
    assignments:Array.isArray(result.vehicleData.assignments)?result.vehicleData.assignments:[],
    inspections:Array.isArray(result.vehicleData.inspections)?result.vehicleData.inspections:[],
-   mileage:Array.isArray(result.vehicleData.mileage)?result.vehicleData.mileage:[]};
+   mileage:Array.isArray(result.vehicleData.mileage)?result.vehicleData.mileage:[],
+   presets:result.vehicleData.presets&&typeof result.vehicleData.presets==='object'?result.vehicleData.presets:{brands:[],types:[],sizes:[]}};
  }
  if(parseInt(result.version,10))version=parseInt(result.version,10);
 }
@@ -135,19 +168,111 @@ function heroHtml(){
   +'<div class="gatelog-hero-actions">'
   +'<button class="gatelog-hero-icon" id="vehiclesRefresh" type="button" data-yardhub-refresh aria-label="Refresh WS PILOT data" title="Refresh WS PILOT data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9M4.5 3.5V7.5h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M19.5 20.5v-4h-4"/></svg><span class="ws-head-word" aria-hidden="true">REFRESH</span></button>'
   +'<details class="gatelog-main-menu" id="vehiclesMainMenu"><summary class="gatelog-hero-icon gatelog-main-menu-trigger" aria-label="Open VEHICLE MANAGEMENT main menu" title="VEHICLE MANAGEMENT Main Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="ws-head-word" aria-hidden="true">MENU</span></summary>'
-  +'<nav class="gatelog-main-menu-panel" aria-label="VEHICLE MANAGEMENT Main Menu"><button id="vehiclesMenuRefresh" type="button">↻ &nbsp; REFRESH</button><button id="vehiclesMenuHome" type="button">⌂ &nbsp; HOME</button></nav></details>'
+  +'<nav class="gatelog-main-menu-panel" aria-label="VEHICLE MANAGEMENT Main Menu">'
+  +VIEWS.map(v=>'<button type="button" data-vehicles-menu-view="'+v.key+'">'+v.label+'</button>').join('')
+  +(vehiclesRights().manage?'<button id="vehiclesMenuSettings" type="button">⚙ &nbsp; SETTINGS</button>':'')
+  +'<button id="vehiclesMenuRefresh" type="button">↻ &nbsp; REFRESH</button><button id="vehiclesMenuHome" type="button">⌂ &nbsp; HOME</button></nav></details>'
   +'<button class="gatelog-hero-icon" id="vehiclesHome" type="button" aria-label="Return to WS PILOT" title="Return to WS PILOT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg><span class="ws-head-word" aria-hidden="true">HOME</span></button>'
   +'</div></div>'
   +'<div class="gatelog-hero-title"><h1 style="flex-wrap:wrap;column-gap:.18em;font-size:clamp(40px,11vw,76px)"><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">VEHICLE</span><span class="gatelog-title-light">MANAGEMENT</span></h1><p>VEHICLE REGISTER · ASSIGNMENTS, INSPECTIONS AND MILEAGE</p></div>'
   +'</header>';
 }
-function sectionTilesHtml(){
- const counts={register:data.vehicles.length,
-  availability:data.vehicles.filter(v=>String(v.availability||'').trim()).length,
-  assignments:data.assignments.length,inspections:data.inspections.length,mileage:data.mileage.length};
- return '<div class="gatelog-toolbar"><div class="gatelog-kpis" style="grid-template-columns:repeat(auto-fit,minmax(118px,1fr));flex:1 1 100%">'
-  +VIEWS.map(v=>'<button type="button" class="gatelog-kpi'+(view===v.key?' is-active':'')+'" data-vehicles-view="'+v.key+'" aria-pressed="'+(view===v.key)+'"><strong>'+counts[v.key]+'</strong><span>'+v.label+'</span></button>').join('')
+const VEHICLES_CSS='<style id="vehicles-round2-css">'
+ +'.gatelog-screen.vehicles-screen .vehicles-top-tiles{display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;width:100%;min-width:0}'
+ +'.gatelog-screen.vehicles-screen .vehicles-top-tiles .gatelog-kpi{flex:1 1 0;min-width:0;min-height:64px}'
+ +'.gatelog-screen.vehicles-screen .vehicles-fleet-tile{text-align:left;min-height:96px}'
+ +'.vehicles-toggle{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer}'
+ +'.vehicles-toggle input{position:absolute;opacity:0;width:1px;height:1px}'
+ +'.vehicles-toggle-track{flex:0 0 58px;width:58px;height:32px;border-radius:999px;background:#5a2d2d;border:1px solid #8a4a4a;position:relative;transition:background .15s}'
+ +'.vehicles-toggle-track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#f3f6fa;transition:left .15s}'
+ +'.vehicles-toggle input:checked + .vehicles-toggle-track{background:#1e5c38;border-color:#2e8a55}'
+ +'.vehicles-toggle input:checked + .vehicles-toggle-track::after{left:29px}'
+ +'.vehicles-toggle input:focus-visible + .vehicles-toggle-track{outline:3px solid #58a9ff;outline-offset:2px}'
+ +'.vehicles-toggle input:disabled + .vehicles-toggle-track{opacity:.55}'
+ +'.vehicles-toggle-state{font-weight:950;letter-spacing:.6px}'
+ +'</style>';
+function topTilesHtml(){
+ const counts=topCounts();
+ const tile=(key,count,label)=>'<button type="button" class="gatelog-kpi" data-vehicles-top="'+key+'" aria-label="'+label+': '+count+'"><strong>'+count+'</strong><span>'+label+'</span></button>';
+ return '<div class="gatelog-toolbar"><div class="vehicles-top-tiles">'
+  +tile('off',counts.offRoad,'OFF ROAD')
+  +tile('on',counts.available,'AVAILABLE')
+  +tile('attention',counts.attention,'ATTENTION')
   +'</div></div>';
+}
+function toggleHtml(id,onRoad,disabled){
+ return '<label class="vehicles-toggle" for="'+id+'">'
+  +'<input type="checkbox" id="'+id+'" role="switch" aria-label="On road / off road"'+(onRoad?' checked':'')+(disabled?' disabled':'')+'>'
+  +'<span class="vehicles-toggle-track" aria-hidden="true"></span>'
+  +'<span class="vehicles-toggle-state" data-toggle-state>'+(onRoad?'ON ROAD':'OFF ROAD')+'</span></label>';
+}
+function fleetHtml(rights){
+ let list=sortedVehicles();
+ if(fleetFilter==='on')list=list.filter(v=>vehicleOnRoad(v));
+ if(fleetFilter==='off')list=list.filter(v=>!vehicleOnRoad(v));
+ const filterNote=fleetFilter?'<div class="gatelog-message" role="status">Showing '+(fleetFilter==='on'?'AVAILABLE':'OFF ROAD')+' vehicles only. <button type="button" class="gatelog-action" id="vehiclesFleetShowAll" style="min-height:44px">SHOW ALL</button></div>':'';
+ if(!list.length)return filterNote+'<div class="gatelog-empty" role="status">'+(data.vehicles.length?'No vehicles in this list.':'No vehicles yet. Add one in REGISTER.')+'</div>';
+ return filterNote+'<div class="gatelog-kpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));flex:1 1 100%">'
+  +list.map(v=>{
+   const detail=[v.brand,v.type,v.size].filter(x=>String(x||'').trim()).join(' · ');
+   return '<button type="button" class="gatelog-kpi vehicles-fleet-tile" data-vehicle-open="'+esc(v.id)+'" aria-label="Open '+esc(v.reg)+'">'
+    +'<strong style="overflow-wrap:anywhere">'+esc(v.reg)+'</strong>'
+    +'<span>'+esc(detail||'—')+'</span>'
+    +'<span>Driver: '+esc(driverName(v))+' · Mileage: '+esc(mileageText(v))+'</span>'
+    +'<span>'+(vehicleOnRoad(v)?'● ON ROAD':'● OFF ROAD')+'</span></button>';
+  }).join('')+'</div>';
+}
+function openVehicleDetail(vehicle){
+ if(!vehicle)return;
+ const rights=vehiclesRights();
+ const canToggle=rights.edit||rights.manage;
+ ensureModal();
+ $('vehiclesModalTitle').textContent=String(vehicle.reg||'VEHICLE');
+ const lines=[
+  ['Brand',vehicle.brand],['Reg',vehicle.reg],['Type',vehicle.type],
+  ['Size (GVW)',vehicle.size],['Assigned driver',driverName(vehicle)],
+  ['Mileage',mileageText(vehicle)]
+ ];
+ $('vehiclesModalBody').innerHTML='<div id="vehiclesFormMessage" class="gatelog-message" role="status"></div>'
+  +lines.map(([label,value])=>'<div class="field"><label>'+esc(label)+'</label><div>'+esc(String(value??'').trim()||'—')+'</div></div>').join('')
+  +'<div class="field"><label>Availability</label>'+toggleHtml('vehiclesDetailToggle',vehicleOnRoad(vehicle),!canToggle)
+  +(canToggle?'':'<small class="gatelog-muted">Only EDIT or MANAGE can change this.</small>')+'</div>'
+  +'<div class="gatelog-form-actions"><button type="button" class="gatelog-action" id="vehiclesDetailClose" style="min-height:48px;width:100%">CLOSE</button></div>';
+ showModal();
+ $('vehiclesDetailClose').onclick=closeModal;
+ const toggle=$('vehiclesDetailToggle');
+ if(toggle&&canToggle)toggle.onchange=async()=>{
+  const wanted=toggle.checked;
+  toggle.disabled=true;
+  try{
+   const result=await window.DowntimeCentral.vehicleSetOnRoad(vehicle.id,wanted,version);
+   applyResult(result);render();
+   const fresh=vehicleById(vehicle.id);
+   if(fresh)openVehicleDetail(fresh);
+   message(wanted?'Vehicle is ON ROAD — available.':'Vehicle is OFF ROAD — not available.');
+  }catch(error){
+   toggle.checked=!wanted;toggle.disabled=false;
+   const msg=$('vehiclesFormMessage');
+   if(msg){msg.textContent=error.message||'Could not be saved.';msg.classList.add('error')}
+  }
+ };
+}
+function openAttention(){
+ const list=attentionList();
+ const today=todayISO();
+ ensureModal();
+ $('vehiclesModalTitle').textContent='ATTENTION';
+ $('vehiclesModalBody').innerHTML=(list.length
+  ?'<div class="gatelog-list">'+list.map(r=>{
+     const overdue=r.dueDate<today;
+     return '<article class="gatelog-row"><div><strong>'+esc(r.name)+' · '+esc(vehicleLabel(r))+'</strong>'
+      +'<small>Due: '+fmtDate(r.dueDate)+(overdue?' · OVERDUE':'')+'</small>'
+      +(r.notes?'<small>'+esc(r.notes)+'</small>':'')+'</div></article>';
+    }).join('')+'</div>'
+  :'<div class="gatelog-empty" role="status">Nothing due in the next '+ATTENTION_DAYS+' days.</div>')
+  +'<div class="gatelog-form-actions"><button type="button" class="gatelog-action" id="vehiclesAttentionClose" style="min-height:48px;width:100%">CLOSE</button></div>';
+ showModal();
+ $('vehiclesAttentionClose').onclick=closeModal;
 }
 function rowActionsHtml(buttons){
  if(!buttons.length)return '';
@@ -164,18 +289,8 @@ function registerHtml(rights){
   if(rights.manage)buttons.push('<button type="button" class="gatelog-action danger" data-vehicle-delete="'+esc(v.id)+'">DELETE</button>');
   return '<article class="gatelog-row"><div><strong>'+esc(v.brand)+' · '+esc(v.reg)+'</strong>'
    +(detail?'<small>'+esc(detail)+'</small>':'')
-   +'<small>Assigned driver: '+esc(v.assignedDriver||'—')+' · Availability: '+esc(v.availability||'Not set')+'</small></div>'
-   +rowActionsHtml(buttons)+'</article>';
- }).join('')+'</div>';
-}
-function availabilityHtml(rights){
- const list=sortedVehicles();
- if(!list.length)return '<div class="gatelog-empty" role="status">No vehicles yet. Add one in REGISTER first.</div>';
- return '<div class="gatelog-list">'+list.map(v=>{
-  const buttons=(rights.edit||rights.manage)?['<button type="button" class="gatelog-action" data-vehicle-edit="'+esc(v.id)+'">EDIT</button>']:[];
-  return '<article class="gatelog-row"><div><strong>'+esc(v.brand)+' · '+esc(v.reg)+'</strong>'
-   +'<small>Availability: '+esc(v.availability||'Not set')+'</small>'
-   +'<small>Assigned driver: '+esc(v.assignedDriver||'—')+'</small></div>'
+   +'<small>Assigned driver: '+esc(driverName(v))+' · '+(vehicleOnRoad(v)?'ON ROAD':'OFF ROAD')+'</small>'
+   +'<small>MILEAGE: '+esc(mileageText(v))+'</small></div>'
    +rowActionsHtml(buttons)+'</article>';
  }).join('')+'</div>';
 }
@@ -206,15 +321,16 @@ function render(){
  const rights=vehiclesRights();
  const heading=(VIEWS.find(v=>v.key===view)||VIEWS[0]).label;
  host.innerHTML='<div class="gatelog-screen vehicles-screen">'
+  +VEHICLES_CSS
   +heroHtml()
-  +(rights.view?sectionTilesHtml():'')
+  +(rights.view?topTilesHtml():'')
   +(rights.offline?'<div class="gatelog-message" role="status">You are offline — you can look, but vehicle changes need a connection.</div>':'')
   +'<div id="vehiclesMessage" class="gatelog-message" role="status"></div>'
   +(rights.view
    ?'<section class="gatelog-register"><div class="gatelog-register-heading"><h2>'+heading+'</h2><span class="gatelog-muted">'+data.vehicles.length+' vehicle'+(data.vehicles.length===1?'':'s')+'</span></div>'
     +'<div class="gatelog-register-body" style="padding:12px">'
-    +(view==='register'?registerHtml(rights)
-     :view==='availability'?availabilityHtml(rights)
+    +(view==='fleet'?fleetHtml(rights)
+     :view==='register'?registerHtml(rights)
      :recordSectionHtml(rights,view))
     +'</div></section>'
    :'<div class="gatelog-message" role="note">You do not have VEHICLE MANAGEMENT access for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.</div>')
@@ -229,7 +345,16 @@ function render(){
  const sessionUserEl=$('vehiclesSessionUser');
  if(sessionUserEl){const s=window.DowntimeCentral?.session;sessionUserEl.textContent=String(s?.user?.displayName||s?.user?.username||s?.username||s?.name||'—').toUpperCase()}
  $('vehiclesRefresh').onclick=()=>{load().catch(e=>message(e.message||'Vehicle Management could not be refreshed.',true))};
- host.querySelectorAll('[data-vehicles-view]').forEach(btn=>{btn.onclick=()=>{view=btn.dataset.vehiclesView;render()}});
+ host.querySelectorAll('[data-vehicles-menu-view]').forEach(btn=>{btn.onclick=()=>{view=btn.dataset.vehiclesMenuView;if(view==='fleet')fleetFilter=null;const m=$('vehiclesMainMenu');if(m)m.open=false;render()}});
+ const menuSettings=$('vehiclesMenuSettings');
+ if(menuSettings)menuSettings.onclick=()=>{const m=$('vehiclesMainMenu');if(m)m.open=false;openSettings()};
+ host.querySelectorAll('[data-vehicles-top]').forEach(btn=>{btn.onclick=()=>{
+  if(btn.dataset.vehiclesTop==='attention'){openAttention();return}
+  view='fleet';fleetFilter=btn.dataset.vehiclesTop;render();
+ }});
+ const showAll=$('vehiclesFleetShowAll');
+ if(showAll)showAll.onclick=()=>{fleetFilter=null;render()};
+ host.querySelectorAll('[data-vehicle-open]').forEach(btn=>{btn.onclick=()=>openVehicleDetail(vehicleById(btn.dataset.vehicleOpen))});
  const addVehicle=$('vehiclesAddVehicle');if(addVehicle)addVehicle.onclick=()=>openVehicleForm(null);
  const addAssignment=$('vehiclesAddAssignment');if(addAssignment)addAssignment.onclick=()=>openRecordForm('assignments');
  const addInspection=$('vehiclesAddInspection');if(addInspection)addInspection.onclick=()=>openRecordForm('inspections');
@@ -281,6 +406,10 @@ document.addEventListener('keydown',e=>{
 function fieldHtml(field){
  const id='vehiclesField_'+field.key;
  const required=field.required?'<span class="yardhub-required-tag">REQUIRED</span>':'';
+ if(field.type==='note')return '<div class="gatelog-message" role="note">'+esc(field.label)+'</div>';
+ if(field.type==='toggle'){
+  return '<div class="field"><label>'+esc(field.label)+'</label>'+toggleHtml(id,field.value===true,false)+'</div>';
+ }
  let control='';
  if(field.type==='select'){
   control='<select id="'+id+'">'+field.options.map(o=>'<option value="'+esc(o.value)+'"'+(String(o.value)===String(field.value||'')?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select>';
@@ -304,12 +433,18 @@ function openForm(title,fields,saveLabel,onSave){
   +'<button type="button" class="gatelog-action" id="vehiclesFormCancel" style="min-height:48px">CANCEL</button>'
   +'<button type="button" class="gatelog-action gatelog-action-primary" id="vehiclesFormSave" style="min-height:48px">'+esc(saveLabel)+'</button></div>';
  showModal();
+ body.querySelectorAll('.vehicles-toggle input').forEach(input=>{
+  input.onchange=()=>{
+   const state=input.closest('.vehicles-toggle')?.querySelector('[data-toggle-state]');
+   if(state)state.textContent=input.checked?'ON ROAD':'OFF ROAD';
+  };
+ });
  $('vehiclesFormCancel').onclick=closeModal;
  $('vehiclesFormSave').onclick=async()=>{
   const values={};
   for(const field of fields){
    const node=$('vehiclesField_'+field.key);
-   values[field.key]=node?node.value.trim():'';
+   values[field.key]=field.type==='toggle'?(node?node.checked:false):(node?node.value.trim():'');
    if(field.required&&!values[field.key]){
     const msg=$('vehiclesFormMessage');msg.textContent=field.label+' is required.';msg.classList.add('error');
     if(node)node.focus();return;
@@ -327,21 +462,136 @@ function openForm(title,fields,saveLabel,onSave){
 function vehicleOptions(){
  return sortedVehicles().map(v=>({value:v.id,label:String(v.brand||'')+' · '+String(v.reg||'')}));
 }
+function presetOptions(kind,current,emptyLabel){
+ const list=presetList(kind);
+ const options=[];
+ if(emptyLabel!==null)options.push({value:'',label:emptyLabel});
+ list.forEach(value=>options.push({value,label:value}));
+ const cur=String(current||'').trim();
+ if(cur&&!list.includes(cur))options.push({value:cur,label:cur+' (current)'});
+ return options;
+}
 function openVehicleForm(vehicle){
  const editing=!!vehicle;
- openForm(editing?'EDIT VEHICLE':'ADD VEHICLE',[
-  {key:'brand',label:'Brand',required:true,maxlength:80,value:vehicle?.brand||''},
-  {key:'reg',label:'Reg',required:true,maxlength:20,value:vehicle?.reg||''},
-  {key:'type',label:'Type',maxlength:80,value:vehicle?.type||''},
-  {key:'size',label:'Size (GVW)',maxlength:40,value:vehicle?.size||''},
-  {key:'assignedDriver',label:'Assigned driver',maxlength:80,value:vehicle?.assignedDriver||''},
-  {key:'availability',label:'Availability',maxlength:80,value:vehicle?.availability||''}
- ],editing?'SAVE VEHICLE':'ADD VEHICLE',async values=>{
+ const fields=[];
+ const brandPresets=presetList('brands'),typePresets=presetList('types'),sizePresets=presetList('sizes');
+ if(!brandPresets.length&&!String(vehicle?.brand||'').trim())fields.push({key:'brandNote',type:'note',label:'No brands set yet — add them in MENU → SETTINGS first.'});
+ fields.push({key:'brand',label:'Brand',type:'select',required:true,options:presetOptions('brands',vehicle?.brand,'SELECT BRAND'),value:vehicle?.brand||''});
+ fields.push({key:'reg',label:'Reg',required:true,maxlength:20,value:vehicle?.reg||''});
+ if(!typePresets.length&&!String(vehicle?.type||'').trim())fields.push({key:'typeNote',type:'note',label:'No types set yet — add them in MENU → SETTINGS.'});
+ fields.push({key:'type',label:'Type',type:'select',options:presetOptions('types',vehicle?.type,'Not set'),value:vehicle?.type||''});
+ if(!sizePresets.length&&!String(vehicle?.size||'').trim())fields.push({key:'sizeNote',type:'note',label:'No sizes set yet — add them in MENU → SETTINGS.'});
+ fields.push({key:'size',label:'Size (GVW)',type:'select',options:presetOptions('sizes',vehicle?.size,'Not set'),value:vehicle?.size||''});
+ const driverOptions=[{value:'',label:'Unassigned'}];
+ drivers.forEach(d=>driverOptions.push({value:String(d.id),label:String(d.name)}));
+ const currentDriverId=String(vehicle?.assignedDriverStaffId||'');
+ const currentDriverName=String(vehicle?.assignedDriver||'').trim();
+ let driverValue=currentDriverId;
+ if(currentDriverName&&!drivers.some(d=>String(d.id)===currentDriverId||String(d.name)===currentDriverName)){
+  driverOptions.push({value:'legacy:'+currentDriverName,label:currentDriverName+' (current)'});
+  driverValue='legacy:'+currentDriverName;
+ }else if(!currentDriverId&&currentDriverName){
+  const match=drivers.find(d=>String(d.name)===currentDriverName);
+  if(match)driverValue=String(match.id);
+ }
+ fields.push({key:'assignedDriverSelect',label:'Assigned driver',type:'select',options:driverOptions,value:driverValue});
+ fields.push({key:'mileage',label:'Mileage',type:'number',inputmode:'numeric',value:vehicle?.mileage??''});
+ fields.push({key:'onRoad',label:'Availability',type:'toggle',value:vehicle?vehicleOnRoad(vehicle):true});
+ openForm(editing?'EDIT VEHICLE':'ADD VEHICLE',fields,editing?'SAVE VEHICLE':'ADD VEHICLE',async values=>{
+  const selected=String(values.assignedDriverSelect||'');
+  const payload={
+   brand:values.brand,reg:values.reg,type:values.type,size:values.size,
+   assignedDriverStaffId:selected&&!selected.startsWith('legacy:')?selected:'',
+   assignedDriver:selected.startsWith('legacy:')?selected.slice(7):'',
+   mileage:values.mileage===''?null:Number(values.mileage),
+   onRoad:values.onRoad===true
+  };
   const result=editing
-   ?await window.DowntimeCentral.vehicleUpdate({vehicleId:vehicle.id,...values},version)
-   :await window.DowntimeCentral.vehicleCreate(values,version);
+   ?await window.DowntimeCentral.vehicleUpdate({vehicleId:vehicle.id,...payload},version)
+   :await window.DowntimeCentral.vehicleCreate(payload,version);
   applyResult(result);closeModal();render();
   message(editing?'Vehicle saved.':'Vehicle added.');
+ });
+}
+// ---- SETTINGS: hub + one pop-up per preset, mirroring SKIP MANAGEMENT ----
+const PRESET_KINDS={
+ brands:{kind:'brand',title:'BRAND',plural:'BRANDS',desc:'Preset vehicle brands',field:'brand',max:80},
+ types:{kind:'type',title:'TYPE',plural:'TYPES',desc:'Preset vehicle types',field:'type',max:80},
+ sizes:{kind:'size',title:'SIZE',plural:'SIZES',desc:'Preset vehicle sizes (GVW)',field:'size',max:40}
+};
+function openSettings(){
+ const rights=vehiclesRights();
+ ensureModal();
+ $('vehiclesModalTitle').textContent='VEHICLE MANAGEMENT SETTINGS';
+ if(!rights.manage){
+  $('vehiclesModalBody').innerHTML='<div class="gatelog-message" role="note">Settings need VEHICLE MANAGEMENT MANAGE.</div>';
+  showModal();return;
+ }
+ const card=(key,accent,icon)=>{const c=PRESET_KINDS[key];
+  return '<button type="button" class="settings-card '+accent+'" data-vehicles-settings-open="'+key+'"><span class="settings-card-icon" aria-hidden="true">'+icon+'</span><span class="settings-card-copy"><strong>'+c.plural+'</strong><small>'+c.desc+' · '+presetList(key).length+' set</small><em>VEHICLE MANAGEMENT SETTINGS</em></span><span class="settings-card-arrow">›</span></button>';};
+ $('vehiclesModalBody').innerHTML='<div class="settings-card-grid">'
+  +card('brands','settings-accent-yellow','B')
+  +card('types','settings-accent-cyan','T')
+  +card('sizes','settings-accent-violet','S')
+  +'</div><p class="gatelog-muted">Each setting opens in its own window. Presets start empty — add your own brands, types and sizes.</p>'
+  +'<div class="gatelog-form-actions"><button type="button" class="gatelog-action" id="vehiclesSettingsClose" style="min-height:44px;width:100%">CLOSE SETTINGS</button></div>';
+ showModal();
+ $('vehiclesModalBody').querySelectorAll('[data-vehicles-settings-open]').forEach(btn=>{
+  btn.onclick=()=>openPresetSetting(btn.dataset.vehiclesSettingsOpen);
+ });
+ $('vehiclesSettingsClose').onclick=closeModal;
+}
+function openPresetSetting(key){
+ const config=PRESET_KINDS[key];if(!config)return;
+ const rights=vehiclesRights();
+ ensureModal();
+ $('vehiclesModalTitle').textContent='VEHICLE MANAGEMENT - '+config.title;
+ const list=presetList(key);
+ const tiles=list.map(value=>{
+  const used=data.vehicles.filter(v=>String(v[config.field]||'')===value).length;
+  return '<div class="gatelog-kpi" style="min-height:110px"><strong style="overflow-wrap:anywhere;font-size:20px">'+esc(value)+'</strong><span>used by '+used+' vehicle'+(used===1?'':'s')+'</span>'
+   +'<button type="button" class="gatelog-action danger" style="width:100%;min-height:44px;margin-top:12px" data-preset-remove="'+esc(value)+'" aria-label="Remove '+esc(value)+'">REMOVE</button></div>';
+ }).join('');
+ $('vehiclesModalBody').innerHTML='<div id="vehiclesFormMessage" class="gatelog-message" role="status"></div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" id="vehiclesSettingsBack">‹ BACK TO SETTINGS</button>'
+  +'<button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" id="vehiclesSettingsClose2">CLOSE SETTINGS</button></div>'
+  +'<div class="field"><label for="vehiclesNewPreset">Add a '+config.title.toLowerCase()+'</label>'
+  +'<input id="vehiclesNewPreset" maxlength="'+config.max+'" placeholder="'+config.title+' name"></div>'
+  +'<button type="button" class="gatelog-action gatelog-action-primary" id="vehiclesAddPreset" style="width:100%;min-height:48px">ADD '+config.title+'</button>'
+  +(tiles?'<div class="gatelog-kpis" style="margin-top:12px">'+tiles+'</div>':'<p class="gatelog-muted">No '+config.plural.toLowerCase()+' yet.</p>')
+  +'<p class="gatelog-muted">A preset cannot be removed while a vehicle uses it — the server refuses and names the use.</p>';
+ showModal();
+ $('vehiclesSettingsBack').onclick=openSettings;
+ $('vehiclesSettingsClose2').onclick=closeModal;
+ const addBtn=$('vehiclesAddPreset');
+ addBtn.onclick=async()=>{
+  const input=$('vehiclesNewPreset');
+  const value=input?input.value.trim():'';
+  if(!value){const msg=$('vehiclesFormMessage');msg.textContent=config.title+' name is required.';msg.classList.add('error');if(input)input.focus();return}
+  addBtn.disabled=true;
+  try{
+   const result=await window.DowntimeCentral.vehiclesSettingsAddPreset(config.kind,value,version);
+   applyResult(result);openPresetSetting(key);render();message(config.title+' '+value+' added.');
+  }catch(error){
+   const msg=$('vehiclesFormMessage');
+   if(msg){msg.textContent=error.message||'Preset could not be added.';msg.classList.add('error')}
+   addBtn.disabled=false;
+  }
+ };
+ $('vehiclesModalBody').querySelectorAll('[data-preset-remove]').forEach(btn=>{
+  btn.onclick=async()=>{
+   const value=btn.dataset.presetRemove;
+   if(!(await window.yardhubConfirm({title:'Remove this preset?',body:'Remove the '+value+' '+config.title.toLowerCase()+' preset? It cannot be used for new vehicles afterwards.',confirmLabel:'REMOVE PRESET',danger:true})))return;
+   btn.disabled=true;
+   try{
+    const result=await window.DowntimeCentral.vehiclesSettingsRemovePreset(config.kind,value,version);
+    applyResult(result);openPresetSetting(key);render();message('Preset removed.');
+   }catch(error){
+    const msg=$('vehiclesFormMessage');
+    if(msg){msg.textContent=error.message||'Preset could not be removed.';msg.classList.add('error')}
+    btn.disabled=false;
+   }
+  };
  });
 }
 function openRecordForm(kind){
@@ -414,7 +664,9 @@ async function load(){
   data={vehicles:Array.isArray(raw?.vehicles)?raw.vehicles:[],
    assignments:Array.isArray(raw?.assignments)?raw.assignments:[],
    inspections:Array.isArray(raw?.inspections)?raw.inspections:[],
-   mileage:Array.isArray(raw?.mileage)?raw.mileage:[]};
+   mileage:Array.isArray(raw?.mileage)?raw.mileage:[],
+   presets:raw?.presets&&typeof raw.presets==='object'?raw.presets:{brands:[],types:[],sizes:[]}};
+  drivers=Array.isArray(result.payload?.vehicleDrivers)?result.payload.vehicleDrivers:[];
   version=parseInt(result.version,10)||version;loaded=true;render();
   if(offline)message('OFFLINE · CACHED DATA · READ ONLY — vehicle changes need a connection.',true);
  }catch(error){message(error.message||'Vehicle Management could not be loaded.',true);render()}
@@ -434,6 +686,7 @@ function open(){
  else show();
 }
 window.VEHICLES={open,showHome,render,load,rights:vehiclesRights,
+ onRoad:vehicleOnRoad,attentionList,topCounts,presetOptions,
  setVersion:v=>{version=parseInt(v,10)||0},
- setTestState:o=>{if(o.data)data=o.data;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.view)view=o.view}};
+ setTestState:o=>{if(o.data)data=o.data;if(o.drivers)drivers=o.drivers;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.view)view=o.view;if(o.fleetFilter!==undefined)fleetFilter=o.fleetFilter}};
 })();

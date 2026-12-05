@@ -389,7 +389,8 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     'Picking Line Crew':{SCPL:'INPUT',Bulletin:'INPUT',Skips:'OFF',Booking:'OFF'},
     'Floor Crew':{SCFL:'INPUT',Bulletin:'INPUT',Skips:'OFF',Booking:'OFF'},
     'Gateman':{Traffic:'EDIT',Bulletin:'INPUT',Skips:'READ ONLY',Booking:'READ ONLY'},
-    'Main Operator':{SCPL:'MANAGE',Bulletin:'INPUT',Skips:'READ ONLY',Booking:'READ ONLY'}
+    'Main Operator':{SCPL:'MANAGE',Bulletin:'INPUT',Skips:'READ ONLY',Booking:'READ ONLY'},
+    'Driver':{Vehicles:'EDIT'}
   };
   function yardRolePresetDifferences(role){
     const preset=yardRolePresetLevels[role?.name]||yardRolePresetLevels[Object.keys(yardRolePresetLevels).find(name=>name.toLowerCase()===String(role?.name||'').trim().toLowerCase())||''];
@@ -397,7 +398,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     const rows=Array.isArray(role.permissions)?role.permissions:[];
     const diffs=[];
     for(const department of yardDepartments){
-      if(department==='Vehicles')continue;
+      if(department==='Vehicles'&&!('Vehicles' in preset))continue;
       const row=rows.find(item=>item.department===department);
       // Effective stored level: missing Bulletin row resolves to INPUT, and
       // a Main Operator's SCPL row is overridden to MANAGE by the resolver.
