@@ -281,13 +281,14 @@ function wireRented(bRights){
 // user said "pop-up windows" explicitly twice. If panels are preferred
 // instead, say so — the hub entries and per-setting content stay the same,
 // only the container changes.
-// Hub entries are TYPES, SIZES, INVENTORY, STATISTICS and PAST BOOKINGS.
+// Hub entries are TYPES, SIZES, INVENTORY and STATISTICS. (Round 6,
+// 5 Dec 2026: PAST BOOKINGS was a fifth entry here in round 4 and
+// is removed — past bookings are BOOKING-only, reached from the
+// BOOKING menu, never from SKIPS settings.)
 // INVENTORY (round 4, 5 Dec 2026) is the owned-counts editor as a
 // SIZE | TYPE | AMOUNT table with ADD and EDIT at the top — the same
 // counts editor the SKIPS summary group tile opens, also reachable from
-// the tile ("in settings as well", not instead). PAST BOOKINGS opens
-// BOOKING's own past-bookings pop-up, so from SKIPS settings it takes
-// the user to BOOKING (see openPastFromSettings). Statistics is
+// the tile ("in settings as well", not instead). Statistics is
 // read-only, derived — see statsBodyHtml. All pop-ups reuse the GATELOG
 // .gatelog-modal pattern verbatim (gatelog-app.css); the hub cards reuse
 // Downtime's .settings-card pattern (index.html inline style, plain class
@@ -342,27 +343,25 @@ function wireSettingsBack(){
  document.querySelectorAll('[data-settings-back]').forEach(b=>{b.onclick=()=>backToSettingsHub()});
 }
 function backToSettingsHub(){presetAddOpen={types:false,sizes:false};inventoryAddOpen=false;hideAllSettingsModals();renderSettingsHub();showPopup('skipsSettingsModal')}
-// ---- Settings hub: TYPES, SIZES, INVENTORY, STATISTICS, PAST BOOKINGS.
+// ---- Settings hub: TYPES, SIZES, INVENTORY, STATISTICS. (Round 6:
+// PAST BOOKINGS removed — BOOKING-only, via the BOOKING menu.)
 function settingsHubHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIPS MANAGE.</div>';
  const card=(key,accent,icon,title,desc)=>'<button type="button" class="settings-card '+accent+'" data-settings-open="'+key+'"><span class="settings-card-icon" aria-hidden="true">'+icon+'</span><span class="settings-card-copy"><strong>'+title+'</strong><small>'+desc+'</small><em>SKIPS SETTINGS</em></span><span class="settings-card-arrow">›</span></button>';
- // Hub order (round 4): TYPES, SIZES, INVENTORY, STATISTICS, PAST
- // BOOKINGS. Accents repeat — there are only three accent rules
- // (yellow/cyan/violet; green has no rule, see round-2 recon) — so
- // INVENTORY shares cyan with SIZES and PAST BOOKINGS shares violet
- // with STATISTICS. PAST BOOKINGS only renders when BOOKING is loaded.
- const pastCard=(window.BOOKING&&typeof window.BOOKING.openStatusPop==='function')?card('past','settings-accent-violet','◷','PAST BOOKINGS','Completed and cancelled bookings'):'';
+ // Hub order (round 4, minus PAST BOOKINGS in round 6): TYPES,
+ // SIZES, INVENTORY, STATISTICS. Accents repeat — there are only
+ // three accent rules (yellow/cyan/violet; green has no rule, see
+ // round-2 recon) — so INVENTORY shares cyan with SIZES and
+ // STATISTICS takes violet on its own.
  return '<div class="settings-card-grid">'
   +card('types','settings-accent-yellow','T','TYPES','Preset skip types')
   +card('sizes','settings-accent-cyan','yd','SIZES','Preset skip sizes in yards')
   +card('inventory','settings-accent-cyan','▦','INVENTORY','Skip counts by size and type')
   +card('statistics','settings-accent-violet','%','STATISTICS','How many times each size was rented')
-  +pastCard
-  +'</div><p class="gatelog-muted">Each setting opens in its own window. Owned counts also live on the SKIPS summary — tap a group tile to edit them. Past bookings open in BOOKING.</p>';
+  +'</div><p class="gatelog-muted">Each setting opens in its own window. Owned counts also live on the SKIPS summary — tap a group tile to edit them.</p>';
 }
 function wireSettingsHub(){
  document.querySelectorAll('[data-settings-open]').forEach(btn=>{btn.onclick=()=>{
-  if(btn.dataset.settingsOpen==='past'){openPastFromSettings();return}
   openSettingsView(btn.dataset.settingsOpen);
  }});
 }
@@ -597,18 +596,6 @@ function openSettingsView(key){
  renderSettingModal(key);
  showPopup(SETTING_MODAL_IDS[key]);
 }
-// ---- PAST BOOKINGS in the hub (round 4): the pop-up itself is
-// BOOKING's own status pop-up, rendered inside the BOOKING screen — it
-// cannot show over the SKIPS screen. So the hub entry closes settings
-// and opens BOOKING with the PAST pop-up on top; closing the pop-up
-// leaves the user on the BOOKING list, not back in settings. The
-// pop-up, the delete rule and the four KPI tile pop-ups are unchanged.
-// If the pop-up should stay over settings instead, say so.
-function openPastFromSettings(){
- closeSettings();
- if(window.BOOKING&&typeof window.BOOKING.openStatusPop==='function')window.BOOKING.openStatusPop('PAST');
- if(window.BOOKING&&typeof window.BOOKING.open==='function')window.BOOKING.open();
-}
 // ---- openOwned(null) opens the INVENTORY pop-up with its add form
 // already open. (Round 5 removed the summary's empty-state ADD button,
 // so the first row is added only from settings → INVENTORY → ADD.)
@@ -763,7 +750,7 @@ function open(){
  const disabled=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;
  if(Array.isArray(disabled)&&disabled.map(v=>String(v).toUpperCase()).includes('SKIPS')){window.alert('SKIPS is disabled for this company by the platform administrator.');return}
  const hub=$('yardHub');if(!hub||hub.hidden)return;
- const show=()=>{ensureWorkspace();document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=true);$('skipsWorkspace').hidden=false;window.scrollTo({top:0,behavior:'instant'});return load().catch(e=>message(e.message,true))};
+ const show=()=>{if(window.BOOKING&&typeof window.BOOKING.showHome==='function')window.BOOKING.showHome();const bookingMsg=$('bookingMessage');if(bookingMsg){bookingMsg.textContent='';bookingMsg.classList.remove('error')}ensureWorkspace();document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=true);$('skipsWorkspace').hidden=false;window.scrollTo({top:0,behavior:'instant'});return load().catch(e=>message(e.message,true))};
  if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('skips',show).catch(()=>{});
  else show();
 }
