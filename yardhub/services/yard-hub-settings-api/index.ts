@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS } from "./_shared/yard-role-resolver.mjs";
+import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BOOKING_DEPARTMENT, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS, YARD_ROLE_SKIPS_DEPARTMENT } from "./_shared/yard-role-resolver.mjs";
 import { canAssignYardRoleToTarget, canInteractWithRootsTarget, resolveRootsAuthority, rootsCapabilities } from "./_shared/roots-authority.mjs";
 
 const allowedOrigin = "https://aka30art.github.io";
@@ -37,6 +37,21 @@ const bulletinPresetRow = (name: string) => {
   const isManager = name === "Manager";
   return { department: "Bulletin", can_view: true, can_enter: true, can_edit: isManager, can_manage: isManager };
 };
+// SKIPS / BOOKING preset rows (DESIGN §5.3, D4 — seed-only, like Bulletin):
+// Manager MANAGE/MANAGE; Mechanic Skips INPUT (condition/repair) and Booking
+// READ ONLY; Gateman and Main Operator READ ONLY/READ ONLY; Picking Line Crew
+// and Floor Crew OFF/OFF. There is no "Office" preset role; a manager sets
+// EDIT/EDIT for office staff deliberately in ACCESS AND RIGHTS. Existing
+// roles are stored data and are not rewritten by this preset.
+const skipsBookingPresetRows = (name: string) => {
+  const level = (name === "Manager" ? "MANAGE" : name === "Mechanic" ? "INPUT" : name === "Gateman" || name === "Main Operator" ? "READ ONLY" : "OFF");
+  const bookingLevel = (name === "Manager" ? "MANAGE" : name === "Mechanic" || name === "Gateman" || name === "Main Operator" ? "READ ONLY" : "OFF");
+  const flags = (lv: string) => ({ can_view: lv !== "OFF", can_enter: ["INPUT", "EDIT", "MANAGE"].includes(lv), can_edit: ["EDIT", "MANAGE"].includes(lv), can_manage: lv === "MANAGE" });
+  return [
+    { department: "Skips", ...flags(level) },
+    { department: "Booking", ...flags(bookingLevel) },
+  ];
+};
 const worksiteRoleHomeLevels: Record<string, "INPUT" | "EDIT" | "MANAGE"> = {
   "Manager": "MANAGE",
   "Mechanic": "EDIT",
@@ -64,7 +79,7 @@ const worksiteRolePresets = ([
   permissions: [...worksiteRoleDepartments.map(department => {
     const level = department === home ? worksiteRoleHomeLevels[name] : "OFF";
     return { department, ...levelFlags(level) };
-  }), bulletinPresetRow(name)],
+  }), bulletinPresetRow(name), ...skipsBookingPresetRows(name)],
 }));
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
@@ -417,7 +432,8 @@ Deno.serve(async (req: Request) => {
     }
     // Validate the matrix with the resolver's own level rule before calling
     // the RPC: only the five levels (OFF, READ ONLY, INPUT, EDIT, MANAGE) on
-    // the five departments plus the optional Bulletin row may be stored.
+    // the five departments plus the optional Bulletin, Skips and Booking rows
+    // may be stored.
     // A matrix that cannot resolve here can never resolve on read, so it is
     // refused with the exact department named instead of the RPC's generic
     // rejection. This does not weaken validation: EDIT and Bulletin remain
@@ -426,7 +442,7 @@ Deno.serve(async (req: Request) => {
       const seenDepartments = new Set<string>();
       for (const row of permissions as any[]) {
         const department = String(row?.department || "").trim();
-        if (!YARD_ROLE_DEPARTMENTS.includes(department as any) && department !== YARD_ROLE_BULLETIN_DEPARTMENT) return json({ error: "WORKSITE ROLE department is not in the approved department catalogue." }, 400);
+        if (!YARD_ROLE_DEPARTMENTS.includes(department as any) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT) return json({ error: "WORKSITE ROLE department is not in the approved department catalogue." }, 400);
         const departmentKey = department.toLocaleLowerCase("en-GB");
         if (seenDepartments.has(departmentKey)) return json({ error: "A WORKSITE ROLE can have only one permission record per department." }, 400);
         seenDepartments.add(departmentKey);
@@ -480,14 +496,15 @@ Deno.serve(async (req: Request) => {
       // (src/infrastructure/github-rpc-handlers.js, yard_role_save_definition):
       // the live app never calls Supabase for role saves — the Pages build
       // routes the RPC to that handler in the browser. Preserve its message
-      // verbatim. It accepts five or six permission rows (the five core
-      // departments plus the optional Bulletin row) and the EDIT level, so a
+      // verbatim. It accepts five to eight permission rows (the five core
+      // departments plus the optional Bulletin, Skips and Booking rows)
+      // and the EDIT level, so a
       // rejection here means the definition itself is invalid, not that EDIT
       // or Bulletin is unsupported. The old "try saving with no EDIT" advice
       // is removed: it could never distinguish anything, because the client
-      // always sends six rows.
+      // always sends eight rows.
       const rpcMessage = saveError?.message || "WORKSITE ROLE definition could not be saved.";
-      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Role-definition check rejected this save: " + rpcMessage + " The check accepts the EDIT level and the optional Bulletin row. Re-check the matrix — five core departments, each exactly once, every flag an explicit boolean — and try again." }, 409);
+      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Role-definition check rejected this save: " + rpcMessage + " The check accepts the EDIT level and the optional Bulletin, Skips and Booking rows. Re-check the matrix — five core departments, each exactly once, every flag an explicit boolean — and try again." }, 409);
       return json({ error: rpcMessage }, 409);
     }
     return json({ ok: true, role: saved });
