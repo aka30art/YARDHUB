@@ -650,6 +650,14 @@ body.overview-overlay-open{overflow:hidden}
 @media(max-width:760px){.bulletin-stats .gatelog-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bulletin-new-note-row{justify-content:stretch}
 .bulletin-new-note-row .gatelog-action{flex:1 1 auto;width:100%;min-width:0}
+/* SKIPS & BOOKING main-page buttons: centered, wide (5 Dec 2026). Same
+   .gatelog-period-tab / .gatelog-action styling, layout only. The inline
+   block loads before gatelog-app.css / yard-hub-visual-system.css, so
+   these win on specificity (0,3,0) / (0,4,0), not on order. */
+.skips-screen .gatelog-filters,.booking-screen .gatelog-filters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px}
+.skips-screen .gatelog-filters .gatelog-period-tab,.booking-screen .gatelog-filters .gatelog-period-tab{flex:1 1 140px;max-width:320px;min-height:44px}
+.skips-screen .gatelog-toolbar-actions.skips-main-actions,.booking-screen .gatelog-toolbar-actions.booking-main-actions{justify-content:center}
+.skips-screen .gatelog-toolbar-actions.skips-main-actions .gatelog-action,.booking-screen .gatelog-toolbar-actions.booking-main-actions .gatelog-action{flex:1 1 0;max-width:420px}
 .bulletin-register-body{padding:14px 16px}
 .bulletin-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
 .bulletin-filters::-webkit-scrollbar{display:none}
@@ -3037,8 +3045,8 @@ window.addEventListener('yardhub:github-connected',()=>{
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
 <script src="gatelog-app.js?v=20261129-4"></script>
 <script src="bulletin-board-app.js?v=20261203-2"></script>
-<script src="skips-app.js?v=20261204-1"></script>
-<script src="booking-app.js?v=20261204-1"></script>
+<script src="skips-app.js?v=20261205-1"></script>
+<script src="booking-app.js?v=20261205-1"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
