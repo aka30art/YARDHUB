@@ -937,6 +937,10 @@ Deno.serve(async(req)=>{
  // (staffId + name snapshot; minimal id+name list to Vehicles viewers
  // in get-state). Commit via direct conditional update, as
  // skips/bookings and bulletin do.
+ // Round 3 (6 Dec 2026): optional MOT date on the vehicle (motDate),
+ // validated as a date, kept through create/update, and shaped into
+ // get-state like the other vehicle fields. Expiry/flag logic lives in
+ // the client (motDate + 1 calendar year); the server stores the date.
  // __VEHICLES_PURE_BEGIN__
  const vehErr=(message,status)=>Object.assign(new Error(message),{status:status||400});
  const vehText=(value,label,max,required)=>{
@@ -950,7 +954,7 @@ Deno.serve(async(req)=>{
    if(!skipsIsDate(text))throw vehErr(label+" must be a valid date.",400);
    return text;};
  const vehOnRoad=(v)=>typeof v?.onRoad==="boolean"?v.onRoad:!String(v?.availability||"").toLowerCase().includes("off");
- const vehVehicleShape=(v)=>({id:String(v?.id||""),brand:String(v?.brand||""),reg:String(v?.reg||""),type:String(v?.type||""),size:String(v?.size||""),assignedDriver:String(v?.assignedDriver||""),assignedDriverStaffId:String(v?.assignedDriverStaffId||""),onRoad:vehOnRoad(v),availability:vehOnRoad(v)?"On road":"Off road",mileage:v?.mileage===null||v?.mileage===undefined||v?.mileage===""?null:(Number.isFinite(Number(v.mileage))?Number(v.mileage):null),createdAt:String(v?.createdAt||""),updatedAt:String(v?.updatedAt||""),createdBy:String(v?.createdBy||""),updatedBy:String(v?.updatedBy||"")});
+ const vehVehicleShape=(v)=>({id:String(v?.id||""),brand:String(v?.brand||""),reg:String(v?.reg||""),type:String(v?.type||""),size:String(v?.size||""),motDate:String(v?.motDate||""),assignedDriver:String(v?.assignedDriver||""),assignedDriverStaffId:String(v?.assignedDriverStaffId||""),onRoad:vehOnRoad(v),availability:vehOnRoad(v)?"On road":"Off road",mileage:v?.mileage===null||v?.mileage===undefined||v?.mileage===""?null:(Number.isFinite(Number(v.mileage))?Number(v.mileage):null),createdAt:String(v?.createdAt||""),updatedAt:String(v?.updatedAt||""),createdBy:String(v?.createdBy||""),updatedBy:String(v?.updatedBy||"")});
  const vehAssignmentShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),driver:String(r?.driver||""),date:String(r?.date||""),notes:String(r?.notes||""),createdAt:String(r?.createdAt||""),createdBy:String(r?.createdBy||"")});
  const vehInspectionShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),name:String(r?.name||""),date:String(r?.date||""),dueDate:String(r?.dueDate||""),notes:String(r?.notes||""),createdAt:String(r?.createdAt||""),createdBy:String(r?.createdBy||"")});
  const vehMileageShape=(r)=>({id:String(r?.id||""),vehicleId:String(r?.vehicleId||""),vehicleLabel:String(r?.vehicleLabel||""),driver:String(r?.driver||""),weekStarting:String(r?.weekStarting||""),mileage:Number(r?.mileage)||0,enteredBy:String(r?.enteredBy||""),enteredByName:String(r?.enteredByName||""),createdAt:String(r?.createdAt||"")});
@@ -987,6 +991,7 @@ Deno.serve(async(req)=>{
    reg:vehText(input.reg,"Reg",20,true),
    type:vehPresetValue(presets,"types",input.type,"Type",80,false,existing?.type),
    size:vehPresetValue(presets,"sizes",input.size,"Size (GVW)",40,false,existing?.size),
+   motDate:vehDate(input.motDate,"MOT",false),
    ...vehDriverFields(input,drivers,existing),
    onRoad,availability:onRoad?"On road":"Off road",
    mileage:vehMileageValue(input.mileage)};};
