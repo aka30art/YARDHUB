@@ -117,6 +117,43 @@ const VIEWS=[
  {key:'mileage',label:'MILEAGE'}
 ];
 const ATTENTION_DAYS=30;
+// MOT (round 3): the MOT date is the date of the MOT. Expiry is that date
+// + 1 calendar year (29 Feb rolls to 28 Feb in a non-leap year). A red
+// flag shows automatically when today is within 7 days before expiry
+// (expiry day itself counts as due) or past expiry, and clears itself as
+// soon as a new MOT date is entered. The flag never flips on/off-road.
+const MOT_FLAG_DAYS=7;
+function motExpiryDate(motDate){
+ if(!isDateStr(motDate))return '';
+ const d=new Date(motDate+'T00:00:00Z');
+ const year=d.getUTCFullYear()+1,month=d.getUTCMonth();
+ const lastDay=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+ return year+'-'+pad2(month+1)+'-'+pad2(Math.min(d.getUTCDate(),lastDay));
+}
+function motStatus(vehicle,today){
+ const motDate=String(vehicle?.motDate||'');
+ if(!isDateStr(motDate))return null;
+ const expiry=motExpiryDate(motDate);
+ const now=today||todayISO();
+ const daysLeft=Math.round((Date.parse(expiry+'T00:00:00Z')-Date.parse(now+'T00:00:00Z'))/86400000);
+ if(daysLeft<0)return {kind:'expired',motDate,expiry,daysOverdue:-daysLeft};
+ if(daysLeft<=MOT_FLAG_DAYS)return {kind:'due',motDate,expiry,daysLeft};
+ return null;
+}
+function motAttentionList(today){
+ return sortedVehicles().filter(v=>motStatus(v,today));
+}
+function motText(vehicle){
+ const motDate=String(vehicle?.motDate||'');
+ if(!isDateStr(motDate))return '—';
+ return fmtDate(motDate)+' · expires '+fmtDate(motExpiryDate(motDate));
+}
+function motFlagHtml(vehicle,today){
+ const status=motStatus(vehicle,today);
+ if(!status)return '';
+ if(status.kind==='expired')return '<span class="vehicles-mot-flag">MOT EXPIRED — expired '+esc(fmtDate(status.expiry))+'</span>';
+ return '<span class="vehicles-mot-flag">MOT DUE — expires '+esc(fmtDate(status.expiry))+'</span>';
+}
 function vehicleOnRoad(v){
  if(v&&typeof v.onRoad==='boolean')return v.onRoad;
  return !/off/i.test(String(v?.availability||''));
@@ -131,7 +168,7 @@ function attentionList(today){
 function topCounts(today){
  return {offRoad:data.vehicles.filter(v=>!vehicleOnRoad(v)).length,
   available:data.vehicles.filter(v=>vehicleOnRoad(v)).length,
-  attention:attentionList(today).length};
+  attention:attentionList(today).length+motAttentionList(today).length};
 }
 function presetList(kind){
  const list=data.presets?.[kind];
@@ -177,19 +214,31 @@ function heroHtml(){
   +'<div class="gatelog-hero-title"><h1 style="flex-wrap:wrap;column-gap:.18em;font-size:clamp(40px,11vw,76px)"><span class="gatelog-title-slash">/</span><span class="gatelog-title-main">VEHICLE</span><span class="gatelog-title-light">MANAGEMENT</span></h1><p>VEHICLE REGISTER · ASSIGNMENTS, INSPECTIONS AND MILEAGE</p></div>'
   +'</header>';
 }
+// Round 3 (6 Dec 2026 20:26 GMT): the round-2 toggle CSS lost the cascade
+// inside the modal — `.field label` (0,1,1, index.html line 33) beats
+// `.vehicles-toggle` (0,1,0) on display, so the label rendered as a block,
+// the track span stayed inline (width/height ignored, no visible track)
+// and the 24px knob sat on top of the state text. Every toggle rule below
+// is therefore also qualified with `.field` so it wins on specificity,
+// not on injection order (`.field input` (0,1,1) only tied the old input
+// rule). MOT (round 3): optional MOT date per vehicle (vehicle.motDate);
+// expiry is motDate + 1 calendar year; a red MOT DUE / MOT EXPIRED flag
+// shows automatically 7 days before expiry or past it. The flag never
+// changes on/off-road by itself.
 const VEHICLES_CSS='<style id="vehicles-round2-css">'
  +'.gatelog-screen.vehicles-screen .vehicles-top-tiles{display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;width:100%;min-width:0}'
  +'.gatelog-screen.vehicles-screen .vehicles-top-tiles .gatelog-kpi{flex:1 1 0;min-width:0;min-height:64px}'
  +'.gatelog-screen.vehicles-screen .vehicles-fleet-tile{text-align:left;min-height:96px}'
- +'.vehicles-toggle{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer}'
- +'.vehicles-toggle input{position:absolute;opacity:0;width:1px;height:1px}'
- +'.vehicles-toggle-track{flex:0 0 58px;width:58px;height:32px;border-radius:999px;background:#5a2d2d;border:1px solid #8a4a4a;position:relative;transition:background .15s}'
- +'.vehicles-toggle-track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#f3f6fa;transition:left .15s}'
- +'.vehicles-toggle input:checked + .vehicles-toggle-track{background:#1e5c38;border-color:#2e8a55}'
- +'.vehicles-toggle input:checked + .vehicles-toggle-track::after{left:29px}'
- +'.vehicles-toggle input:focus-visible + .vehicles-toggle-track{outline:3px solid #58a9ff;outline-offset:2px}'
- +'.vehicles-toggle input:disabled + .vehicles-toggle-track{opacity:.55}'
- +'.vehicles-toggle-state{font-weight:950;letter-spacing:.6px}'
+ +'.vehicles-toggle,.field label.vehicles-toggle{display:flex;align-items:center;gap:12px;min-height:52px;width:100%;box-sizing:border-box;margin:0;padding:0;cursor:pointer;color:#f4f7fa;text-transform:none;letter-spacing:.6px}'
+ +'.vehicles-toggle input,.field .vehicles-toggle input{position:absolute;opacity:0;width:1px;height:1px;min-width:0;padding:0;margin:0;border:0}'
+ +'.vehicles-toggle-track,.field .vehicles-toggle-track{flex:0 0 58px;width:58px;height:32px;box-sizing:border-box;border-radius:999px;background:#5a2d2d;border:1px solid #8a4a4a;position:relative;transition:background .15s}'
+ +'.vehicles-toggle-track::after,.field .vehicles-toggle-track::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#f3f6fa;transition:left .15s}'
+ +'.vehicles-toggle input:checked + .vehicles-toggle-track,.field .vehicles-toggle input:checked + .vehicles-toggle-track{background:#1e5c38;border-color:#2e8a55}'
+ +'.vehicles-toggle input:checked + .vehicles-toggle-track::after,.field .vehicles-toggle input:checked + .vehicles-toggle-track::after{left:29px}'
+ +'.vehicles-toggle input:focus-visible + .vehicles-toggle-track,.field .vehicles-toggle input:focus-visible + .vehicles-toggle-track{outline:3px solid #58a9ff;outline-offset:2px}'
+ +'.vehicles-toggle input:disabled + .vehicles-toggle-track,.field .vehicles-toggle input:disabled + .vehicles-toggle-track{opacity:.55}'
+ +'.vehicles-toggle-state,.field .vehicles-toggle-state{flex:1 1 auto;min-width:0;font-size:14px;font-weight:950;letter-spacing:.6px;color:#f4f7fa;white-space:nowrap}'
+ +'.gatelog-screen .vehicles-mot-flag,.gatelog-modal-window .vehicles-mot-flag{display:inline-block;margin-top:6px;padding:4px 8px;border:1px solid #c0503f;border-radius:6px;background:#4a1712;color:#ffb7ad;font-size:11px;font-weight:950;letter-spacing:.5px}'
  +'</style>';
 function topTilesHtml(){
  const counts=topCounts();
@@ -219,6 +268,8 @@ function fleetHtml(rights){
     +'<strong style="overflow-wrap:anywhere">'+esc(v.reg)+'</strong>'
     +'<span>'+esc(detail||'—')+'</span>'
     +'<span>Driver: '+esc(driverName(v))+' · Mileage: '+esc(mileageText(v))+'</span>'
+    +'<span>MOT: '+esc(motText(v))+'</span>'
+    +motFlagHtml(v)
     +'<span>'+(vehicleOnRoad(v)?'● ON ROAD':'● OFF ROAD')+'</span></button>';
   }).join('')+'</div>';
 }
@@ -231,10 +282,11 @@ function openVehicleDetail(vehicle){
  const lines=[
   ['Brand',vehicle.brand],['Reg',vehicle.reg],['Type',vehicle.type],
   ['Size (GVW)',vehicle.size],['Assigned driver',driverName(vehicle)],
-  ['Mileage',mileageText(vehicle)]
+  ['Mileage',mileageText(vehicle)],['MOT',motText(vehicle)]
  ];
  $('vehiclesModalBody').innerHTML='<div id="vehiclesFormMessage" class="gatelog-message" role="status"></div>'
   +lines.map(([label,value])=>'<div class="field"><label>'+esc(label)+'</label><div>'+esc(String(value??'').trim()||'—')+'</div></div>').join('')
+  +(motFlagHtml(vehicle)?'<div>'+motFlagHtml(vehicle)+'</div>':'')
   +'<div class="field"><label>Availability</label>'+toggleHtml('vehiclesDetailToggle',vehicleOnRoad(vehicle),!canToggle)
   +(canToggle?'':'<small class="gatelog-muted">Only EDIT or MANAGE can change this.</small>')+'</div>'
   +'<div class="gatelog-form-actions"><button type="button" class="gatelog-action" id="vehiclesDetailClose" style="min-height:48px;width:100%">CLOSE</button></div>';
@@ -259,17 +311,28 @@ function openVehicleDetail(vehicle){
 }
 function openAttention(){
  const list=attentionList();
+ const motList=motAttentionList();
  const today=todayISO();
  ensureModal();
  $('vehiclesModalTitle').textContent='ATTENTION';
- $('vehiclesModalBody').innerHTML=(list.length
-  ?'<div class="gatelog-list">'+list.map(r=>{
-     const overdue=r.dueDate<today;
-     return '<article class="gatelog-row"><div><strong>'+esc(r.name)+' · '+esc(vehicleLabel(r))+'</strong>'
-      +'<small>Due: '+fmtDate(r.dueDate)+(overdue?' · OVERDUE':'')+'</small>'
-      +(r.notes?'<small>'+esc(r.notes)+'</small>':'')+'</div></article>';
-    }).join('')+'</div>'
-  :'<div class="gatelog-empty" role="status">Nothing due in the next '+ATTENTION_DAYS+' days.</div>')
+ $('vehiclesModalBody').innerHTML=((motList.length||list.length)
+  ?(motList.length
+    ?'<div class="gatelog-list">'+motList.map(v=>{
+       const status=motStatus(v,today);
+       return '<article class="gatelog-row"><div><strong>'+esc(String(v.brand||'')+' '+String(v.reg||''))+'</strong>'
+        +'<small>MOT '+fmtDate(status.motDate)+' · expires '+fmtDate(status.expiry)+'</small>'
+        +motFlagHtml(v,today)+'</div></article>';
+      }).join('')+'</div>'
+    :'')
+   +(list.length
+    ?'<div class="gatelog-list">'+list.map(r=>{
+       const overdue=r.dueDate<today;
+       return '<article class="gatelog-row"><div><strong>'+esc(r.name)+' · '+esc(vehicleLabel(r))+'</strong>'
+        +'<small>Due: '+fmtDate(r.dueDate)+(overdue?' · OVERDUE':'')+'</small>'
+        +(r.notes?'<small>'+esc(r.notes)+'</small>':'')+'</div></article>';
+      }).join('')+'</div>'
+    :'')
+  :'<div class="gatelog-empty" role="status">Nothing due in the next '+ATTENTION_DAYS+' days and no MOT due in the next '+MOT_FLAG_DAYS+' days.</div>')
   +'<div class="gatelog-form-actions"><button type="button" class="gatelog-action" id="vehiclesAttentionClose" style="min-height:48px;width:100%">CLOSE</button></div>';
  showModal();
  $('vehiclesAttentionClose').onclick=closeModal;
@@ -290,7 +353,9 @@ function registerHtml(rights){
   return '<article class="gatelog-row"><div><strong>'+esc(v.brand)+' · '+esc(v.reg)+'</strong>'
    +(detail?'<small>'+esc(detail)+'</small>':'')
    +'<small>Assigned driver: '+esc(driverName(v))+' · '+(vehicleOnRoad(v)?'ON ROAD':'OFF ROAD')+'</small>'
-   +'<small>MILEAGE: '+esc(mileageText(v))+'</small></div>'
+   +'<small>MILEAGE: '+esc(mileageText(v))+'</small>'
+   +'<small>MOT: '+esc(motText(v))+'</small>'
+   +motFlagHtml(v)+'</div>'
    +rowActionsHtml(buttons)+'</article>';
  }).join('')+'</div>';
 }
@@ -496,6 +561,7 @@ function openVehicleForm(vehicle){
  }
  fields.push({key:'assignedDriverSelect',label:'Assigned driver',type:'select',options:driverOptions,value:driverValue});
  fields.push({key:'mileage',label:'Mileage',type:'number',inputmode:'numeric',value:vehicle?.mileage??''});
+ fields.push({key:'motDate',label:'MOT',type:'date',value:vehicle?.motDate||''});
  fields.push({key:'onRoad',label:'Availability',type:'toggle',value:vehicle?vehicleOnRoad(vehicle):true});
  openForm(editing?'EDIT VEHICLE':'ADD VEHICLE',fields,editing?'SAVE VEHICLE':'ADD VEHICLE',async values=>{
   const selected=String(values.assignedDriverSelect||'');
@@ -504,6 +570,7 @@ function openVehicleForm(vehicle){
    assignedDriverStaffId:selected&&!selected.startsWith('legacy:')?selected:'',
    assignedDriver:selected.startsWith('legacy:')?selected.slice(7):'',
    mileage:values.mileage===''?null:Number(values.mileage),
+   motDate:values.motDate||'',
    onRoad:values.onRoad===true
   };
   const result=editing
@@ -687,6 +754,7 @@ function open(){
 }
 window.VEHICLES={open,showHome,render,load,rights:vehiclesRights,
  onRoad:vehicleOnRoad,attentionList,topCounts,presetOptions,
+ motExpiryDate,motStatus,motAttentionList,motText,
  setVersion:v=>{version=parseInt(v,10)||0},
  setTestState:o=>{if(o.data)data=o.data;if(o.drivers)drivers=o.drivers;if(o.version!==undefined)version=parseInt(o.version,10)||0;if(o.view)view=o.view;if(o.fleetFilter!==undefined)fleetFilter=o.fleetFilter}};
 })();
