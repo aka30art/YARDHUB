@@ -1488,7 +1488,10 @@ function canAccessDowntimeModule(){const canonical=Boolean(centralUser?.userId||
 function canAccessGatelogModule(){const canonical=Boolean(centralUser?.userId||centralUser?.staffId);return !canonical||['DEV','DEV1','ADMIN'].includes(rootsAuthority())||hasAnyDepartmentPermission('Traffic')}
 // Modules disabled for this company by DEV ROOT (platform). Carried on the
 // company session (window.YARDHUB_ACTIVE_COMPANY.disabledModules); empty in
-// single-company mode. STAFF MANAGEMENT can never be in the list.
+// single-company mode. STAFF MANAGEMENT can never be in the list. A disabled
+// module's HUB tile is invisible (hidden), not just locked, so the company
+// sees only the modules enabled for it; the launch/open checks still refuse
+// a disabled module reached any other way.
 function platformDisabledModules(){const list=window.YARDHUB_ACTIVE_COMPANY?.disabledModules;return Array.isArray(list)?list.map(v=>String(v).toUpperCase()):[]}
 function isPlatformModuleDisabled(module){return platformDisabledModules().includes(String(module).toUpperCase())}
 function syncPlatformModuleAccess(){
@@ -1496,13 +1499,13 @@ function syncPlatformModuleAccess(){
   for(const [module,id] of Object.entries(tiles)){
     const tile=$(id);if(!tile)continue;
     if(!isPlatformModuleDisabled(module))continue;
-    tile.disabled=true;tile.classList.remove('yard-tile-active');tile.classList.add('yard-tile-locked');
+    tile.hidden=true;tile.disabled=true;tile.classList.remove('yard-tile-active');tile.classList.add('yard-tile-locked');
     const status=tile.querySelector('.yard-tile-status');if(status)status.textContent='DISABLED BY PLATFORM ADMIN';
   }
-  // DAILY is not built yet, so its tile is locked either way; show the
-  // platform reason when DEV ROOT has disabled it.
+  // DAILY is not built yet, so its tile is locked either way; hide it like
+  // the others when DEV ROOT has disabled it for this company.
   const daily=document.querySelector('.yard-grid .yard-tile[data-app="check-sheets"]');
-  if(daily&&isPlatformModuleDisabled('DAILY')){const status=daily.querySelector('.yard-tile-status');if(status)status.textContent='DISABLED BY PLATFORM ADMIN'}
+  if(daily&&isPlatformModuleDisabled('DAILY')){daily.hidden=true;const status=daily.querySelector('.yard-tile-status');if(status)status.textContent='DISABLED BY PLATFORM ADMIN'}
 }
 window.syncPlatformModuleAccess=syncPlatformModuleAccess;
 function syncDowntimeModuleAccess(){const tile=$('launchDowntimeBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('DOWNTIME');const allowed=canAccessDowntimeModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
