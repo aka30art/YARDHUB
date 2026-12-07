@@ -1,4 +1,4 @@
-import { createGitHubDataStore } from "../../src/infrastructure/github-data-store.js";
+import { createGitHubDataStore, fetchWithRequestTimeout, GITHUB_STILL_CONNECTING_MESSAGE, GITHUB_STILL_CONNECTING_MS } from "../../src/infrastructure/github-data-store.js";
 import { installGitHubEdgeRuntime } from "./github-edge-runtime.js";
 import { YARDHUB_PLATFORM_CONFIG } from "./platform-config.js";
 import { createRepositoryGuardedFetch, isProtectedRepository } from "../../src/platform/platform-guard.js";
@@ -13,6 +13,9 @@ const form=document.getElementById("yardhub-github-connect-form");
 const statusNodeNow=()=>document.getElementById("yardhub-github-connect-overlay")?.querySelector("[data-yardhub-github-status]");
 let activeRuntime=null;
 let activeStore=null;
+// Counts connect attempts: the still-connecting timer below only ever
+// writes while its own attempt is still the live one.
+let connectAttemptId=0;
 // Multi-company (platform) mode is OFF unless the Pages build injected a configuration.
 const platformConfig=YARDHUB_PLATFORM_CONFIG&&YARDHUB_PLATFORM_CONFIG.enabled===true?YARDHUB_PLATFORM_CONFIG:null;
 
@@ -72,7 +75,7 @@ function setEndpoints(){
   window.YARD_HUB_SETTINGS_API=base+"yard-hub-settings-api";
 }
 async function verifyPrivateRepository(connection,fetchImpl=nativeFetch){
-  const response=await fetchImpl("https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo),{
+  const response=await fetchWithRequestTimeout(fetchImpl,"https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo),{
     headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+connection.token,"X-GitHub-Api-Version":"2022-11-28"}
   });
   let metadata={};try{metadata=await response.json()}catch{}
@@ -85,7 +88,7 @@ async function verifyPrivateRepository(connection,fetchImpl=nativeFetch){
 async function verifyRepositoryWriteAccess(connection,fetchImpl=nativeFetch){
   // POST /git/blobs is permission-gated by the token's Contents: write scope.
   // It creates an unreferenced Git object only; no branch, ref or operational record changes.
-  const response=await fetchImpl("https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo)+"/git/blobs",{
+  const response=await fetchWithRequestTimeout(fetchImpl,"https://api.github.com/repos/"+encodeURIComponent(connection.owner)+"/"+encodeURIComponent(connection.repo)+"/git/blobs",{
     method:"POST",
     headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+connection.token,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
     body:JSON.stringify({content:"YARDHUB direct repository Contents write capability probe v1",encoding:"utf-8"})
@@ -105,7 +108,24 @@ async function verifyRepositoryWriteAccess(connection,fetchImpl=nativeFetch){
   }
   return result.sha;
 }
-async function connect(connection,{company=null}={}){
+// The connect overlay has no timeout of its own: if GitHub stops answering,
+// the last status used to stay frozen forever. After ~15 s this attempt says
+// it is still trying (no auto-reload: retrying on a stalled network can loop
+// the same hang). The timer only writes while this attempt is still the live
+// one and the connection has not succeeded; the finally clears it on every
+// exit, so a finished or failed attempt is never overwritten by a stale timer.
+async function connect(connection,options={}){
+  const attemptId=++connectAttemptId;
+  const stillConnectingTimer=setTimeout(()=>{
+    if(attemptId===connectAttemptId&&!window.YARDHUB_GITHUB_CONNECTED)status(GITHUB_STILL_CONNECTING_MESSAGE);
+  },GITHUB_STILL_CONNECTING_MS);
+  try{
+    return await connectInner(connection,options);
+  }finally{
+    clearTimeout(stillConnectingTimer);
+  }
+}
+async function connectInner(connection,{company=null}={}){
   if(!connection||!connection.owner||!connection.repo||!connection.token)throw new Error("Enter the private data repository and its fine-grained token.");
   if(platformConfig&&isProtectedRepository(connection.owner,connection.repo,{platform:platformConfig}))throw new Error("The platform registry and application repositories cannot be used for operational data.");
   // A company session may only ever talk to its own repository (enforced on every request).
@@ -163,30 +183,41 @@ async function connect(connection,{company=null}={}){
     }else if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("GitHub is offline and this device has no previously loaded WS PILOT data. Reconnect to load the shared repository.");
     else offline=true;
   }
-  // Company repositories created by the platform DEV ROOT name their own first OWNER
-  // (no automatic in-company DEV account). Single-company installs are unchanged.
-  globalThis.__YARDHUB_FIRST_OWNER_MODE__=company?"company":null;
-  const runtime=await installGitHubEdgeRuntime({
-    store,fetchImpl:nativeFetch,offline,
-    env:{DOWNTIME_CANONICAL_AUTH_READY:"true",DOWNTIME_IDENTITY_FINGERPRINT_SECRET:connection.token,...(company?{YARDHUB_FIRST_OWNER_MODE:"company"}:{})}
-  });
-  activeStore=store;activeRuntime=runtime;
-  // Publish connection state before any session-resume callback can run.
-  window.YARDHUB_GITHUB_STORE=store;
-  window.YARDHUB_GITHUB_RUNTIME=runtime;
-  window.YARDHUB_GITHUB_CONNECTED=true;
-  window.YARDHUB_GITHUB_OFFLINE=Boolean(offline);
-  window.YARDHUB_ACTIVE_COMPANY=company?Object.freeze({id:company.id,name:company.name,disabledModules:Array.isArray(company.disabledModules)?[...company.disabledModules]:[]}):null;
-  await window.DowntimeCentral.configureGitHubRuntime(runtime);
-  setEndpoints();
-  // Company tokens are never saved in plaintext browser storage (see platform-session.js).
-  if(!offline&&!company)saveConnection(connection);
-  hideOverlay();
-  if(offline)status("OFFLINE MODE · previously loaded shared data only · saves are not sent to GitHub");
-  else if(company)status("Signed in to company · "+company.name);
-  else status("Connected to private GitHub data repository · "+connection.owner+"/"+connection.repo);
-  window.dispatchEvent(new Event(offline?"yardhub:github-offline":"yardhub:github-connected"));
-  return {store,runtime,offline};
+  // A failure after the repository checks (edge runtime install, service
+  // imports, DowntimeCentral setup) used to rely on the caller to show it —
+  // and the restored-company path clears the session and reloads instead,
+  // so the user never saw the reason. Write the real message into the
+  // status first, then rethrow, so the frozen "Preparing…" text can never
+  // be the last thing the user sees, on any caller path.
+  try{
+    // Company repositories created by the platform DEV ROOT name their own first OWNER
+    // (no automatic in-company DEV account). Single-company installs are unchanged.
+    globalThis.__YARDHUB_FIRST_OWNER_MODE__=company?"company":null;
+    const runtime=await installGitHubEdgeRuntime({
+      store,fetchImpl:nativeFetch,offline,
+      env:{DOWNTIME_CANONICAL_AUTH_READY:"true",DOWNTIME_IDENTITY_FINGERPRINT_SECRET:connection.token,...(company?{YARDHUB_FIRST_OWNER_MODE:"company"}:{})}
+    });
+    activeStore=store;activeRuntime=runtime;
+    // Publish connection state before any session-resume callback can run.
+    window.YARDHUB_GITHUB_STORE=store;
+    window.YARDHUB_GITHUB_RUNTIME=runtime;
+    window.YARDHUB_GITHUB_CONNECTED=true;
+    window.YARDHUB_GITHUB_OFFLINE=Boolean(offline);
+    window.YARDHUB_ACTIVE_COMPANY=company?Object.freeze({id:company.id,name:company.name,disabledModules:Array.isArray(company.disabledModules)?[...company.disabledModules]:[]}):null;
+    await window.DowntimeCentral.configureGitHubRuntime(runtime);
+    setEndpoints();
+    // Company tokens are never saved in plaintext browser storage (see platform-session.js).
+    if(!offline&&!company)saveConnection(connection);
+    hideOverlay();
+    if(offline)status("OFFLINE MODE · previously loaded shared data only · saves are not sent to GitHub");
+    else if(company)status("Signed in to company · "+company.name);
+    else status("Connected to private GitHub data repository · "+connection.owner+"/"+connection.repo);
+    window.dispatchEvent(new Event(offline?"yardhub:github-offline":"yardhub:github-connected"));
+    return {store,runtime,offline};
+  }catch(error){
+    status(error?.message||"GitHub connection failed.",true);
+    throw error;
+  }
 }
 function valuesFromForm(){
   const data=new FormData(form);

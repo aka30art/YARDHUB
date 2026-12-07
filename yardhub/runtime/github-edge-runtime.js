@@ -1,6 +1,7 @@
 import { GITHUB_YARDHUB_RPC_HANDLERS } from "../../src/infrastructure/github-rpc-handlers.js";
 import { ensureGitHubDatabaseReady } from "../../src/infrastructure/github-database-bootstrap.js";
 import { createGitHubStorageClient } from "../../src/infrastructure/github-storage-client.js";
+import { GITHUB_REQUEST_TIMEOUT_MESSAGE, GITHUB_REQUEST_TIMEOUT_MS } from "../../src/infrastructure/github-data-store.js";
 
 const DEFAULT_FUNCTIONS = [
   "central-bank",
@@ -12,6 +13,21 @@ const DEFAULT_FUNCTIONS = [
   "yard-hub-settings-api"
 ];
 
+// A stalled bundle download used to hang sign-in forever: dynamic import()
+// has no timeout. Race each import against the same bound the data store
+// uses for GitHub requests, so a stall fails with the plain message instead.
+async function withImportTimeout(runImport, timeoutMs) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      runImport(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(GITHUB_REQUEST_TIMEOUT_MESSAGE)), timeoutMs); })
+    ]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
 export async function installGitHubEdgeRuntime({
   store,
   rpcHandlers = GITHUB_YARDHUB_RPC_HANDLERS,
@@ -20,7 +36,10 @@ export async function installGitHubEdgeRuntime({
   offline = false,
   functionNames = DEFAULT_FUNCTIONS,
   importFunction = (name) => import("./functions/" + name + ".js"),
-  fetchImpl = globalThis.fetch
+  fetchImpl = globalThis.fetch,
+  // Bound on every dynamic import below (see GITHUB_REQUEST_TIMEOUT_MS).
+  // Tests pass a short value; production always uses the default.
+  importTimeoutMs = GITHUB_REQUEST_TIMEOUT_MS
 } = {}) {
   if (!store) throw new TypeError("A GitHub data store is required.");
   let databaseStatus;
@@ -65,7 +84,7 @@ export async function installGitHubEdgeRuntime({
   globalThis.__YARDHUB_GITHUB_DATA__ = {
     createClient() { return createCompatClient(); }
   };
-  const { createGitHubDataClient } = await import("../../src/infrastructure/github-data-client.js");
+  const { createGitHubDataClient } = await withImportTimeout(() => import("../../src/infrastructure/github-data-client.js"), importTimeoutMs);
   const compatClients = new Set();
   function createCompatClient() {
     const client = createGitHubDataClient({
@@ -77,7 +96,7 @@ export async function installGitHubEdgeRuntime({
 
   for (const name of functionNames) {
     globalThis.__YARDHUB_CURRENT_FUNCTION__ = name;
-    await importFunction(name);
+    await withImportTimeout(() => importFunction(name), importTimeoutMs);
     if (typeof handlers[name] !== "function") throw new Error("WS PILOT service failed to register: " + name);
   }
   delete globalThis.__YARDHUB_CURRENT_FUNCTION__;
