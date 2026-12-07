@@ -14,6 +14,45 @@ export class GitHubStoreError extends Error {
   }
 }
 
+// Sign-in timeouts (7 Dec 2026). A stalled GitHub request or bundle import
+// used to hang the sign-in overlay forever: iOS Safari fetch has no
+// built-in timeout, and a dynamic import has none either. Every network
+// wait in the connect chain now fails after GITHUB_REQUEST_TIMEOUT_MS
+// with the plain message below instead of hanging. The values live here,
+// in one place, and the runtime files import them.
+export const GITHUB_REQUEST_TIMEOUT_MS = 30000;
+// How long a connect may stay on its last status before the overlay says
+// it is still trying, so the user is not left staring at a frozen message.
+export const GITHUB_STILL_CONNECTING_MS = 15000;
+export const GITHUB_REQUEST_TIMEOUT_MESSAGE = "GitHub did not answer. Check your connection and try again.";
+export const GITHUB_STILL_CONNECTING_MESSAGE = "Still connecting… check your connection, then refresh to try again.";
+
+// Run one fetch with the request timeout. On timeout the fetch is aborted
+// and the caller gets the plain timeout message (status 0: a network
+// failure, never a GitHub error response). A fetch that fails on its own
+// passes its own error through unchanged.
+export async function fetchWithRequestTimeout(fetchImpl, url, init = {}, timeoutMs = GITHUB_REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const callerSignal = init.signal;
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) controller.abort();
+    else if (typeof callerSignal.addEventListener === "function") callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+  }
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted || error?.name === "AbortError") {
+      throw new GitHubStoreError(GITHUB_REQUEST_TIMEOUT_MESSAGE, 0);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    if (callerSignal && typeof callerSignal.removeEventListener === "function") callerSignal.removeEventListener("abort", onCallerAbort);
+  }
+}
+
 function requiredString(value, label, pattern) {
   const result = String(value ?? "").trim();
   if (!result || (pattern && !pattern.test(result))) {
@@ -91,7 +130,11 @@ export function createGitHubDataStore({
   // reused by plain reads before asking GitHub again. Writes always read the HEAD fresh.
   // 0 (default) asks GitHub on every read; the YARDHUB page opts in with a short window.
   headReuseMs = 0,
-  clock = () => Date.now()
+  clock = () => Date.now(),
+  // Bound on every GitHub request this store makes (see
+  // GITHUB_REQUEST_TIMEOUT_MS above). Tests pass a short value; production
+  // always uses the default.
+  requestTimeoutMs = GITHUB_REQUEST_TIMEOUT_MS
 } = {}) {
   owner = requiredString(owner, "GitHub owner", /^[A-Za-z0-9-]+$/);
   repo = requiredString(repo, "GitHub repository", /^[A-Za-z0-9_.-]+$/);
@@ -127,7 +170,7 @@ export function createGitHubDataStore({
     writeLocalCache({ ...cached, authority });
   }
   const request = async (path, options = {}, { allowNotFound = false } = {}) => {
-    const response = await fetchImpl(root + path, {
+    const response = await fetchWithRequestTimeout(fetchImpl, root + path, {
       ...options,
       headers: {
         Accept: "application/vnd.github+json",
@@ -135,7 +178,7 @@ export function createGitHubDataStore({
         "X-GitHub-Api-Version": "2022-11-28",
         ...(options.headers || {})
       }
-    });
+    }, requestTimeoutMs);
     const raw = await response.text();
     let data = null;
     if (raw) {
@@ -185,7 +228,7 @@ export function createGitHubDataStore({
     if (ownCommits.size > 200) ownCommits.delete(ownCommits.keys().next().value);
   };
   const getHeadSha = async () => {
-    const response = await fetchImpl(root + "/git/ref/heads/" + branchPath(branch), {
+    const response = await fetchWithRequestTimeout(fetchImpl, root + "/git/ref/heads/" + branchPath(branch), {
       cache: "no-store",
       headers: {
         Accept: "application/vnd.github+json",
@@ -193,7 +236,7 @@ export function createGitHubDataStore({
         "X-GitHub-Api-Version": "2022-11-28",
         ...(headEtag && headEtagSha ? { "If-None-Match": headEtag } : {})
       }
-    });
+    }, requestTimeoutMs);
     const header = name => (typeof response.headers?.get === "function" ? response.headers.get(name) : null);
     if (response.status === 304 && headEtagSha) { noteHead(headEtagSha); return { sha: headEtagSha, notModified: true }; }
     const raw = await response.text();
