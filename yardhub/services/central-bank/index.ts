@@ -1656,6 +1656,36 @@ publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDash
    if(canManageStaff||canEnterStaff||canEditStaff){
      if(incoming.operatorProfiles!==undefined&&(!incoming.operatorProfiles||typeof incoming.operatorProfiles!=="object"||Array.isArray(incoming.operatorProfiles)))return json({error:"Invalid staff profiles"},400);
      if(!Array.isArray(incoming.staffRoster))return json({error:"Invalid staff roster"},400);
+     // DEPARTMENTS round 4: staff departments and their worksite roles come
+     // from the same departments/roles data the DEPARTMENTS screen manages —
+     // every department in yard_departments is a valid staff department
+     // (Drivers and custom departments included), and a staff member's
+     // worksite role must be an ACTIVE role homed to that department, or no
+     // role assigned. The display-only Wagon/Lorry/RoRo Driver is never a
+     // staff role. When the departments table is empty or unreadable (not
+     // seeded yet), the five known departments below keep staff saves
+     // working exactly as before.
+     let departmentRoles:Record<string,string[]>={"SCPL":["Main Operator","Picking Line Crew"],"R&M":["Mechanic"],"Management":["Manager"],"SCFL":["Floor Crew"],"Traffic":["Gateman"]};
+     if(incoming.operatorProfiles!==undefined){
+       try{
+         const [{data:staffDepartments},{data:staffYardRoles}]=await Promise.all([
+           db.from("yard_departments").select("id,code").order("sortOrder"),
+           db.from("yard_roles").select("id,name,status,home_department_id"),
+         ]);
+         if(Array.isArray(staffDepartments)&&staffDepartments.length){
+           const next:Record<string,string[]>={};
+           for(const department of staffDepartments as any[])next[String(department.code||"")]=[];
+           for(const role of (staffYardRoles||[]) as any[]){
+             if(String(role.status||"").toUpperCase()!=="ACTIVE")continue;
+             if(String(role.name||"").trim()==="Wagon/Lorry/RoRo Driver")continue;
+             const home=(staffDepartments as any[]).find((d:any)=>String(d.id)===String(role.home_department_id||""));
+             if(!home||!Object.prototype.hasOwnProperty.call(next,String(home.code||"")))continue;
+             next[String(home.code||"")].push(String(role.name||""));
+           }
+           departmentRoles=next;
+         }
+       }catch{/* keep the five-department fallback above */}
+     }
      const newProfiles=structuredClone(currentProfiles||{});
      for(const [name,incomingProfile] of Object.entries((incoming.operatorProfiles||{}) as Record<string,any>)){
        const cleanName=String(name||"").trim();
@@ -1681,9 +1711,9 @@ publicBank.appData=restrictedData;publicBank.statsSource={weeks:priv.canViewDash
        for(const field of ["staffId","linkedUserId"]){if(Object.prototype.hasOwnProperty.call(existing,field))profile[field]=existing[field];else delete profile[field]}
        const department=String(profile.department||"");
        if(department){
-         const departmentRoles:Record<string,string[]>={"SCPL":["Main Operator","Picking Line Crew"],"R&M":["Mechanic"],"Management":["Manager"],"SCFL":["Floor Crew"],"Traffic":["Gateman"]};
          if(!Object.prototype.hasOwnProperty.call(departmentRoles,department))return json({error:"Invalid staff department"},400);
-         if(!departmentRoles[department].includes(String(profile.onSiteRole||"")))return json({error:"WORKSITE ROLE does not match the selected department"},400);
+         const staffRole=String(profile.onSiteRole||"");
+         if(staffRole&&!departmentRoles[department].includes(staffRole))return json({error:"WORKSITE ROLE does not match the selected department"},400);
          if(department==="SCPL"&&canManageAssignments){
            const requestedStation=String(profile.station??profile.assignedStation??"").trim();
            if(requestedStation){

@@ -32,7 +32,68 @@ const SEEDED_YARD_DEPARTMENTS = [
 ];
 // Home department for each preset role name (migration + preset seeding).
 // Driver lives under Drivers even though its only non-OFF row is Vehicles.
-const PRESET_ROLE_HOME_DEPARTMENTS = { "Manager": "Management", "Mechanic": "R&M", "Picking Line Crew": "SCPL", "Floor Crew": "SCFL", "Gateman": "Traffic", "Main Operator": "SCPL", "Driver": "Drivers" };
+// Round 4 (7 Dec 2026): the stored "Driver" preset becomes
+// "Machine Operator/Driver" — the old name is kept here only so a stored
+// role that has not been renamed yet still finds its home.
+const PRESET_ROLE_HOME_DEPARTMENTS = { "Manager": "Management", "Mechanic": "R&M", "Picking Line Crew": "SCPL", "Floor Crew": "SCFL", "Gateman": "Traffic", "Main Operator": "SCPL", "Driver": "Drivers", "Machine Operator/Driver": "Drivers", "Wagon/Lorry/RoRo Driver": "Drivers" };
+// DEPARTMENTS round 4 (7 Dec 2026): Bulletin, Skips and Booking are
+// universal menu areas, not organisational homes — they have no tile in the
+// DEPARTMENTS list. A role homed to one of them renders under UNASSIGNED
+// until the repair step below gives it a real home.
+const NO_TILE_HOME_DEPARTMENT_CODES = ["Bulletin", "Skips", "Booking"];
+// The stored "Driver" preset becomes "Machine Operator/Driver" (round 4:
+// two driver types). The rename is in place — same role id, same matrix,
+// same user assignments — so no stored identity breaks. It runs only when
+// no role already carries the new name.
+const RENAMED_DRIVER_ROLE = { from: "Driver", to: "Machine Operator/Driver" };
+// DEPARTMENTS round 4 (7 Dec 2026): give a home department to every role
+// that has none, or whose home is one of the three tile-less departments
+// above. Preset homes win; otherwise the department where the role holds
+// its highest level (ties go to the earliest tile in seed order, skipping
+// the tile-less three). A role with no non-OFF row outside those three
+// stays without a home (UNASSIGNED) until an admin moves it. No permission
+// row is added, removed or rewritten. Returns { repaired, renamed }.
+function repairYardRoleHomes(tables, timestamp) {
+  const departments = rows(tables, "yard_departments");
+  const byCode = new Map(departments.map(x => [String(x.code || "").toLowerCase(), x]));
+  const byId = new Map(departments.map(x => [String(x.id), x]));
+  const roles = rows(tables, "yard_roles");
+  const permissionRows = rows(tables, "yard_role_department_permissions");
+  const renamed = [];
+  if (!roles.some(role => String(role.name || "").trim().toLowerCase() === RENAMED_DRIVER_ROLE.to.toLowerCase())) {
+    for (const role of roles) {
+      if (String(role.name || "").trim().toLowerCase() !== RENAMED_DRIVER_ROLE.from.toLowerCase()) continue;
+      role.name = RENAMED_DRIVER_ROLE.to;
+      role.version = Number(role.version || 0) + 1;
+      role.updated_at = timestamp;
+      renamed.push(role.id);
+    }
+  }
+  let repaired = 0;
+  for (const role of roles) {
+    const home = role.home_department_id ? byId.get(String(role.home_department_id)) : null;
+    if (home && !NO_TILE_HOME_DEPARTMENT_CODES.includes(String(home.code || ""))) continue;
+    const presetHome = PRESET_ROLE_HOME_DEPARTMENTS[String(role.name || "").trim()];
+    let next = presetHome ? byCode.get(presetHome.toLowerCase()) || null : null;
+    if (!next) {
+      const roleRows = permissionRows.filter(x => x.yard_role_id === role.id);
+      let bestRank = 0, bestCode = null;
+      for (const seed of SEEDED_YARD_DEPARTMENTS) {
+        if (NO_TILE_HOME_DEPARTMENT_CODES.includes(seed.code)) continue;
+        const row = roleRows.find(x => x.department === seed.code);
+        const rank = row ? yardRoleLevelRank(row) : 0;
+        if (rank > bestRank) { bestRank = rank; bestCode = seed.code; }
+      }
+      next = bestRank > 0 && bestCode ? byCode.get(bestCode.toLowerCase()) || null : null;
+    }
+    if (!next) continue;
+    role.home_department_id = next.id;
+    role.version = Number(role.version || 0) + 1;
+    role.updated_at = timestamp;
+    repaired += 1;
+  }
+  return { repaired, renamed };
+}
 // Display-only rank of a stored permission row, for choosing a role's home
 // department during migration. Stored rows are hierarchical by validation,
 // so the highest true flag is the level.
@@ -554,31 +615,32 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
       });
       created.push(seed.code);
     });
-    const byCode = new Map(departments.map(x => [String(x.code || "").toLowerCase(), x]));
-    const roles = rows(tables, "yard_roles");
-    const permissionRows = rows(tables, "yard_role_department_permissions");
-    let homesAssigned = 0;
-    for (const role of roles) {
-      if (role.home_department_id) continue;
-      const presetHome = PRESET_ROLE_HOME_DEPARTMENTS[String(role.name || "").trim()];
-      let home = presetHome ? byCode.get(presetHome.toLowerCase()) || null : null;
-      if (!home) {
-        const roleRows = permissionRows.filter(x => x.yard_role_id === role.id);
-        let bestRank = 0, bestCode = null;
-        for (const seed of SEEDED_YARD_DEPARTMENTS) {
-          const row = roleRows.find(x => x.department === seed.code);
-          const rank = row ? yardRoleLevelRank(row) : 0;
-          if (rank > bestRank) { bestRank = rank; bestCode = seed.code; }
-        }
-        home = bestRank > 0 && bestCode ? byCode.get(bestCode.toLowerCase()) || null : null;
-      }
-      if (!home) continue;
-      role.home_department_id = home.id;
-      role.version = Number(role.version || 0) + 1;
-      role.updated_at = timestamp;
-      homesAssigned += 1;
-    }
-    return { created, homesAssigned };
+    // Round 4: homes are assigned by the shared repair step, which also
+    // renames a stored "Driver" role to "Machine Operator/Driver" in
+    // place and never homes a role to Bulletin, Skips or Booking (no tile).
+    const { repaired: homesAssigned, renamed } = repairYardRoleHomes(tables, timestamp);
+    return { created, homesAssigned, renamed };
+  },
+
+  // DEPARTMENTS round 4 (7 Dec 2026): ROOTS-only, idempotent repair step.
+  // Gives a home department to any role with none, re-homes roles whose
+  // home is Bulletin, Skips or Booking (tile-less since round 4), and
+  // renames a stored "Driver" role to "Machine Operator/Driver" in place.
+  // Safe to run any time: roles that already have a proper home are
+  // untouched, and no permission row is added, removed or rewritten.
+  yard_department_repair_homes: function({ tables, args, now }) {
+    const actorUserId = cleanText(args.p_actor_user_id, 120);
+    const actorUsername = cleanText(args.p_actor_username, 80);
+    const actorDisplayName = cleanText(args.p_actor_display_name, 120);
+    if (!actorUserId || !actorUsername || !actorDisplayName) throw new Error("Invalid department repair request");
+    const timestamp = now().toISOString();
+    const { repaired, renamed } = repairYardRoleHomes(tables, timestamp);
+    rows(tables, "yard_department_audit").push({
+      id: id(), yard_department_id: null, actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName,
+      action: "YARD_DEPARTMENT_HOMES_REPAIRED", previous_definition: null,
+      next_definition: { repaired, renamed }, created_at: timestamp
+    });
+    return { repaired, renamed };
   },
 
   // Create or edit a department (DEPARTMENTS redesign, 7 Dec 2026).
@@ -685,14 +747,18 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
       const roleId = id(), timestamp = now().toISOString();
       const homeCode = preset?.homeDepartment ? String(preset.homeDepartment) : PRESET_ROLE_HOME_DEPARTMENTS[name];
       const homeDepartment = homeCode ? rows(tables, "yard_departments").find(x => String(x.code || "").toLowerCase() === homeCode.toLowerCase()) : null;
-      const role = { id: roleId, name, description, status: "ACTIVE", version: 1, home_department_id: homeDepartment ? homeDepartment.id : null, created_by_user_id: actorUserId, created_by: actorUsername, created_at: timestamp, updated_at: timestamp };
+      // Round 4: a preset may arrive as DRAFT — the Wagon/Lorry/RoRo
+      // Driver preset is display only until DAILY exists, so it is created
+      // DRAFT and can never be assigned (assign requires ACTIVE).
+      const presetStatus = preset?.status === "DRAFT" ? "DRAFT" : "ACTIVE";
+      const role = { id: roleId, name, description, status: presetStatus, version: 1, home_department_id: homeDepartment ? homeDepartment.id : null, created_by_user_id: actorUserId, created_by: actorUsername, created_at: timestamp, updated_at: timestamp };
       roles.push(role);
       const nextPermissions = permissions.map(p => ({ yard_role_id: roleId, department: p.department, can_view: p.can_view, can_enter: p.can_enter, can_edit: p.can_edit, can_manage: p.can_manage }));
       permissionRows.push(...nextPermissions);
       rows(tables, "yard_role_definition_audit").push({
         id: id(), yard_role_id: roleId, actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName,
         action: "YARD_ROLE_PRESET_CREATED", previous_definition: null,
-        next_definition: { id: roleId, name, description, status: "ACTIVE", version: 1, home_department_id: role.home_department_id, permissions: nextPermissions.map(({ yard_role_id, ...rest }) => rest) },
+        next_definition: { id: roleId, name, description, status: presetStatus, version: 1, home_department_id: role.home_department_id, permissions: nextPermissions.map(({ yard_role_id, ...rest }) => rest) },
         created_at: timestamp
       });
       created.push({ id: roleId, name });
