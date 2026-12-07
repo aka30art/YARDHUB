@@ -20,15 +20,26 @@ export const YARD_ROLE_BULLETIN_DEPARTMENT = "Bulletin";
  * a role stored WITHOUT a Skips/Booking row resolves to OFF, not INPUT
  * (DESIGN §5.3 / D4): the safe default — no existing role, including an
  * existing Manager role, silently gains skip or booking rights until a
- * manager re-saves that role in ACCESS AND RIGHTS. */
+ * manager re-saves that role in DEPARTMENTS. */
 export const YARD_ROLE_SKIPS_DEPARTMENT = "Skips";
 export const YARD_ROLE_BOOKING_DEPARTMENT = "Booking";
 /** VEHICLE MANAGEMENT is an optional ninth access row, same rule as
  * Skips/Booking: never required, and a role stored WITHOUT a Vehicles row
  * resolves to OFF — no existing role silently gains vehicle rights until
- * a manager re-saves that role in ACCESS AND RIGHTS. No preset level is
+ * a manager re-saves that role in DEPARTMENTS. No preset level is
  * seeded for it. */
 export const YARD_ROLE_VEHICLES_DEPARTMENT = "Vehicles";
+/** Drivers is an optional tenth access row (DEPARTMENTS redesign, 7 Dec
+ * 2026): never required, and a role stored WITHOUT a Drivers row resolves
+ * to OFF, like Skips/Booking/Vehicles. Drivers is NOT a core department —
+ * the five core rows remain the required ones. Drivers is a grouping
+ * department too: the Driver role lives under it. Any further
+ * user-created department is grouping-only and NEVER adds a matrix row,
+ * so the access catalogue stays exactly these ten codes. */
+export const YARD_ROLE_DRIVERS_DEPARTMENT = "Drivers";
+/** The full access catalogue, in tile order: the five core departments,
+ * then the five optional rows. One row per code, never more. */
+export const YARD_ROLE_ACCESS_DEPARTMENTS = Object.freeze(["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking", "Vehicles", "Drivers"]);
 /** Department-to-application mapping. A null value means no module is connected. */
 export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   SCPL: "DOWNTIME",
@@ -40,9 +51,19 @@ export const YARD_ROLE_DEPARTMENT_MODULES = Object.freeze({
   Skips: "SKIP MANAGEMENT",
   Booking: "BOOKING",
   Vehicles: "VEHICLE MANAGEMENT",
+  // Drivers shares its module with Vehicles: both rows feed VEHICLE
+  // MANAGEMENT, and resolveYardRoleModulePermissions merges them (a role
+  // with Vehicles EDIT and Drivers OFF still opens vehicles — the OFF row
+  // must never switch the module off).
+  Drivers: "VEHICLE MANAGEMENT",
 });
 
-/** Project department permissions onto connected modules without crossing access domains. */
+/** Project department permissions onto connected modules without crossing access domains.
+ * Two departments may share one module (Vehicles and Drivers both feed
+ * VEHICLE MANAGEMENT): their flags are merged, so the stronger row wins
+ * per capability and an OFF row never switches a module off. Every other
+ * module still has exactly one department, so merging changes nothing
+ * for it. */
 export function resolveYardRoleModulePermissions(resolvedRole) {
   if (!isObject(resolvedRole) || !isObject(resolvedRole.departments)) {
     throw new Error("A resolved canonical WORKSITE ROLE is required to map module permissions.");
@@ -55,13 +76,22 @@ export function resolveYardRoleModulePermissions(resolvedRole) {
       // Bulletin is optional: a role without a Bulletin row is given INPUT
       // by resolveYardRolePermissions, so this skip is only a safety net for
       // roles resolved elsewhere — it must never fail the whole lookup.
-      // Skips and Booking are optional the same way (their missing-row
-      // default is OFF, not INPUT — see below); a role without those rows
-      // simply has no SKIPS/BOOKING module rights.
-      if (department === "Bulletin" || department === "Skips" || department === "Booking" || department === "Vehicles") continue;
+      // Skips, Booking, Vehicles and Drivers are optional the same way
+      // (their missing-row default is OFF, not INPUT — see below); a role
+      // without those rows simply has no SKIPS/BOOKING/VEHICLES rights.
+      if (department === "Bulletin" || department === "Skips" || department === "Booking" || department === "Vehicles" || department === "Drivers") continue;
       throw new Error("WORKSITE ROLE module mapping is missing its " + department + " department permissions.");
     }
-    modules[module] = permissions;
+    const existing = modules[module];
+    if (!existing) { modules[module] = permissions; continue; }
+    const merged = {
+      view: existing.view === true || permissions.view === true,
+      enter: existing.enter === true || permissions.enter === true,
+      edit: existing.edit === true || permissions.edit === true,
+      manage: existing.manage === true || permissions.manage === true,
+    };
+    merged.level = resolveAccessLevel(merged);
+    modules[module] = Object.freeze(merged);
   }
   return Object.freeze(modules);
 }
@@ -93,7 +123,13 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
     if (!isObject(row)) throw new Error("WORKSITE ROLE department permission record is invalid.");
     if (String(row.yard_role_id || row.yardRoleId || "").toLowerCase() !== String(role.id).toLowerCase()) continue;
     const department = String(row.department || "").trim(), key = department.toLocaleLowerCase("en-GB");
-    if (!YARD_ROLE_DEPARTMENTS.includes(department) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT && department !== YARD_ROLE_VEHICLES_DEPARTMENT) throw new Error("WORKSITE ROLE department is not in the approved department catalogue.");
+    // A row for a department outside the ten-code catalogue is ignored,
+    // not an error: a removed grouping department never had a matrix row,
+    // and a stale row (for example one written before the catalogue grew)
+    // must not lock every user of the role out of all modules. Only the
+    // four flags of a KNOWN department are ever resolved, and a
+    // non-hierarchical combination still throws below.
+    if (!YARD_ROLE_ACCESS_DEPARTMENTS.includes(department)) continue;
     if (seen.has(key)) throw new Error("A WORKSITE ROLE can have only one permission record per department.");
     const permissions = {};
     for (const permission of YARD_ROLE_PERMISSION_KEYS) {
@@ -119,14 +155,17 @@ export function resolveYardRolePermissions(role, permissionRows = []) {
   // created. A role stored without a Bulletin row resolves to INPUT (view
   // and add) — the same level every preset role gets (PR #26) — instead of
   // silently having no board rights at all. MANAGE is never granted by
-  // default; it must be set explicitly in ACCESS AND RIGHTS.
+  // default; it must be set explicitly in DEPARTMENTS.
   if (!departments.Bulletin) departments.Bulletin = Object.freeze({ view: true, enter: true, edit: false, manage: false, level: "INPUT" });
   // SKIPS and BOOKING default to OFF when no row is stored (DESIGN §5.3):
   // an existing role gains nothing here until it is re-saved. MANAGE is
-  // never granted by default; it must be set explicitly in ACCESS AND RIGHTS.
+  // never granted by default; it must be set explicitly in DEPARTMENTS.
   if (!departments.Skips) departments.Skips = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
   if (!departments.Booking) departments.Booking = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
   if (!departments.Vehicles) departments.Vehicles = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
+  // Drivers defaults to OFF when no row is stored, like Skips/Booking/
+  // Vehicles: no existing role gains Drivers rights until it is re-saved.
+  if (!departments.Drivers) departments.Drivers = Object.freeze({ view: false, enter: false, edit: false, manage: false, level: "OFF" });
   return Object.freeze({ yardRoleId: role.id, name: roleName, departments: Object.freeze({ ...departments }) });
 }
 

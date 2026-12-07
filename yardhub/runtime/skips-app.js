@@ -131,7 +131,7 @@ function noticeText(){
  const who=String(user?.displayName||user?.username||'DEV');
  if(rights.offline)return 'You are offline — you can look, but bookings and skip changes need a connection.';
  if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your SKIP MANAGEMENT rights. Close this tab, open a fresh tab and sign in again.';
- return 'You can read the skip counts. Changing inventory needs SKIP MANAGEMENT MANAGE permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.';
+ return 'You can read the skip counts. Changing inventory needs SKIP MANAGEMENT MANAGE permission for your Worksite Role — ask DEV to set it in DEPARTMENTS.';
 }
 let lastSkipsMessage={text:'',error:false};
 function message(text,isError){lastSkipsMessage={text:text||'',error:!!isError};const node=$('skipsMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}

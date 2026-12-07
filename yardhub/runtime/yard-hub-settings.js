@@ -79,16 +79,23 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   const roleLabels={OWNER:'OWNER · ROOT',DEVACC:'DEVACC',ADMIN:'ADMIN',MANAGER:'MANAGER',SUPERVISOR:'SUPERVISOR',MECHANIC:'MECHANIC',USER:'USER',SPECTATOR:'SPECTATOR'};
   const sections=[{key:'floor',label:'STAFF MANAGEMENT'},{key:'checkSheets',label:'DAILY'},{key:'repairMaintenance',label:'REPAIRS & MAINTENANCE'},{key:'repairMaintenanceMachinery',label:'R&M MACHINERY'}];
   const modes=['NONE','READ','INPUT','EDIT'];
-  const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic','Bulletin','Skips','Booking','Vehicles'];
+  // The ten access departments (DEPARTMENTS redesign, 7 Dec 2026): the five
+  // core rows plus Bulletin, Skips, Booking, Vehicles and Drivers. One
+  // dropdown row per code in the role editor — never more. A user-created
+  // department is grouping-only and never adds a row here.
+  const yardDepartments=['SCPL','R&M','Management','SCFL','Traffic','Bulletin','Skips','Booking','Vehicles','Drivers'];
   const yardPermissionLevels=['OFF','READ ONLY','INPUT','EDIT','MANAGE'];
   // Visible names only: the stored department code stays the value everywhere.
-  const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic',Bulletin:'Bulletin Board (Bulletin)',Skips:'Skip Management (Skips)',Booking:'Booking (Booking)',Vehicles:'Vehicle Management (Vehicles)'};
+  const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic',Bulletin:'Bulletin Board (Bulletin)',Skips:'Skip Management (Skips)',Booking:'Booking (Booking)',Vehicles:'Vehicle Management (Vehicles)',Drivers:'Drivers'};
   const yardDepartmentName=code=>yardDepartmentNames[code]||code;
   const yardLevelWords={'OFF':'no access','READ ONLY':'view only','INPUT':'view and add','EDIT':'view, add and edit','MANAGE':'full access'};
   const staffDepartmentRules={SCPL:{roles:['Main Operator','Picking Line Crew']},'R&M':{role:'Mechanic'},Management:{role:'Manager'},SCFL:{role:'Floor Crew'},Traffic:{role:'Gateman'}};
   const allRoles=()=>[...roles.filter(role=>!(workingPayload?.retiredTiers||[]).includes(role)),...(Array.isArray(workingPayload?.customTiers)?workingPayload.customTiers:[])];
   let state=null,workingPayload=null,editingUsername=null,saving=false,myHubTier=null,myCanManageSettings=false,accessRefresh=null;
   let editingYardRoleId=null,editingYardRoleVersion=0,workingYardRolePermissions=[],yardRoleOriginal=null,myRootsAuthority=null,rootsState=null,editingYardRoleBulletinDefaulted=false;
+  // DEPARTMENTS detail state: null = list, 'UNASSIGNED' = roles with no home
+  // department, otherwise a department id. Department editor state below it.
+  let openDepartmentId=null,editingDepartmentId=null,editingDepartmentVersion=0,editingDepartmentStatus='ACTIVE',departmentOriginal=null;
   let yardUserOriginal=null; // F-S19: ADD/EDIT USER dirty-check snapshot (copied from the worksite-role form).
 
   function currentSession(){return window.DowntimeCentral?.session||null}
@@ -137,7 +144,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   }
   function setBusy(value){
     saving=value;
-    ['yardHubUserSave','yardHubUserStatus','yardHubTierSave','yardHubRoleSave','yardHubRoleAdd','yardHubIdentityResetExecute'].forEach(id=>{const b=$(id);if(b)b.disabled=value});
+    ['yardHubUserSave','yardHubUserStatus','yardHubTierSave','yardHubRoleSave','yardHubRoleAdd','yardHubDepartmentSave','yardHubDepartmentAdd','yardHubIdentityResetExecute'].forEach(id=>{const b=$(id);if(b)b.disabled=value});
     document.querySelectorAll('#yardHubUsersList [data-remove-user]').forEach(b=>{b.disabled=value});
     const addUser=$('yardHubUserAdd');
     if(addUser)addUser.disabled=value||state?.canManageStaffUsers!==true||!(state?.yardRoles||[]).some(role=>role.status==='ACTIVE');
@@ -196,9 +203,18 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     accessRefresh=refreshHubAccess().finally(()=>{if(button)button.dataset.accessChecked='true';accessRefresh=null});
     return accessRefresh;
   }
-  let presetRolesEnsured=false;
+  let presetRolesEnsured=false,departmentsSeedEnsured=false;
   async function loadState(){
     let result=await callApi('settings-state');
+    // Seed the ten departments on first load (DEPARTMENTS redesign, 7 Dec
+    // 2026): the nine existing access departments 1:1 plus Drivers, and a
+    // home department for each existing role. Once per page load, ROOTS
+    // only; existing departments and roles are never changed by the seed.
+    if(result.departmentsSeedMissing===true&&!departmentsSeedEnsured){
+      departmentsSeedEnsured=true;
+      try{await callApi('department-seed');result=await callApi('settings-state')}
+      catch(error){console.warn('Departments could not be set up.',error)}
+    }
     // The six STAFF operational roles are preset canonical Worksite Roles. Create any that
     // are missing once per page load (protected ROOTS only; existing roles are never changed).
     if(result.presetRolesMissing===true&&!presetRolesEnsured){
@@ -212,11 +228,15 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     window.DOWNTIME_ROOTS_AUTHORITY=myRootsAuthority;window.syncStaffModuleAccess?.();
     myCanManageSettings=result.canManageYardRoles===true||result.canManageRoots===true;
     workingPayload=JSON.parse(JSON.stringify(result.tierPermissions));
-    renderUsers();renderTierCards();renderYardRoleCards();updateTierSaveState();
+    renderUsers();renderTierCards();renderDepartmentTiles();renderDepartmentDetail();updateTierSaveState();
     const addUser=$('yardHubUserAdd');
     if(addUser)addUser.disabled=saving||result.canManageStaffUsers!==true||!(result.yardRoles||[]).some(role=>role.status==='ACTIVE');
-    const addRole=$('yardHubRoleAdd');if(addRole)addRole.hidden=!isProtectedRoot();
-    const roleHome=$('yardHubSettingsRoles');if(roleHome)roleHome.hidden=!isProtectedRoot();
+    const addDepartment=$('yardHubDepartmentAdd');if(addDepartment)addDepartment.hidden=!isProtectedRoot();
+    // DEPARTMENTS is visible to everyone who can open Staff Management
+    // (ROOTS, or Management VIEW). Only ROOTS may add, edit or remove a
+    // department, or create and edit Worksite Roles.
+    const roleHome=$('yardHubSettingsRoles');
+    if(roleHome)roleHome.hidden=!(isProtectedRoot()||result.canViewStaffUsers===true||result.canManageStaffUsers===true||result.canManageUserAccounts===true);
     const rootsHome=$('yardHubSettingsRoots');if(rootsHome)rootsHome.hidden=true;
     const tiersHome=$('yardHubSettingsTiers');if(tiersHome)tiersHome.hidden=true;
     const accessRoots=$('yardHubAccessRoots');if(accessRoots)accessRoots.hidden=!(rootDev()||rootAuthority()==='DEV1');
@@ -251,29 +271,35 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     }
   }
   function showSettingsHome(){
+    openDepartmentId=null;
     $('yardHubSettingsHome').hidden=false;
     $('yardHubUsersView').hidden=true;
     $('yardHubRolesView').hidden=true;
+    $('yardHubDepartmentView').hidden=true;
     $('yardHubRootsView').hidden=true;
     $('yardHubTiersView').hidden=true;
     $('yardHubUserModal').hidden=true;
     $('yardHubRoleModal').hidden=true;
+    $('yardHubDepartmentModal').hidden=true;
     $('yardHubSettingsTitle').textContent='STAFF MANAGEMENT';
     setStatus('');
   }
   function openSettingsView(view){
     $('yardHubSettingsHome').hidden=true;
     $('yardHubUsersView').hidden=view!=='users';
-    $('yardHubRolesView').hidden=view!=='roles';
+    $('yardHubRolesView').hidden=view!=='departments';
+    $('yardHubDepartmentView').hidden=view!=='department';
     $('yardHubRootsView').hidden=view!=='roots';
     $('yardHubTiersView').hidden=view!=='tiers';
     $('yardHubUserModal').hidden=true;
     $('yardHubRoleModal').hidden=true;
-    $('yardHubSettingsTitle').textContent=view==='users'?'USERS':view==='roles'?'ACCESS AND RIGHTS':view==='roots'?'PROTECTED ROOTS':'TIERS';
+    $('yardHubDepartmentModal').hidden=true;
+    $('yardHubSettingsTitle').textContent=view==='users'?'USERS':view==='departments'?'DEPARTMENTS':view==='department'?departmentDetailTitle():view==='roots'?'PROTECTED ROOTS':'TIERS';
     setStatus('');
     if(view==='users')renderUsers();
     if(view==='tiers')renderTierCards();
-    if(view==='roles')renderYardRoleCards();
+    if(view==='departments')renderDepartmentTiles();
+    if(view==='department')renderDepartmentDetail();
     if(view==='roots')loadRootsState().catch(error=>setStatus(error.message||'Unable to load ROOTS directory.','error'));
   }
   let settingsModalHistoryPushed=false;
@@ -860,11 +886,93 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     if(!flags)throw new Error('Select one valid WORKSITE ROLE access level.');
     Object.assign(row,flags);
   }
-  function renderYardRoleCards(){
+  // Departments, in tile order (sortOrder from the server). Only the ten
+  // access departments hold a matrix row; a user-created department is
+  // grouping-only, so it appears here as a tile and nowhere in the matrix.
+  function sortedDepartments(){
+    const list=Array.isArray(state?.departments)?[...state.departments]:[];
+    list.sort((a,b)=>(Number(a.sortOrder||0)-Number(b.sortOrder||0))||String(a.name||'').localeCompare(String(b.name||'')));
+    return list;
+  }
+  function departmentDetailTitle(){
+    if(openDepartmentId==='UNASSIGNED')return 'UNASSIGNED ROLES';
+    const department=sortedDepartments().find(item=>item.id===openDepartmentId);
+    return department?String(department.name||'DEPARTMENT').toUpperCase():'DEPARTMENT';
+  }
+  function openDepartmentDetail(departmentId){
+    openDepartmentId=departmentId;
+    openSettingsView('department');
+  }
+  function renderDepartmentTiles(){
     const host=$('yardHubRoleCards');if(!host||!state)return;
     host.replaceChildren();
-    const catalogue=Array.isArray(state.roleCatalogue)?state.roleCatalogue:[];
-    if(!catalogue.length){host.appendChild(element('p','yard-hub-empty','No WORKSITE ROLES have been created. Create the first role and configure its department permission matrix.'));return}
+    const departments=sortedDepartments();
+    if(!departments.length){
+      host.appendChild(element('p','yard-hub-empty','Departments are not set up yet. Ask a DEV to open Staff Management — the ten departments are created automatically.'));
+      return;
+    }
+    departments.forEach(department=>{
+      const card=element('article','yard-hub-role-card yard-hub-department-card');
+      const head=element('header','yard-hub-role-card-head');
+      const identity=element('div','');
+      identity.append(element('strong','',department.name),element('small','',department.description||'No description'));
+      head.appendChild(identity);
+      if(department.builtIn)head.appendChild(element('span','yard-hub-role-status','BUILT-IN'));
+      card.appendChild(head);
+      const roles=Number(department.roleCount||0),users=Number(department.userCount||0);
+      card.appendChild(element('p','',roles+' Worksite Role'+(roles===1?'':'s')+' · '+users+' user'+(users===1?'':'s')+' assigned.'));
+      if(department.module)card.appendChild(element('p','','Connects to '+department.module+'.'));
+      const actions=element('div','yard-hub-role-actions');
+      const open=element('button','yard-hub-secondary','OPEN DEPARTMENT');open.type='button';open.disabled=saving;
+      open.addEventListener('click',()=>openDepartmentDetail(department.id));
+      actions.appendChild(open);card.appendChild(actions);host.appendChild(card);
+    });
+    // Roles with no home department live under UNASSIGNED until an admin moves them.
+    const unassignedCount=Number(state.unassignedRoleCount||0);
+    if(unassignedCount>0){
+      const card=element('article','yard-hub-role-card yard-hub-department-card');
+      const head=element('header','yard-hub-role-card-head');
+      const identity=element('div','');
+      identity.append(element('strong','','UNASSIGNED'),element('small','','Roles with no department yet. Move each role into a department from its editor.'));
+      head.appendChild(identity);
+      card.appendChild(head);
+      card.appendChild(element('p','',unassignedCount+' Worksite Role'+(unassignedCount===1?'':'s')+'.'));
+      const actions=element('div','yard-hub-role-actions');
+      const open=element('button','yard-hub-secondary','OPEN DEPARTMENT');open.type='button';open.disabled=saving;
+      open.addEventListener('click',()=>openDepartmentDetail('UNASSIGNED'));
+      actions.appendChild(open);card.appendChild(actions);host.appendChild(card);
+    }
+  }
+  function renderDepartmentDetail(){
+    const host=$('yardHubDepartmentRoleCards');if(!host||!state)return;
+    const detailTitle=$('yardHubDepartmentTitle'),detailDesc=$('yardHubDepartmentDescription');
+    const department=openDepartmentId==='UNASSIGNED'?null:sortedDepartments().find(item=>item.id===openDepartmentId);
+    if(openDepartmentId&&openDepartmentId!=='UNASSIGNED'&&!department){
+      if(detailTitle)detailTitle.textContent='DEPARTMENT NOT FOUND';
+      if(detailDesc)detailDesc.textContent='This department no longer exists. Go back to DEPARTMENTS.';
+      host.replaceChildren();return;
+    }
+    if(detailTitle)detailTitle.textContent=openDepartmentId==='UNASSIGNED'?'UNASSIGNED ROLES':(department?.name||'DEPARTMENT');
+    if(detailDesc)detailDesc.textContent=openDepartmentId==='UNASSIGNED'?'Worksite Roles with no home department yet. Move each role into a department from its editor.':(department?.description||'');
+    const editBtn=$('yardHubDepartmentEdit'),removeBtn=$('yardHubDepartmentRemove'),addRole=$('yardHubRoleAdd');
+    if(editBtn){editBtn.hidden=!isProtectedRoot()||!department;editBtn.onclick=()=>openDepartmentModal(department)}
+    if(removeBtn){removeBtn.hidden=!isProtectedRoot()||!department||department.builtIn===true;removeBtn.onclick=()=>removeDepartment(department)}
+    if(addRole){addRole.hidden=!isProtectedRoot();addRole.onclick=()=>openYardRoleModal(null,openDepartmentId==='UNASSIGNED'?null:openDepartmentId)}
+    host.replaceChildren();
+    if(!isProtectedRoot()){
+      host.appendChild(element('p','yard-hub-empty','Worksite Role details are only visible to DEV, DEV1 and ADMIN.'));
+      return;
+    }
+    renderYardRoleCards(openDepartmentId);
+  }
+  // Roles inside one department (or UNASSIGNED, or every role when no
+  // department is given). The card keeps the plain-language summary,
+  // assignee count, invalid-matrix warning and preset-difference note.
+  function renderYardRoleCards(departmentId){
+    const host=$('yardHubDepartmentRoleCards');if(!host||!state)return;
+    host.replaceChildren();
+    const catalogue=(Array.isArray(state.roleCatalogue)?state.roleCatalogue:[]).filter(role=>departmentId==='UNASSIGNED'?!role.homeDepartmentId:departmentId?String(role.homeDepartmentId||'')===String(departmentId):true);
+    if(!catalogue.length){host.appendChild(element('p','yard-hub-empty',departmentId?'No Worksite Roles in this department yet. Create the first role and configure its department permission matrix.':'No WORKSITE ROLES have been created. Create the first role and configure its department permission matrix.'));return}
     catalogue.forEach(role=>{
       const card=element('article','yard-hub-role-card');
       const head=element('header','yard-hub-role-card-head');
@@ -898,6 +1006,68 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       edit.addEventListener('click',()=>openYardRoleModal(role));
       actions.appendChild(edit);card.appendChild(actions);host.appendChild(card);
     });
+  }
+  function setDepartmentModalError(message){
+    const node=$('yardHubDepartmentError');if(!node)return;
+    node.textContent=message||'';node.hidden=!message;
+  }
+  function openDepartmentModal(department=null){
+    if(!isProtectedRoot()||saving)return;
+    editingDepartmentId=department?.id||null;editingDepartmentVersion=Number(department?.version||0);editingDepartmentStatus=department?.status||'ACTIVE';
+    $('yardHubDepartmentName').value=department?.name||'';
+    $('yardHubDepartmentDescription').value=department?.description||'';
+    $('yardHubDepartmentCode').textContent=department?('CODE · '+department.code+' — codes never change.'):'The code is set from the name when the department is created, and never changes afterwards.';
+    $('yardHubDepartmentBuiltIn').hidden=!department?.builtIn;
+    $('yardHubDepartmentModalTitle').textContent=department?'EDIT DEPARTMENT':'ADD DEPARTMENT';
+    departmentOriginal=JSON.stringify({name:department?.name||'',description:department?.description||''});
+    $('yardHubDepartmentSave').disabled=false;
+    setDepartmentModalError('');
+    $('yardHubDepartmentModal').hidden=false;settingsModalHistoryPush();
+    $('yardHubDepartmentName').focus();
+  }
+  async function closeDepartmentModal(){
+    const modal=$('yardHubDepartmentModal');if(!modal||modal.hidden)return;
+    const current=JSON.stringify({name:$('yardHubDepartmentName').value.trim(),description:$('yardHubDepartmentDescription').value.trim()});
+    if(current!==departmentOriginal&&!(await window.yardhubConfirm({title:'Discard unsaved department changes?',body:'You changed this department but did not save. Leave without saving?',confirmLabel:'DISCARD CHANGES',danger:true})))return;
+    modal.hidden=true;editingDepartmentId=null;editingDepartmentVersion=0;editingDepartmentStatus='ACTIVE';departmentOriginal=null;settingsModalHistoryBack();
+  }
+  async function saveDepartment(event){
+    event?.preventDefault();
+    if(saving||!isProtectedRoot())return;
+    const name=String($('yardHubDepartmentName').value||'').trim(),description=String($('yardHubDepartmentDescription').value||'').trim();
+    if(!name||name.length>80||description.length>500){setDepartmentModalError('Enter a department name of up to 80 characters and a description of up to 500 characters.');setStatus('Enter a department name of up to 80 characters and a description of up to 500 characters.','error');return}
+    setBusy(true);setStatus('SAVING DEPARTMENT…');
+    try{
+      const saved=await callApi('department-save',{departmentId:editingDepartmentId||undefined,version:editingDepartmentVersion,name,description,status:editingDepartmentStatus});
+      await loadState();
+      const persisted=(state.departments||[]).find(item=>String(item.id)===String(saved?.department?.id));
+      if(!persisted||persisted.name!==name||persisted.description!==description){
+        throw new Error('GitHub accepted the department request, but a fresh private-repository read did not confirm the saved department. Department is NOT confirmed as saved.');
+      }
+      settingsModalHistoryBack();$('yardHubDepartmentModal').hidden=true;editingDepartmentId=null;editingDepartmentVersion=0;editingDepartmentStatus='ACTIVE';departmentOriginal=null;
+      setStatus('DEPARTMENT SAVED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+    }catch(error){
+      setDepartmentModalError(error.message||'Unable to save department.');
+      setStatus(error.message||'Unable to save department.','error');
+      if(error.status===409||String(error.message||'').includes('did not confirm')){
+        try{await loadState()}catch{}
+      }
+    }finally{setBusy(false)}
+  }
+  async function removeDepartment(department){
+    if(saving||!isProtectedRoot()||!department||department.builtIn===true)return;
+    const confirmed=await window.yardhubTypedConfirm({title:'Remove this department?',body:'Remove '+department.name+'? This cannot be undone. Removal is only possible when no Worksite Role lives in this department — move those roles first.',expected:department.name,confirmLabel:'REMOVE DEPARTMENT',danger:true});
+    if(!confirmed)return;
+    setBusy(true);setStatus('REMOVING '+department.name+'…');
+    try{
+      await callApi('department-remove',{departmentId:department.id});
+      openDepartmentId=null;
+      await loadState();
+      openSettingsView('departments');
+      setStatus('DEPARTMENT '+department.name+' REMOVED.','ok');
+    }catch(error){
+      setStatus(error.message||'Unable to remove department.','error');
+    }finally{setBusy(false)}
   }
   function renderYardRolePermissionControls(){
     const host=$('yardHubRolePermissions');if(!host)return;
@@ -955,16 +1125,27 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('yardHubRoleName').value=stored.name||'';
     $('yardHubRoleDescription').value=stored.description||'';
     $('yardHubRoleStatus').value=stored.status||'DRAFT';
+    populateRoleHomeDepartments(stored.homeDepartmentId||'');
     workingYardRolePermissions=permissionsForRoleModal(stored);
-    yardRoleOriginal=JSON.stringify({name:stored.name||'',description:stored.description||'',status:stored.status||'DRAFT',permissions:workingYardRolePermissions});
+    yardRoleOriginal=JSON.stringify({name:stored.name||'',description:stored.description||'',status:stored.status||'DRAFT',homeDepartmentId:stored.homeDepartmentId||null,permissions:workingYardRolePermissions});
     renderYardRolePermissionControls();
     renderRoleModalNotes();
     return true;
   }
+  // The home-department dropdown in the role editor: UNASSIGNED, then one
+  // option per department, in tile order. Moving a role between departments
+  // changes only where it is listed — never its matrix.
+  function populateRoleHomeDepartments(selectedId){
+    const select=$('yardHubRoleHomeDepartment');if(!select)return;
+    select.replaceChildren();
+    const unassigned=element('option','','UNASSIGNED — no department yet');unassigned.value='';select.appendChild(unassigned);
+    sortedDepartments().forEach(department=>{const option=element('option','',department.name);option.value=department.id;select.appendChild(option)});
+    select.value=sortedDepartments().some(department=>department.id===selectedId)?selectedId:'';
+  }
   // Shared by openYardRoleModal and refreshEditingRoleFromCatalogue: build
-  // the eight-row working matrix, defaulting a missing Bulletin row to INPUT
+  // the ten-row working matrix, defaulting a missing Bulletin row to INPUT
   // (the resolver default) and remembering that the default was applied.
-  // A missing Skips, Booking or Vehicles row defaults to OFF — no
+  // A missing Skips, Booking, Vehicles or Drivers row defaults to OFF — no
   // default flags are applied for those rows.
   function permissionsForRoleModal(role){
     editingYardRoleBulletinDefaulted=!role||!(role.permissions||[]).some(item=>item.department==='Bulletin');
@@ -974,14 +1155,15 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       return {department,can_view:bulletinDefault||row?.can_view===true,can_enter:bulletinDefault||row?.can_enter===true,can_edit:row?.can_edit===true,can_manage:row?.can_manage===true};
     });
   }
-  function openYardRoleModal(role=null){
+  function openYardRoleModal(role=null,defaultHomeDepartmentId=null){
     if(!isProtectedRoot()||saving)return;
     editingYardRoleId=role?.id||null;editingYardRoleVersion=Number(role?.version||0);
     $('yardHubRoleName').value=role?.name||'';
     $('yardHubRoleDescription').value=role?.description||'';
     $('yardHubRoleStatus').value=role?.status||'DRAFT';
+    populateRoleHomeDepartments(role?.homeDepartmentId||defaultHomeDepartmentId||'');
     workingYardRolePermissions=permissionsForRoleModal(role);
-    yardRoleOriginal=JSON.stringify({name:role?.name||'',description:role?.description||'',status:role?.status||'DRAFT',permissions:workingYardRolePermissions});
+    yardRoleOriginal=JSON.stringify({name:role?.name||'',description:role?.description||'',status:role?.status||'DRAFT',homeDepartmentId:role?.homeDepartmentId||defaultHomeDepartmentId||null,permissions:workingYardRolePermissions});
     $('yardHubRoleModalTitle').textContent=role?'EDIT WORKSITE ROLE':'CREATE WORKSITE ROLE';
     $('yardHubRoleSave').disabled=false;
     setRoleModalError('');
@@ -992,7 +1174,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   }
   async function closeYardRoleModal(){
     const modal=$('yardHubRoleModal');if(!modal||modal.hidden)return;
-    const current=JSON.stringify({name:$('yardHubRoleName').value.trim(),description:$('yardHubRoleDescription').value.trim(),status:$('yardHubRoleStatus').value,permissions:workingYardRolePermissions});
+    const current=JSON.stringify({name:$('yardHubRoleName').value.trim(),description:$('yardHubRoleDescription').value.trim(),status:$('yardHubRoleStatus').value,homeDepartmentId:$('yardHubRoleHomeDepartment').value||null,permissions:workingYardRolePermissions});
     if(current!==yardRoleOriginal&&!(await window.yardhubConfirm({title:'Discard unsaved role changes?',body:'You changed this worksite role but did not save. Leave without saving?',confirmLabel:'DISCARD CHANGES',danger:true})))return;
     modal.hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;settingsModalHistoryBack();
   }
@@ -1000,8 +1182,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     event?.preventDefault();
     if(saving||!isProtectedRoot())return;
     const name=String($('yardHubRoleName').value||'').trim(),description=String($('yardHubRoleDescription').value||'').trim(),status=String($('yardHubRoleStatus').value||'DRAFT');
+    const homeDepartmentId=$('yardHubRoleHomeDepartment').value||null;
     if(!name||name.length>80||description.length>500){setRoleModalError('Enter a valid WORKSITE ROLE name and description.');setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
-    if(workingYardRolePermissions.length!==9||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setRoleModalError('All nine departments require a permission record.');setStatus('All nine departments require a permission record.','error');return}
+    if(workingYardRolePermissions.length!==10||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setRoleModalError('All ten departments require a permission record.');setStatus('All ten departments require a permission record.','error');return}
     if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setRoleModalError('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.');setStatus('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.','error');return}
     if(editingYardRoleId){
       const storedRole=(state?.roleCatalogue||[]).find(role=>String(role.id)===String(editingYardRoleId));
@@ -1017,16 +1200,16 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     }
     setBusy(true);setStatus('SAVING WORKSITE ROLE…');
     try{
-      const saved=await callApi('yard-role-save',{roleId:editingYardRoleId||undefined,version:editingYardRoleVersion,name,description,status,permissions:workingYardRolePermissions});
+      const saved=await callApi('yard-role-save',{roleId:editingYardRoleId||undefined,version:editingYardRoleVersion,name,description,status,homeDepartmentId,permissions:workingYardRolePermissions});
       await loadState();
       const persistedRole=state.roleCatalogue.find(role=>String(role.id)===String(saved?.role?.id));
       const normalisePermissions=rows=>rows.map(row=>({department:row.department,can_view:row.can_view===true||row.view===true,can_enter:row.can_enter===true||row.enter===true,can_edit:row.can_edit===true||row.edit===true,can_manage:row.can_manage===true||row.manage===true})).sort((a,b)=>a.department.localeCompare(b.department));
-      if(!persistedRole||persistedRole.name!==name||persistedRole.description!==description||persistedRole.status!==status||
+      if(!persistedRole||persistedRole.name!==name||persistedRole.description!==description||persistedRole.status!==status||String(persistedRole.homeDepartmentId||'')!==String(homeDepartmentId||'')||
         JSON.stringify(normalisePermissions(persistedRole.permissions||[]))!==JSON.stringify(normalisePermissions(workingYardRolePermissions))){
         throw new Error('GitHub accepted the WORKSITE ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. WORKSITE ROLE is NOT confirmed as saved.');
       }
       settingsModalHistoryBack();$('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
-      setStatus('WORKSITE ROLE AND NINE-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('WORKSITE ROLE AND TEN-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
       setRoleModalError(error.message||'Unable to save WORKSITE ROLE.');
       setStatus(error.message||'Unable to save WORKSITE ROLE.','error');
@@ -1071,7 +1254,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
         });
         row.appendChild(controls);table.appendChild(row);
       });
-      card.appendChild(element('div','yard-hub-tier-lock-note','Retired tier · kept only for older accounts. Configure access in ACCESS AND RIGHTS.'));
+      card.appendChild(element('div','yard-hub-tier-lock-note','Retired tier · kept only for older accounts. Configure access in DEPARTMENTS.'));
       card.appendChild(table);host.appendChild(card);
     });
   }
@@ -1103,7 +1286,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   async function saveTierSettings(){
     // Legacy tiers are retired (audit R2): refuse here instead of sending a
     // save the server answers with 410. Tier data itself is not deleted.
-    setStatus('Legacy WS PILOT tiers are retired. Configure access in ACCESS AND RIGHTS.','error');return;
+    setStatus('Legacy WS PILOT tiers are retired. Configure access in DEPARTMENTS.','error');return;
     if(saving||!state||!hasUnsavedTierChanges())return;
     setBusy(true);setStatus('SAVING WS PILOT PERMISSIONS…');
     try{
@@ -1151,7 +1334,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     window.closeYardHubStaffManagement=closeStaffManagementWorkspace;
     $('yardHubSettingsUsers')?.addEventListener('click',()=>openSettingsView('users'));
     $('openStaffUserAccounts')?.addEventListener('click',()=>openStaffUserManagement());
-    $('yardHubSettingsRoles')?.addEventListener('click',()=>openSettingsView('roles'));
+    $('yardHubSettingsRoles')?.addEventListener('click',()=>openSettingsView('departments'));
     $('yardHubSettingsStaff')?.addEventListener('click',()=>{
       if(!['DEV','DEV1','ADMIN'].includes(rootAuthority()))return;
       setHomeVisible(false);
@@ -1163,12 +1346,19 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('yardHubIdentityResetExecute')?.addEventListener('click',executeIdentityReset);
     $('yardHubRootAssign')?.addEventListener('click',assignSelectedRoot);
     $('yardHubDev1AssignAdmin')?.addEventListener('click',assignAdminAsDev1);
-    $('yardHubRoleAdd')?.addEventListener('click',()=>openYardRoleModal());
+    // CREATE WORKSITE ROLE lives in the department detail view and opens
+    // with that department as the role's home; it is wired in
+    // renderDepartmentDetail, not here.
     $('yardHubRoleName')?.addEventListener('input',renderRoleModalNotes);
     $('yardHubRoleCancel')?.addEventListener('click',closeYardRoleModal);
     $('yardHubRoleForm')?.addEventListener('submit',saveYardRole);
     $('yardHubRoleModal')?.addEventListener('click',event=>{if(event.target===$('yardHubRoleModal'))closeYardRoleModal()});
+    $('yardHubDepartmentAdd')?.addEventListener('click',()=>openDepartmentModal());
+    $('yardHubDepartmentCancel')?.addEventListener('click',closeDepartmentModal);
+    $('yardHubDepartmentForm')?.addEventListener('submit',saveDepartment);
+    $('yardHubDepartmentModal')?.addEventListener('click',event=>{if(event.target===$('yardHubDepartmentModal'))closeDepartmentModal()});
     document.querySelectorAll('[data-yard-settings-home]').forEach(node=>node.addEventListener('click',showSettingsHome));
+    document.querySelectorAll('[data-yard-departments-list]').forEach(node=>node.addEventListener('click',()=>openSettingsView('departments')));
     $('yardHubUserAdd')?.addEventListener('click',()=>openUserModal());
     $('yardHubUserCancel')?.addEventListener('click',closeUserModal);
     $('yardHubUserRemoveCancel')?.addEventListener('click',closeRemoveUserModal);
@@ -1191,12 +1381,12 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       renderTierCards();updateTierSaveState();setStatus('');
     });
     $('yardHubUserModal')?.addEventListener('click',event=>{if(event.target===$('yardHubUserModal'))closeUserModal()});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('yardHubUserModal')?.hidden)closeUserModal();if(event.key==='Escape'&&!$('yardHubUserRemoveModal')?.hidden)closeRemoveUserModal();if(event.key==='Escape'&&!$('yardHubRoleModal')?.hidden)closeYardRoleModal()});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('yardHubUserModal')?.hidden)closeUserModal();if(event.key==='Escape'&&!$('yardHubUserRemoveModal')?.hidden)closeRemoveUserModal();if(event.key==='Escape'&&!$('yardHubRoleModal')?.hidden)closeYardRoleModal();if(event.key==='Escape'&&!$('yardHubDepartmentModal')?.hidden)closeDepartmentModal()});
     window.addEventListener('yard-hub:shown',()=>configureButton().catch(()=>{}));
     window.addEventListener('yardhub:manual-refresh',event=>{const screen=$('yardHubSettingsScreen');if(screen&&!screen.hidden)event.detail?.waitUntil?.(loadState().then(()=>renderUsers()).catch(error=>setStatus(error.message||'Manual refresh failed.','error')))});
     if(window.YARDHUB_GITHUB_CONNECTED)configureButton().catch(()=>{});
   }
-  if(window.YARDHUB_MODAL_CLOSERS)window.YARDHUB_MODAL_CLOSERS.push(()=>{const u=$('yardHubUserModal');if(u&&!u.hidden){u.hidden=true;editingUsername=null;yardUserOriginal=null;$('yardHubUserForm').reset();settingsModalHistoryPushed=false;return true}const r=$('yardHubUserRemoveModal');if(r&&!r.hidden){r.hidden=true;removingUser=null;settingsModalHistoryPushed=false;return true}const m=$('yardHubRoleModal');if(m&&!m.hidden){m.hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;settingsModalHistoryPushed=false;return true}return false});
+  if(window.YARDHUB_MODAL_CLOSERS)window.YARDHUB_MODAL_CLOSERS.push(()=>{const u=$('yardHubUserModal');if(u&&!u.hidden){u.hidden=true;editingUsername=null;yardUserOriginal=null;$('yardHubUserForm').reset();settingsModalHistoryPushed=false;return true}const r=$('yardHubUserRemoveModal');if(r&&!r.hidden){r.hidden=true;removingUser=null;settingsModalHistoryPushed=false;return true}const m=$('yardHubRoleModal');if(m&&!m.hidden){m.hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;settingsModalHistoryPushed=false;return true}const d=$('yardHubDepartmentModal');if(d&&!d.hidden){d.hidden=true;editingDepartmentId=null;editingDepartmentVersion=0;editingDepartmentStatus='ACTIVE';departmentOriginal=null;settingsModalHistoryPushed=false;return true}return false});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
   else bind();
 })();

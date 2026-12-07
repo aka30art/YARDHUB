@@ -870,8 +870,8 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
         </button>
         <button id="yardHubSettingsRoles" type="button" class="yard-hub-settings-card">
           <span class="yard-hub-settings-card-icon">▦</span>
-          <strong>ACCESS AND RIGHTS</strong>
-          <small>Worksite Roles and what each one can open: Off, Read only, Input, Edit or Manage</small>
+          <strong>DEPARTMENTS</strong>
+          <small>Departments and the Worksite Roles inside them: what each role can open</small>
           <span class="yard-hub-settings-card-arrow">›</span>
         </button>
         <button id="yardHubSettingsRoots" type="button" class="yard-hub-settings-card" hidden>
@@ -909,10 +909,17 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
       </div>
       <div id="yardHubRolesView" class="yard-hub-settings-view" hidden>
         <div class="yard-hub-view-toolbar">
-          <div><h2>ACCESS AND RIGHTS</h2><p>Each Worksite Role sets what its users can open in each department: Off, Read only, Input (view and add), Edit (view, add and edit) or Manage (full access).</p></div>
-          <div class="yard-hub-tier-actions"><button type="button" data-yard-settings-home class="yard-hub-secondary">‹ BACK TO STAFF MANAGEMENT</button><button id="yardHubAccessRoots" type="button" class="yard-hub-secondary" hidden>ROOTS · WHO CAN MANAGE ADMINS</button><button id="yardHubRoleAdd" type="button" class="yard-hub-primary">＋ CREATE WORKSITE ROLE</button></div>
+          <div><h2>DEPARTMENTS</h2><p>One tile per department. Open a department to see its Worksite Roles and what each role can open: Off, Read only, Input (view and add), Edit (view, add and edit) or Manage (full access).</p></div>
+          <div class="yard-hub-tier-actions"><button type="button" data-yard-settings-home class="yard-hub-secondary">‹ BACK TO STAFF MANAGEMENT</button><button id="yardHubAccessRoots" type="button" class="yard-hub-secondary" hidden>ROOTS · WHO CAN MANAGE ADMINS</button><button id="yardHubDepartmentAdd" type="button" class="yard-hub-primary">＋ ADD DEPARTMENT</button></div>
         </div>
         <div id="yardHubRoleCards" class="yard-hub-role-grid"></div>
+      </div>
+      <div id="yardHubDepartmentView" class="yard-hub-settings-view" hidden>
+        <div class="yard-hub-view-toolbar">
+          <div><h2 id="yardHubDepartmentTitle">DEPARTMENT</h2><p id="yardHubDepartmentDescription"></p></div>
+          <div class="yard-hub-tier-actions"><button type="button" data-yard-departments-list class="yard-hub-secondary">‹ BACK TO DEPARTMENTS</button><button id="yardHubDepartmentEdit" type="button" class="yard-hub-secondary" hidden>EDIT DEPARTMENT</button><button id="yardHubDepartmentRemove" type="button" class="yard-hub-secondary" hidden>REMOVE DEPARTMENT</button><button id="yardHubRoleAdd" type="button" class="yard-hub-primary">＋ CREATE WORKSITE ROLE</button></div>
+        </div>
+        <div id="yardHubDepartmentRoleCards" class="yard-hub-role-grid"></div>
       </div>
       <div id="yardHubRoleModal" class="yard-hub-user-modal" hidden role="dialog" aria-modal="true" aria-labelledby="yardHubRoleModalTitle">
         <form id="yardHubRoleForm" class="yard-hub-user-form yard-hub-role-form">
@@ -923,14 +930,33 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
           <label>WORKSITE ROLE NAME<input id="yardHubRoleName" required maxlength="80" autocomplete="off"></label>
           <label>DESCRIPTION<textarea id="yardHubRoleDescription" maxlength="500" rows="2"></textarea></label>
           <label>STATUS<select id="yardHubRoleStatus"><option value="DRAFT">DRAFT</option><option value="ACTIVE">ACTIVE</option><option value="RETIRED">RETIRED</option></select></label>
+          <label>HOME DEPARTMENT<select id="yardHubRoleHomeDepartment"></select></label>
+          <p class="yard-hub-note">The department tile this role lives under. Moving a role changes only where it is listed &mdash; never what it can open.</p>
           <p class="yard-hub-note">DRAFT and RETIRED roles cannot be assigned to users. New roles start as DRAFT &mdash; set ACTIVE to assign one.</p>
           <div class="yard-hub-role-permission-head"><strong>DEPARTMENT ACCESS LEVELS</strong><span>Select exactly one level per department. READ ONLY is view only. INPUT includes viewing and adding. EDIT includes viewing, adding and editing existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. MANAGE includes full access. For the Bulletin Board, MANAGE also approves purchase requests. For SKIP MANAGEMENT, MANAGE also removes inventory rows and manages type/size presets. For BOOKING, MANAGE also backdates delivery dates by up to 7 days. For VEHICLE MANAGEMENT, MANAGE also deletes vehicles and records.</span></div>
           <div id="yardHubRolePermissions" class="yard-hub-role-permissions"></div>
           <p id="yardHubRoleNotes" class="yard-hub-note" hidden></p>
-          <p class="yard-hub-note">One canonical WORKSITE ROLE controls one access level &mdash; OFF, READ ONLY, INPUT, EDIT or MANAGE &mdash; for SCPL, R&amp;M, Management, SCFL, Traffic, Bulletin, Skips, Booking and Vehicles. EDIT lets a role view, add and edit existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. SCPL connects to DOWNTIME, R&amp;M connects to Repair &amp; Maintenance, Management connects to Staff &amp; Management, and Traffic connects to GATELOG. Skips connects to SKIP MANAGEMENT, Booking connects to BOOKING and Vehicles connects to VEHICLE MANAGEMENT. SCFL has no connected module yet. DAILY remains disabled and is not assigned to a department. ROOTS authority is separate and is never inherited from a WORKSITE ROLE or legacy tier.</p>
+          <p class="yard-hub-note">One canonical WORKSITE ROLE controls one access level &mdash; OFF, READ ONLY, INPUT, EDIT or MANAGE &mdash; for SCPL, R&amp;M, Management, SCFL, Traffic, Bulletin, Skips, Booking, Vehicles and Drivers. EDIT lets a role view, add and edit existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. SCPL connects to DOWNTIME, R&amp;M connects to Repair &amp; Maintenance, Management connects to Staff &amp; Management, and Traffic connects to GATELOG. Skips connects to SKIP MANAGEMENT, Booking connects to BOOKING and Vehicles and Drivers connect to VEHICLE MANAGEMENT. SCFL has no connected module yet. DAILY remains disabled and is not assigned to a department. ROOTS authority is separate and is never inherited from a WORKSITE ROLE or legacy tier.</p>
           <div id="yardHubRoleError" class="yard-hub-role-error" role="alert" hidden></div>
           <div class="yard-hub-user-modal-actions">
             <button id="yardHubRoleSave" type="submit" class="yard-hub-primary">SAVE WORKSITE ROLE</button>
+          </div>
+        </form>
+      </div>
+      <div id="yardHubDepartmentModal" class="yard-hub-user-modal" hidden role="dialog" aria-modal="true" aria-labelledby="yardHubDepartmentModalTitle">
+        <form id="yardHubDepartmentForm" class="yard-hub-user-form">
+          <header class="yard-hub-user-modal-head">
+            <div><span>DEPARTMENT</span><h2 id="yardHubDepartmentModalTitle">ADD DEPARTMENT</h2></div>
+            <button id="yardHubDepartmentCancel" type="button" class="yard-hub-modal-close" aria-label="Close department editor">×</button>
+          </header>
+          <label>DEPARTMENT NAME<input id="yardHubDepartmentName" required maxlength="80" autocomplete="off"></label>
+          <label>DESCRIPTION<textarea id="yardHubDepartmentDescription" maxlength="500" rows="2"></textarea></label>
+          <p id="yardHubDepartmentCode" class="yard-hub-note"></p>
+          <p id="yardHubDepartmentBuiltIn" class="yard-hub-note" hidden>Built-in department: the name can be changed, but the department cannot be removed.</p>
+          <p class="yard-hub-note">A new department is for grouping Worksite Roles only &mdash; it does not add a row to the access matrix. Only SCPL, R&amp;M, Management, SCFL, Traffic, Bulletin, Skips, Booking, Vehicles and Drivers have access levels.</p>
+          <div id="yardHubDepartmentError" class="yard-hub-role-error" role="alert" hidden></div>
+          <div class="yard-hub-user-modal-actions">
+            <button id="yardHubDepartmentSave" type="submit" class="yard-hub-primary">SAVE DEPARTMENT</button>
           </div>
         </form>
       </div>
@@ -968,14 +994,14 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
       </div>
       <div id="yardHubTiersView" class="yard-hub-settings-view" hidden>
         <div class="yard-hub-view-toolbar">
-          <div><h2>TIERS</h2><p>Legacy WS PILOT tiers are retired. They are kept only for older accounts and can no longer be edited. Configure access in ACCESS AND RIGHTS.</p></div>
+          <div><h2>TIERS</h2><p>Legacy WS PILOT tiers are retired. They are kept only for older accounts and can no longer be edited. Configure access in DEPARTMENTS.</p></div>
           <div class="yard-hub-tier-actions">
             <button type="button" data-yard-settings-home class="yard-hub-secondary">SETTINGS</button>
             <button id="yardHubCustomTierAdd" type="button" class="yard-hub-secondary" hidden>＋ ADD CUSTOM TIER</button><button id="yardHubTierReset" type="button" class="yard-hub-secondary" hidden>RESET CHANGES</button>
             <button id="yardHubTierSave" type="button" class="yard-hub-primary" disabled hidden>SAVE PERMISSIONS</button>
           </div>
         </div>
-        <p class="yard-hub-note">Legacy WS PILOT tiers are retired and read-only. The tickboxes below show the stored profiles for older accounts only — saving them is refused by the server. Use ACCESS AND RIGHTS to set what each Worksite Role can open.</p>
+        <p class="yard-hub-note">Legacy WS PILOT tiers are retired and read-only. The tickboxes below show the stored profiles for older accounts only — saving them is refused by the server. Use DEPARTMENTS to set what each Worksite Role can open.</p>
         <div id="yardHubTierCards" class="yard-hub-tier-grid"></div>
         <p class="yard-hub-note">One canonical WORKSITE ROLE controls one access level &mdash; OFF, READ ONLY, INPUT, EDIT or MANAGE &mdash; for SCPL, R&amp;M, Management, SCFL, Traffic, Bulletin, Skips, Booking and Vehicles. EDIT lets a role view, add and edit existing records, without deleting records, managing presets or settings, assigning roles or approving purchase requests. SCPL connects to DOWNTIME, R&amp;M connects to Repair &amp; Maintenance, Management connects to Staff &amp; Management, and Traffic connects to GATELOG. Skips connects to SKIP MANAGEMENT, Booking connects to BOOKING and Vehicles connects to VEHICLE MANAGEMENT. SCFL has no connected module yet. DAILY remains disabled and is not assigned to a department. ROOTS authority is separate and is never inherited from a WORKSITE ROLE or legacy tier.</p>
       </div>

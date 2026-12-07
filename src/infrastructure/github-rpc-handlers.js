@@ -1,13 +1,42 @@
 const id = () => globalThis.crypto?.randomUUID?.() || ("id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
 // The five core departments every canonical WORKSITE ROLE must define.
 // Bulletin (PR #26) is an optional sixth row, Skips and Booking optional
-// seventh/eighth rows and Vehicles an optional ninth row: the client
-// always sends nine rows, and a stored five- to eight-row role keeps
+// seventh/eighth rows, Vehicles an optional ninth row and Drivers an
+// optional tenth row (DEPARTMENTS redesign, 7 Dec 2026): the client
+// always sends ten rows, and a stored five- to nine-row role keeps
 // resolving because the resolver defaults a missing Bulletin row to INPUT
-// and missing Skips/Booking/Vehicles rows to OFF. Every length check
-// below must therefore accept five to nine rows
+// and missing Skips/Booking/Vehicles/Drivers rows to OFF. Every length
+// check below must therefore accept five to ten rows
 // and require the five core departments, never exactly five rows.
 const CORE_YARD_ROLE_DEPARTMENTS = ["SCPL", "R&M", "Management", "SCFL", "Traffic"];
+// The full access catalogue: the five core departments plus the five
+// optional rows. User-created departments are grouping-only and never
+// appear here — only these ten codes ever hold a permission row.
+const ACCESS_YARD_ROLE_DEPARTMENTS = ["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking", "Vehicles", "Drivers"];
+// Seeded departments (DEPARTMENTS redesign, 7 Dec 2026), in tile order:
+// the nine existing access departments 1:1 (codes exactly as the stored
+// permission rows already use, so no row is rewritten) plus Drivers.
+// Names and descriptions are plain-language display text; the code is the
+// stable key and never changes once created.
+const SEEDED_YARD_DEPARTMENTS = [
+  { code: "SCPL", name: "Site Crew Picking Line (SCPL)", description: "The picking line crew. Connects to DOWNTIME.", module: "DOWNTIME", builtIn: true },
+  { code: "Traffic", name: "Traffic", description: "Gatehouse and vehicle movements. Connects to GATELOG.", module: "GATELOG", builtIn: true },
+  { code: "R&M", name: "Repair & Maintenance (R&M)", description: "Repairs and maintenance. Connects to Repair & Maintenance.", module: "R&M", builtIn: true },
+  { code: "Management", name: "Management", description: "Staff and company management. Connects to Staff & Management.", module: "Staff & Management", builtIn: true },
+  { code: "SCFL", name: "Site Crew Floor (SCFL)", description: "The floor crew. No connected module yet.", module: null, builtIn: true },
+  { code: "Bulletin", name: "Bulletin Board (Bulletin)", description: "Notices, reminders and purchase requests. Connects to the Bulletin Board.", module: "Bulletin Board", builtIn: true },
+  { code: "Skips", name: "Skip Management (Skips)", description: "Skip counts by size and type. Connects to SKIP MANAGEMENT.", module: "SKIP MANAGEMENT", builtIn: true },
+  { code: "Booking", name: "Booking (Booking)", description: "Skip bookings and customers. Connects to BOOKING.", module: "BOOKING", builtIn: true },
+  { code: "Vehicles", name: "Vehicle Management (Vehicles)", description: "Company vehicles, road status and mileage. Connects to VEHICLE MANAGEMENT.", module: "VEHICLE MANAGEMENT", builtIn: true },
+  { code: "Drivers", name: "Drivers", description: "Staff who drive company vehicles. Connects to VEHICLE MANAGEMENT.", module: "VEHICLE MANAGEMENT", builtIn: false },
+];
+// Home department for each preset role name (migration + preset seeding).
+// Driver lives under Drivers even though its only non-OFF row is Vehicles.
+const PRESET_ROLE_HOME_DEPARTMENTS = { "Manager": "Management", "Mechanic": "R&M", "Picking Line Crew": "SCPL", "Floor Crew": "SCFL", "Gateman": "Traffic", "Main Operator": "SCPL", "Driver": "Drivers" };
+// Display-only rank of a stored permission row, for choosing a role's home
+// department during migration. Stored rows are hierarchical by validation,
+// so the highest true flag is the level.
+const yardRoleLevelRank = (row) => (row?.can_manage === true ? 4 : row?.can_edit === true ? 3 : row?.can_enter === true ? 2 : row?.can_view === true ? 1 : 0);
 const hasAllCoreYardRoleDepartments = (departments) => CORE_YARD_ROLE_DEPARTMENTS.every(department => departments.includes(department));
 const rows = (tables, name) => (tables[name] ||= []);
 const dateLondon = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
@@ -498,6 +527,139 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     };
   },
 
+  // Seed the ten departments on first load (DEPARTMENTS redesign, 7 Dec
+  // 2026). Idempotent: a code that already exists is skipped, and a role
+  // that already has a home department keeps it. Existing roles get a home
+  // department from their matrix: the preset home for the seven preset
+  // names, otherwise the department where the role holds its highest
+  // level (ties go to the earliest tile in seed order). A role with no
+  // non-OFF row stays without a home department (UNASSIGNED) until an
+  // admin moves it. No permission row is added, removed or rewritten.
+  yard_department_ensure_seed: function({ tables, args, now }) {
+    const actorUserId = cleanText(args.p_actor_user_id, 120);
+    const actorUsername = cleanText(args.p_actor_username, 80);
+    const actorDisplayName = cleanText(args.p_actor_display_name, 120);
+    if (!actorUserId || !actorUsername || !actorDisplayName) throw new Error("Invalid department seed request");
+    const departments = rows(tables, "yard_departments");
+    const timestamp = now().toISOString();
+    const created = [];
+    SEEDED_YARD_DEPARTMENTS.forEach((seed, index) => {
+      if (departments.some(x => String(x.code || "").toLowerCase() === seed.code.toLowerCase())) return;
+      const department = { id: id(), code: seed.code, name: seed.name, description: seed.description, module: seed.module, builtIn: seed.builtIn, sortOrder: index + 1, status: "ACTIVE", version: 1, created_by_user_id: actorUserId, created_by: actorUsername, created_at: timestamp, updated_at: timestamp };
+      departments.push(department);
+      rows(tables, "yard_department_audit").push({
+        id: id(), yard_department_id: department.id, actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName,
+        action: "YARD_DEPARTMENT_SEEDED", previous_definition: null,
+        next_definition: { ...department }, created_at: timestamp
+      });
+      created.push(seed.code);
+    });
+    const byCode = new Map(departments.map(x => [String(x.code || "").toLowerCase(), x]));
+    const roles = rows(tables, "yard_roles");
+    const permissionRows = rows(tables, "yard_role_department_permissions");
+    let homesAssigned = 0;
+    for (const role of roles) {
+      if (role.home_department_id) continue;
+      const presetHome = PRESET_ROLE_HOME_DEPARTMENTS[String(role.name || "").trim()];
+      let home = presetHome ? byCode.get(presetHome.toLowerCase()) || null : null;
+      if (!home) {
+        const roleRows = permissionRows.filter(x => x.yard_role_id === role.id);
+        let bestRank = 0, bestCode = null;
+        for (const seed of SEEDED_YARD_DEPARTMENTS) {
+          const row = roleRows.find(x => x.department === seed.code);
+          const rank = row ? yardRoleLevelRank(row) : 0;
+          if (rank > bestRank) { bestRank = rank; bestCode = seed.code; }
+        }
+        home = bestRank > 0 && bestCode ? byCode.get(bestCode.toLowerCase()) || null : null;
+      }
+      if (!home) continue;
+      role.home_department_id = home.id;
+      role.version = Number(role.version || 0) + 1;
+      role.updated_at = timestamp;
+      homesAssigned += 1;
+    }
+    return { created, homesAssigned };
+  },
+
+  // Create or edit a department (DEPARTMENTS redesign, 7 Dec 2026).
+  // ROOTS-only at the API layer. The code is set once on create and never
+  // changes afterwards, so stored permission rows and role homes keep
+  // resolving; the name may be renamed, including for built-in
+  // departments. A new department is grouping-only: it never adds a
+  // matrix row.
+  yard_department_save: function({ tables, args, now }) {
+    const isNew = !args.p_department_id;
+    const departmentId = isNew ? id() : cleanText(args.p_department_id, 120);
+    const name = cleanText(args.p_name, 80);
+    const description = cleanText(args.p_description, 500);
+    const code = cleanText(args.p_code, 80);
+    const status = cleanText(args.p_status, 20).toUpperCase() || "ACTIVE";
+    const actorUserId = cleanText(args.p_actor_user_id, 120);
+    const actorUsername = cleanText(args.p_actor_username, 80);
+    const actorDisplayName = cleanText(args.p_actor_display_name, 120);
+    if (!departmentId || !name || !actorUserId || !actorUsername || !actorDisplayName || !["ACTIVE", "RETIRED"].includes(status)) throw new Error("Invalid department request");
+    if (isNew && !code) throw new Error("A department code is required.");
+    const departments = rows(tables, "yard_departments");
+    if (departments.some(x => String(x.name || "").trim().toLowerCase() === name.toLowerCase() && x.id !== departmentId)) throw new Error("A department named " + name + " already exists. Choose a different name.");
+    if (isNew && departments.some(x => String(x.code || "").toLowerCase() === code.toLowerCase())) throw new Error("A department with code " + code + " already exists. Choose a different name.");
+    let department = departments.find(x => x.id === departmentId);
+    let previous = null, action;
+    const timestamp = now().toISOString();
+    if (department) {
+      if (Number(department.version) !== Number(args.p_expected_version)) throw Object.assign(new Error("YARD_DEPARTMENT_VERSION_CONFLICT"), { status: 409 });
+      previous = { ...department };
+      action = "YARD_DEPARTMENT_UPDATED";
+      Object.assign(department, { name, description, status, version: department.version + 1, updated_at: timestamp });
+    } else {
+      if (Number(args.p_expected_version) !== 0) throw Object.assign(new Error("YARD_DEPARTMENT_VERSION_CONFLICT"), { status: 409 });
+      const maxOrder = departments.reduce((max, x) => Math.max(max, Number(x.sortOrder || 0)), 0);
+      department = { id: departmentId, code, name, description, module: null, builtIn: false, sortOrder: maxOrder + 1, status, version: 1, created_by_user_id: actorUserId, created_by: actorUsername, created_at: timestamp, updated_at: timestamp };
+      departments.push(department);
+      action = "YARD_DEPARTMENT_CREATED";
+    }
+    rows(tables, "yard_department_audit").push({
+      id: id(), yard_department_id: department.id, actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName,
+      action, previous_definition: previous, next_definition: { ...department }, created_at: timestamp
+    });
+    return { ...department };
+  },
+
+  // Remove a department (DEPARTMENTS redesign, 7 Dec 2026). Blocked while
+  // any Worksite Role lives in the department, or any user is assigned to
+  // one of those roles — the refusal names the blocking roles and how many
+  // users each one has. Built-in departments cannot be removed. A removed
+  // department's permission rows are NOT deleted from other roles (only
+  // the ten access departments hold rows); the resolver ignores rows for
+  // unknown departments. Removal is permanent: the record is deleted and
+  // the removal is written to the audit table.
+  yard_department_remove: function({ tables, args, now }) {
+    const departmentId = cleanText(args.p_department_id, 120);
+    const actorUserId = cleanText(args.p_actor_user_id, 120);
+    const actorUsername = cleanText(args.p_actor_username, 80);
+    const actorDisplayName = cleanText(args.p_actor_display_name, 120);
+    if (!departmentId || !actorUserId || !actorUsername || !actorDisplayName) throw new Error("Invalid department removal request");
+    const departments = rows(tables, "yard_departments");
+    const index = departments.findIndex(x => x.id === departmentId);
+    if (index < 0) throw new Error("Department not found. Refresh and try again.");
+    const department = departments[index];
+    if (department.builtIn === true) throw new Error("Built-in department " + department.name + " cannot be removed.");
+    const roles = rows(tables, "yard_roles").filter(x => String(x.home_department_id || "") === departmentId);
+    if (roles.length) {
+      const assignments = rows(tables, "yard_role_assignments");
+      const blockers = roles.map(role => {
+        const users = assignments.filter(x => x.yard_role_id === role.id && x.status === "ACTIVE").length;
+        return role.name + " (" + users + " user" + (users === 1 ? "" : "s") + " assigned)";
+      });
+      throw new Error("Move or remove these Worksite Roles before removing " + department.name + ": " + blockers.join("; ") + ".");
+    }
+    departments.splice(index, 1);
+    rows(tables, "yard_department_audit").push({
+      id: id(), yard_department_id: departmentId, actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName,
+      action: "YARD_DEPARTMENT_REMOVED", previous_definition: { ...department }, next_definition: null, created_at: now().toISOString()
+    });
+    return { ok: true, removed: { id: department.id, code: department.code, name: department.name } };
+  },
+
   // Create any missing preset Worksite Roles (by name, case-insensitive) in one commit.
   // Existing roles with the same name are never changed.
   yard_role_ensure_presets: function({ tables, args, now }) {
@@ -505,7 +667,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const actorUsername = cleanText(args.p_actor_username, 80);
     const actorDisplayName = cleanText(args.p_actor_display_name, 120);
     const presets = Array.isArray(args.p_presets) ? args.p_presets : null;
-    const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking", "Vehicles"];
+    const departments = ACCESS_YARD_ROLE_DEPARTMENTS;
     if (!actorUserId || !actorUsername || !actorDisplayName || !presets || presets.length > 20) throw new Error("Invalid Worksite Role preset request");
     const roles = rows(tables, "yard_roles");
     const permissionRows = rows(tables, "yard_role_department_permissions");
@@ -514,21 +676,23 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
       const name = cleanText(preset?.name, 80), description = cleanText(preset?.description, 500);
       const permissions = Array.isArray(preset?.permissions) ? preset.permissions : [];
       const presetDepartments = permissions.map(p => p?.department);
-      if (!name || permissions.length < 5 || permissions.length > 9 || new Set(presetDepartments).size !== presetDepartments.length ||
+      if (!name || permissions.length < 5 || permissions.length > 10 || new Set(presetDepartments).size !== presetDepartments.length ||
           presetDepartments.some(department => !departments.includes(department)) || !hasAllCoreYardRoleDepartments(presetDepartments) ||
           permissions.some(p => ["can_view", "can_enter", "can_edit", "can_manage"].some(key => typeof p[key] !== "boolean"))) {
         throw new Error("Worksite Role presets must define all five approved departments");
       }
       if (roles.some(role => String(role.name || "").trim().toLowerCase() === name.toLowerCase())) continue;
       const roleId = id(), timestamp = now().toISOString();
-      const role = { id: roleId, name, description, status: "ACTIVE", version: 1, created_by_user_id: actorUserId, created_by: actorUsername, created_at: timestamp, updated_at: timestamp };
+      const homeCode = preset?.homeDepartment ? String(preset.homeDepartment) : PRESET_ROLE_HOME_DEPARTMENTS[name];
+      const homeDepartment = homeCode ? rows(tables, "yard_departments").find(x => String(x.code || "").toLowerCase() === homeCode.toLowerCase()) : null;
+      const role = { id: roleId, name, description, status: "ACTIVE", version: 1, home_department_id: homeDepartment ? homeDepartment.id : null, created_by_user_id: actorUserId, created_by: actorUsername, created_at: timestamp, updated_at: timestamp };
       roles.push(role);
       const nextPermissions = permissions.map(p => ({ yard_role_id: roleId, department: p.department, can_view: p.can_view, can_enter: p.can_enter, can_edit: p.can_edit, can_manage: p.can_manage }));
       permissionRows.push(...nextPermissions);
       rows(tables, "yard_role_definition_audit").push({
         id: id(), yard_role_id: roleId, actor_user_id: actorUserId, actor_username: actorUsername, actor_display_name: actorDisplayName,
         action: "YARD_ROLE_PRESET_CREATED", previous_definition: null,
-        next_definition: { id: roleId, name, description, status: "ACTIVE", version: 1, permissions: nextPermissions.map(({ yard_role_id, ...rest }) => rest) },
+        next_definition: { id: roleId, name, description, status: "ACTIVE", version: 1, home_department_id: role.home_department_id, permissions: nextPermissions.map(({ yard_role_id, ...rest }) => rest) },
         created_at: timestamp
       });
       created.push({ id: roleId, name });
@@ -545,8 +709,14 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const actorUsername = cleanText(args.p_actor_username, 80);
     const actorDisplayName = cleanText(args.p_actor_display_name, 120);
     const permissions = args.p_permissions;
-    const departments = ["SCPL", "R&M", "Management", "SCFL", "Traffic", "Bulletin", "Skips", "Booking", "Vehicles"];
-    if (!roleId || !name || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !actorUserId || !actorUsername || !actorDisplayName || !Array.isArray(permissions) || permissions.length < 5 || permissions.length > 9) {
+    const departments = ACCESS_YARD_ROLE_DEPARTMENTS;
+    // The role's home department (DEPARTMENTS redesign, 7 Dec 2026): the
+    // department tile the role lives under. Null means UNASSIGNED. It must
+    // name a department record that exists; the matrix itself still holds
+    // exactly one row per access department and is unchanged by the move.
+    const homeDepartmentId = args.p_home_department_id == null || args.p_home_department_id === "" ? null : cleanText(args.p_home_department_id, 120);
+    if (homeDepartmentId && !rows(tables, "yard_departments").some(x => x.id === homeDepartmentId)) throw new Error("Home department not found. Refresh and try again.");
+    if (!roleId || !name || !["DRAFT", "ACTIVE", "RETIRED"].includes(status) || !actorUserId || !actorUsername || !actorDisplayName || !Array.isArray(permissions) || permissions.length < 5 || permissions.length > 10) {
       throw new Error("Invalid WORKSITE ROLE definition request");
     }
     const seen = new Set();
@@ -569,16 +739,16 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
       const existingPermissions = rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId);
       previous = {
         id: role.id, name: role.name, description: role.description, status: role.status,
-        version: role.version,
+        version: role.version, home_department_id: role.home_department_id || null,
         permissions: existingPermissions.map(x => ({ department: x.department, can_view: x.can_view, can_enter: x.can_enter, can_edit: x.can_edit, can_manage: x.can_manage }))
       };
       action = role.status !== "ACTIVE" && status === "ACTIVE" ? "YARD_ROLE_ACTIVATED" :
         role.status === "ACTIVE" && status === "RETIRED" ? "YARD_ROLE_RETIRED" : "YARD_ROLE_UPDATED";
-      Object.assign(role, { name, description, status, version: role.version + 1, updated_at: now().toISOString() });
+      Object.assign(role, { name, description, status, home_department_id: homeDepartmentId, version: role.version + 1, updated_at: now().toISOString() });
     } else {
       if (Number(args.p_expected_version) !== 0) throw Object.assign(new Error("YARD_ROLE_VERSION_CONFLICT"), { status: 409 });
       role = {
-        id: roleId, name, description, status, version: 1,
+        id: roleId, name, description, status, version: 1, home_department_id: homeDepartmentId,
         created_by_user_id: actorUserId, created_by: actorUsername,
         created_at: now().toISOString(), updated_at: now().toISOString()
       };
@@ -594,7 +764,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     permissionRows.splice(0, permissionRows.length, ...retained, ...nextPermissions);
     const next = {
       id: role.id, name: role.name, description: role.description, status: role.status,
-      version: role.version,
+      version: role.version, home_department_id: role.home_department_id || null,
       permissions: nextPermissions.map(x => ({ department: x.department, can_view: x.can_view, can_enter: x.can_enter, can_edit: x.can_edit, can_manage: x.can_manage }))
     };
     rows(tables, "yard_role_definition_audit").push({
@@ -615,7 +785,7 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     if (!userId || !staffId || !roleId || userId === staffId || !actorUserId || !actorUsername || !actorDisplayName) throw new Error("Invalid USER/STAFF/WORKSITE ROLE assignment request");
     if (!role) throw new Error("Canonical WORKSITE ROLE is missing or inactive");
     const permissionDepartments = rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId).map(x => x.department);
-    if (permissionDepartments.length < 5 || permissionDepartments.length > 9 || !hasAllCoreYardRoleDepartments(permissionDepartments)) throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips, Booking and Vehicles optional)");
+    if (permissionDepartments.length < 5 || permissionDepartments.length > 10 || !hasAllCoreYardRoleDepartments(permissionDepartments)) throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips, Booking, Vehicles and Drivers optional)");
     const assignments = rows(tables, "yard_role_assignments");
     let assignment = assignments.find(x => x.user_id === userId);
     let inserted = false;
@@ -656,8 +826,8 @@ export const GITHUB_YARDHUB_RPC_HANDLERS = Object.freeze({
     const role = rows(tables, "yard_roles").find(x => x.id === roleId && x.status === "ACTIVE");
     if (!role) throw new Error("Canonical WORKSITE ROLE is missing or inactive");
     const reassignPermissionDepartments = rows(tables, "yard_role_department_permissions").filter(x => x.yard_role_id === roleId).map(x => x.department);
-    if (reassignPermissionDepartments.length < 5 || reassignPermissionDepartments.length > 9 || !hasAllCoreYardRoleDepartments(reassignPermissionDepartments)) {
-      throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips, Booking and Vehicles optional)");
+    if (reassignPermissionDepartments.length < 5 || reassignPermissionDepartments.length > 10 || !hasAllCoreYardRoleDepartments(reassignPermissionDepartments)) {
+      throw new Error("Canonical WORKSITE ROLE requires the five approved department permission records (Bulletin, Skips, Booking, Vehicles and Drivers optional)");
     }
     const assignment = rows(tables, "yard_role_assignments").find(x => x.user_id === userId);
     if (!assignment) throw new Error("USER has no existing WORKSITE ROLE assignment");

@@ -26,7 +26,7 @@ test("first GitHub installation seeds all operational tables and immutable DEV b
   const result = await ensureGitHubDatabaseReady({ store, now: () => new Date("2026-11-27T12:00:00.000Z") });
   assert.equal(result.ready, true);
   assert.equal(result.initialized, true);
-  assert.equal(result.tableCount, 39);
+  assert.equal(result.tableCount, 41);
   assert.deepEqual(Object.keys(store.tables).sort(), [...GITHUB_YARDHUB_TABLES].sort());
   assert.equal(store.tables.downtime_central_bank[0].version, 0);
   assert.deepEqual(store.tables.downtime_central_bank[0].payload.users, []);
@@ -187,7 +187,7 @@ test("database bootstrap re-reads and accepts a concurrent browser's first succe
     assert.equal(result.initialized, false, "the competing browser already completed bootstrap");
     assert.equal(result.bootstrapCode, "C".repeat(48));
     assert.equal(store.commits, 1, "the losing browser must not create a second bootstrap commit");
-    assert.equal(Object.keys(store.tables).length, 39);
+    assert.equal(Object.keys(store.tables).length, 41);
   } finally {
     if (previousCode === undefined) delete globalThis.__YARDHUB_BOOTSTRAP_CODE__;
     else globalThis.__YARDHUB_BOOTSTRAP_CODE__ = previousCode;

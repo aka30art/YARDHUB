@@ -133,7 +133,7 @@ function noticeText(){
  const who=String(user?.displayName||user?.username||'DEV');
  if(rights.offline)return 'You are offline — you can look, but bookings and skip changes need a connection.';
  if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your BOOKING rights. Close this tab, open a fresh tab and sign in again.';
- return 'You can read bookings. Creating bookings needs BOOKING INPUT permission for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.';
+ return 'You can read bookings. Creating bookings needs BOOKING INPUT permission for your Worksite Role — ask DEV to set it in DEPARTMENTS.';
 }
 let lastBookingMessage={text:'',error:false};
 function message(text,isError){lastBookingMessage={text:text||'',error:!!isError};const node=$('bookingMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
