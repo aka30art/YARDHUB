@@ -21,18 +21,37 @@
     if(!value)throw new Error("Central Bank GitHub endpoint is not configured.");
     return value;
   }
+  // Round-2 fix — one bound for every in-browser Central Bank call: the
+  // fetch override installed by the edge runtime runs handlers in-process
+  // and never looks at an AbortSignal, so an AbortController alone cannot
+  // bound a stalled listUsers()/state() call. Race the call against the
+  // same 30 s bound PR #60 uses for GitHub requests instead, and fail with
+  // the same plain message. The values are duplicated here because this
+  // file is a classic script and cannot import the data-store module;
+  // tests/github-bootstrap-round2.test.js pins the message to the
+  // canonical constant in src/infrastructure/github-data-store.js.
+  const CENTRAL_REQUEST_TIMEOUT_MS=30000;
+  const CENTRAL_REQUEST_TIMEOUT_MESSAGE="GitHub did not answer. Check your connection and try again.";
   async function call(action,body={},options={}){
     const headers={"Content-Type":"application/json"};
     if(session?.token&&!options.public)headers["x-downtime-session"]=session.token;
     let response;
-    try{response=await fetch(endpoint(),{method:"POST",headers,body:JSON.stringify({action,...body})})}
+    let timeout=null;
+    try{
+      const pending=fetch(endpoint(),{method:"POST",headers,body:JSON.stringify({action,...body})});
+      // A settled race leaves the loser running: swallow its late rejection
+      // so a call that already timed out never surfaces as unhandled.
+      pending.catch(()=>{});
+      response=await Promise.race([pending,new Promise((_,reject)=>{timeout=setTimeout(()=>{const error=new Error(CENTRAL_REQUEST_TIMEOUT_MESSAGE);error.status=0;error.code="YARDHUB_REQUEST_TIMEOUT";reject(error)},CENTRAL_REQUEST_TIMEOUT_MS)})]);
+    }
     catch(error){
+      if(error?.code==="YARDHUB_REQUEST_TIMEOUT")throw error;
       if(isOfflineRuntime()){
         const offlineError=new Error("OFFLINE — cached data is read-only. This change was not saved to GitHub.");
         offlineError.status=503;offlineError.code="YARDHUB_OFFLINE_NOT_SAVED";throw offlineError;
       }
       throw error;
-    }
+    }finally{if(timeout!==null)clearTimeout(timeout)}
     let result={};
     try{result=await response.json()}catch{}
     if(!response.ok){
