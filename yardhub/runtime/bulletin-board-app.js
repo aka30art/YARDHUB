@@ -131,7 +131,7 @@ function noticeText(){
  const who=String(user?.displayName||user?.username||'DEV');
  if(rights.root&&rights.offline)return 'You are signed in as '+esc(who)+', but this device is offline \u2014 adding pins needs a connection. Reconnect and refresh the board.';
  if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your Bulletin rights. Close this tab, open a fresh tab and sign in again. If it still fails, send DEV a screenshot of this board.';
- return 'You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role \u2014 ask DEV to set it in ACCESS AND RIGHTS.';
+ return 'You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role \u2014 ask DEV to set it in DEPARTMENTS.';
 }
 function can(name){
  const rights=bulletinRights();

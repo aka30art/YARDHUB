@@ -139,3 +139,11 @@
 }
 
 .yard-hub-settings-card[hidden]{display:none!important}
+
+/* DEPARTMENTS redesign (7 Dec 2026): department tiles reuse the Worksite
+   Role card styles (.yard-hub-role-grid / .yard-hub-role-card), and the
+   department editor reuses the user-form modal styles. Only the REMOVE
+   DEPARTMENT button needs its own rule — the same danger tint as the small
+   danger buttons. No existing selector is changed, and the 44px minimum tap
+   targets and the no-horizontal-scroll mobile rules still apply. */
+#yardHubDepartmentRemove{border-color:#8f5651;color:#ffc0b8}

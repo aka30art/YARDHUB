@@ -1,5 +1,5 @@
 import { createClient } from "../../../src/infrastructure/github-client-shim.js";
-import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BOOKING_DEPARTMENT, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS, YARD_ROLE_SKIPS_DEPARTMENT, YARD_ROLE_VEHICLES_DEPARTMENT } from "./_shared/yard-role-resolver.mjs";
+import { resolveAccessLevel, resolveYardRoleModulePermissions, resolveYardRolePermissions, YARD_ROLE_BOOKING_DEPARTMENT, YARD_ROLE_BULLETIN_DEPARTMENT, YARD_ROLE_DEPARTMENTS, YARD_ROLE_DRIVERS_DEPARTMENT, YARD_ROLE_SKIPS_DEPARTMENT, YARD_ROLE_VEHICLES_DEPARTMENT } from "./_shared/yard-role-resolver.mjs";
 import { canAssignYardRoleToTarget, canInteractWithRootsTarget, resolveRootsAuthority, rootsCapabilities } from "./_shared/roots-authority.mjs";
 
 const allowedOrigin = "https://aka30art.github.io";
@@ -16,7 +16,7 @@ const headers = {
 };
 // The six fixed STAFF operational roles are preset as canonical Worksite Roles so they can be
 // assigned without being created first. Each preset gets its home-department level below and
-// OFF elsewhere; protected ROOTS can change the matrix afterwards in ACCESS AND RIGHTS.
+// OFF elsewhere; protected ROOTS can change the matrix afterwards in DEPARTMENTS.
 // Home levels (user decision 3 Dec 2026 — presets are seed-only, existing roles are
 // stored data and are not rewritten by this preset; see the Main Operator override in
 // yard-role-resolver.mjs, which applies SCPL MANAGE to the existing role as well):
@@ -51,6 +51,10 @@ const skipsBookingPresetRows = (name: string) => {
     { department: "Booking", ...flags(bookingLevel) },
   ];
 };
+// Drivers preset row (DEPARTMENTS redesign, 7 Dec 2026): OFF for every
+// preset, including Driver — Drivers is the Driver role's HOME department,
+// not a matrix level it holds. Seed-only, like Bulletin.
+const driversPresetRow = () => ({ department: "Drivers", ...levelFlags("OFF") });
 const worksiteRoleHomeLevels: Record<string, "INPUT" | "EDIT" | "MANAGE"> = {
   "Manager": "MANAGE",
   "Mechanic": "EDIT",
@@ -76,23 +80,27 @@ const worksiteRolePresets = [
 ] as const).map(([name, home]) => ({
   name,
   description: "Preset Worksite Role · " + home,
+  homeDepartment: home,
   permissions: [...worksiteRoleDepartments.map(department => {
     const level = department === home ? worksiteRoleHomeLevels[name] : "OFF";
     return { department, ...levelFlags(level) };
-  }), bulletinPresetRow(name), ...skipsBookingPresetRows(name)],
+  }), bulletinPresetRow(name), ...skipsBookingPresetRows(name), driversPresetRow()],
 })),
   // Driver (user request 5 Dec 2026 23:44 GMT): Vehicles EDIT so a driver
   // can flip the on/off-road toggle and enter weekly mileage; every other
   // row OFF, no delete/manage. Seed-only — existing stored roles unchanged.
+  // Home department Drivers (DEPARTMENTS redesign, 7 Dec 2026).
   {
     name: "Driver",
     description: "Preset Worksite Role · Vehicles",
+    homeDepartment: "Drivers",
     permissions: [
       ...worksiteRoleDepartments.map(department => ({ department, ...levelFlags("OFF") })),
       { department: "Bulletin", ...levelFlags("OFF") },
       { department: "Skips", ...levelFlags("OFF") },
       { department: "Booking", ...levelFlags("OFF") },
       { department: "Vehicles", ...levelFlags("EDIT") },
+      { department: "Drivers", ...levelFlags("OFF") },
     ],
   },
 ];
@@ -354,12 +362,13 @@ Deno.serve(async (req: Request) => {
   if (action === "settings-state") {
     if (!canAccessYardHub) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
     if (!canViewStaffDirectory) return json({ error: "Management VIEW permission is required to access the USER directory." }, 403);
-    const [{ data: yardRoles, error: yardRolesError }, { data: roleAssignments, error: roleAssignmentsError }, { data: rolePermissions, error: rolePermissionsError }] = await Promise.all([
-      db.from("yard_roles").select("id,name,description,status,version").order("name"),
+    const [{ data: yardRoles, error: yardRolesError }, { data: roleAssignments, error: roleAssignmentsError }, { data: rolePermissions, error: rolePermissionsError }, { data: yardDepartments, error: yardDepartmentsError }] = await Promise.all([
+      db.from("yard_roles").select("id,name,description,status,version,home_department_id").order("name"),
       db.from("yard_role_assignments").select("user_id,staff_id,yard_role_id,status,version,verified_at"),
       db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage"),
+      db.from("yard_departments").select("id,code,name,description,module,builtIn,sortOrder,status,version").order("sortOrder"),
     ]);
-    if (yardRolesError || roleAssignmentsError || rolePermissionsError) return json({ error: "Canonical WORKSITE ROLE registry is unavailable." }, 503);
+    if (yardRolesError || roleAssignmentsError || rolePermissionsError || yardDepartmentsError) return json({ error: "Canonical WORKSITE ROLE registry is unavailable." }, 503);
     const { data: rootsAssignmentsForDirectory, error: rootsDirectoryError } = await db.from("downtime_roots_assignments")
       .select("user_id,staff_id,roots_class,status,version");
     if (rootsDirectoryError) return json({ error: "Protected ROOTS registry is unavailable." }, 503);
@@ -392,7 +401,22 @@ Deno.serve(async (req: Request) => {
       }).sort((a: any, b: any) => a.username.localeCompare(b.username)),
       yardRoles: assignableYardRoles,
       presetRolesMissing: rootCapabilities.canManageYardRoles && worksiteRolePresets.some(preset => !(yardRoles || []).some((role: any) => String(role.name || "").trim().toLowerCase() === preset.name.toLowerCase())),
-      roleCatalogue: rootCapabilities.canManageYardRoles ? (yardRoles || []).map((role: any) => ({ ...role, permissions: (rolePermissions || []).filter((row: any) => String(row.yard_role_id).toLowerCase() === String(role.id).toLowerCase()).map((row: any) => ({ department: row.department, can_view: row.can_view === true, can_enter: row.can_enter === true, can_edit: row.can_edit === true, can_manage: row.can_manage === true })) })) : [],
+      // Departments (DEPARTMENTS redesign, 7 Dec 2026): the DEPARTMENTS
+      // screen lists these tiles, in sortOrder; each role's homeDepartmentId
+      // says which tile it lives under (null = UNASSIGNED). The client seeds
+      // them on first ROOTS load when this list is empty (see
+      // departmentsSeedMissing + the department-seed action).
+      departments: (yardDepartments || []).map((department: any) => {
+        // Counts are computed here so every viewer sees true numbers: the
+        // role catalogue itself stays ROOTS-only, but the tile counts do not.
+        const homeRoles = (yardRoles || []).filter((role: any) => String(role.home_department_id || "") === String(department.id));
+        const homeRoleIds = new Set(homeRoles.map((role: any) => String(role.id)));
+        const assignedUsers = (roleAssignments || []).filter((assignment: any) => assignment.status === "ACTIVE" && homeRoleIds.has(String(assignment.yard_role_id)));
+        return ({ id: department.id, code: department.code, name: department.name, description: department.description || "", module: department.module || null, builtIn: department.builtIn === true, sortOrder: Number(department.sortOrder || 0), status: department.status || "ACTIVE", version: Number(department.version || 0), roleCount: homeRoles.length, userCount: assignedUsers.length });
+      }),
+      unassignedRoleCount: (yardRoles || []).filter((role: any) => !role.home_department_id).length,
+      departmentsSeedMissing: rootCapabilities.canManageYardRoles && !(yardDepartments || []).length,
+      roleCatalogue: rootCapabilities.canManageYardRoles ? (yardRoles || []).map((role: any) => ({ ...role, homeDepartmentId: role.home_department_id || null, permissions: (rolePermissions || []).filter((row: any) => String(row.yard_role_id).toLowerCase() === String(role.id).toLowerCase()).map((row: any) => ({ department: row.department, can_view: row.can_view === true, can_enter: row.can_enter === true, can_edit: row.can_edit === true, can_manage: row.can_manage === true })) })) : [],
       rootsAuthority,
       canManageYardRoles: rootCapabilities.canManageYardRoles,
       canManageRoots: rootCapabilities.canBrowseRoots,
@@ -431,6 +455,92 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, created: ensured.created || [] });
   }
 
+  // Departments (DEPARTMENTS redesign, 7 Dec 2026). All three actions sit
+  // behind the ROOTS gate above, like yard-role-save: only DEV, DEV1 or
+  // ADMIN may create, edit or remove a department. Viewing the DEPARTMENTS
+  // list needs only the Staff Management access settings-state already
+  // checks. The GitHub-native RPC handlers in
+  // src/infrastructure/github-rpc-handlers.js hold the store rules; this
+  // layer validates the request shape and names blockers in plain language.
+  if (action === "department-seed") {
+    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may set up departments." }, 403);
+    if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
+    const { data: seeded, error: seedError } = await db.rpc("yard_department_ensure_seed", {
+      p_actor_user_id: user.userId,
+      p_actor_username: String(user.username),
+      p_actor_display_name: String(user.displayName || user.username),
+    });
+    if (seedError || !seeded) return json({ error: seedError?.message || "Departments could not be set up." }, 409);
+    return json({ ok: true, created: seeded.created || [], homesAssigned: seeded.homesAssigned || 0 });
+  }
+
+  if (action === "department-save") {
+    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may create or change departments." }, 403);
+    if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
+    const departmentId = body.departmentId == null || body.departmentId === "" ? undefined : String(body.departmentId);
+    if (departmentId && !/^[0-9a-f-]{36}$/i.test(departmentId)) return json({ error: "Department ID is invalid." }, 400);
+    const expectedVersion = Number(body.version ?? 0);
+    if (!Number.isInteger(expectedVersion) || expectedVersion < 0) return json({ error: "A valid department version is required." }, 400);
+    const name = String(body.name || "").trim();
+    const description = String(body.description || "").trim();
+    // The code is the stable key: the client sends the name as the code on
+    // create, and never sends a code on edit — codes never change.
+    const code = departmentId ? undefined : name;
+    const status = String(body.status || "ACTIVE").toUpperCase();
+    if (!name || name.length > 80 || description.length > 500 || !["ACTIVE", "RETIRED"].includes(status)) {
+      return json({ error: "Department name (80 characters or fewer) and description (500 characters or fewer) are required." }, 400);
+    }
+    const { data: saved, error: saveError } = await db.rpc("yard_department_save", {
+      p_department_id: departmentId,
+      p_expected_version: expectedVersion,
+      p_name: name,
+      p_description: description,
+      p_code: code,
+      p_status: status,
+      p_actor_user_id: user.userId,
+      p_actor_username: String(user.username),
+      p_actor_display_name: String(user.displayName || user.username),
+    });
+    if (saveError || !saved) {
+      if (saveError?.message?.includes("YARD_DEPARTMENT_VERSION_CONFLICT")) return json({ error: "Department changed elsewhere. Refresh and try again." }, 409);
+      return json({ error: saveError?.message || "Department could not be saved." }, 409);
+    }
+    return json({ ok: true, department: saved });
+  }
+
+  if (action === "department-remove") {
+    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may remove departments." }, 403);
+    if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
+    const departmentId = String(body.departmentId || "");
+    if (!/^[0-9a-f-]{36}$/i.test(departmentId)) return json({ error: "Department ID is invalid." }, 400);
+    // Name the blockers in plain language before the RPC refuses: the
+    // roles in this department and the users assigned to them. The RPC
+    // re-checks the same rule, so a race between this read and the removal
+    // is still refused there.
+    const [{ data: homeRoles, error: homeRolesError }, { data: homeAssignments, error: homeAssignmentsError }] = await Promise.all([
+      db.from("yard_roles").select("id,name").eq("home_department_id", departmentId),
+      db.from("yard_role_assignments").select("user_id,yard_role_id,status"),
+    ]);
+    if (homeRolesError || homeAssignmentsError) return json({ error: "Department removal could not be checked. Refresh and try again." }, 503);
+    if ((homeRoles || []).length) {
+      const usersById = new Map((Array.isArray(bank.users) ? bank.users : []).filter((account: any) => account.userId).map((account: any) => [String(account.userId).toLowerCase(), account.username]));
+      const blockers = (homeRoles || []).map((role: any) => {
+        const assigned = (homeAssignments || []).filter((assignment: any) => assignment.yard_role_id === role.id && assignment.status === "ACTIVE");
+        const names = assigned.map((assignment: any) => usersById.get(String(assignment.user_id).toLowerCase()) || "UNKNOWN USER");
+        return role.name + " (" + (names.length ? names.join(", ") : "no users assigned") + ")";
+      });
+      return json({ error: "Move or remove these Worksite Roles before removing this department: " + blockers.join("; ") + "." }, 409);
+    }
+    const { data: removed, error: removeError } = await db.rpc("yard_department_remove", {
+      p_department_id: departmentId,
+      p_actor_user_id: user.userId,
+      p_actor_username: String(user.username),
+      p_actor_display_name: String(user.displayName || user.username),
+    });
+    if (removeError || !removed) return json({ error: removeError?.message || "Department could not be removed." }, 409);
+    return json({ ok: true, removed: removed.removed || null });
+  }
+
   if (action === "yard-role-save") {
     if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may create or change canonical WORKSITE ROLE definitions." }, 403);
     if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
@@ -447,8 +557,8 @@ Deno.serve(async (req: Request) => {
     }
     // Validate the matrix with the resolver's own level rule before calling
     // the RPC: only the five levels (OFF, READ ONLY, INPUT, EDIT, MANAGE) on
-    // the five departments plus the optional Bulletin, Skips, Booking and
-    // Vehicles rows
+    // the five departments plus the optional Bulletin, Skips, Booking,
+    // Vehicles and Drivers rows
     // may be stored.
     // A matrix that cannot resolve here can never resolve on read, so it is
     // refused with the exact department named instead of the RPC's generic
@@ -458,7 +568,7 @@ Deno.serve(async (req: Request) => {
       const seenDepartments = new Set<string>();
       for (const row of permissions as any[]) {
         const department = String(row?.department || "").trim();
-        if (!YARD_ROLE_DEPARTMENTS.includes(department as any) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT && department !== YARD_ROLE_VEHICLES_DEPARTMENT) return json({ error: "WORKSITE ROLE department is not in the approved department catalogue." }, 400);
+        if (!YARD_ROLE_DEPARTMENTS.includes(department as any) && department !== YARD_ROLE_BULLETIN_DEPARTMENT && department !== YARD_ROLE_SKIPS_DEPARTMENT && department !== YARD_ROLE_BOOKING_DEPARTMENT && department !== YARD_ROLE_VEHICLES_DEPARTMENT && department !== YARD_ROLE_DRIVERS_DEPARTMENT) return json({ error: "WORKSITE ROLE department is not in the approved department catalogue." }, 400);
         const departmentKey = department.toLocaleLowerCase("en-GB");
         if (seenDepartments.has(departmentKey)) return json({ error: "A WORKSITE ROLE can have only one permission record per department." }, 400);
         seenDepartments.add(departmentKey);
@@ -495,6 +605,11 @@ Deno.serve(async (req: Request) => {
     if ((existingRoles || []).some((role: any) => String(role.id) !== roleId && String(role.name || "").trim().toLowerCase() === name.toLowerCase())) {
       return json({ error: "A WORKSITE ROLE named " + name + " already exists. Choose a different name." }, 400);
     }
+    // The role's home department (DEPARTMENTS redesign, 7 Dec 2026): the
+    // department tile the role lives under, or null for UNASSIGNED. The
+    // RPC checks the id names a department record that exists.
+    const homeDepartmentId = body.homeDepartmentId == null || body.homeDepartmentId === "" ? null : String(body.homeDepartmentId);
+    if (homeDepartmentId && !/^[0-9a-f-]{36}$/i.test(homeDepartmentId)) return json({ error: "Home department is invalid." }, 400);
     const { data: saved, error: saveError } = await db.rpc("yard_role_save_definition", {
       p_role_id: roleId,
       p_expected_version: expectedVersion,
@@ -502,6 +617,7 @@ Deno.serve(async (req: Request) => {
       p_description: description,
       p_status: status,
       p_permissions: permissions,
+      p_home_department_id: homeDepartmentId,
       p_actor_user_id: user.userId,
       p_actor_username: String(user.username),
       p_actor_display_name: String(user.displayName || user.username),
@@ -512,15 +628,15 @@ Deno.serve(async (req: Request) => {
       // (src/infrastructure/github-rpc-handlers.js, yard_role_save_definition):
       // the live app never calls the settings service directly for role saves — the Pages build
       // routes the RPC to that handler in the browser. Preserve its message
-      // verbatim. It accepts five to eight permission rows (the five core
-      // departments plus the optional Bulletin, Skips, Booking and Vehicles rows)
+      // verbatim. It accepts five to ten permission rows (the five core
+      // departments plus the optional Bulletin, Skips, Booking, Vehicles and Drivers rows)
       // and the EDIT level, so a
       // rejection here means the definition itself is invalid, not that EDIT
       // or Bulletin is unsupported. The old "try saving with no EDIT" advice
       // is removed: it could never distinguish anything, because the client
-      // always sends nine rows.
+      // always sends ten rows.
       const rpcMessage = saveError?.message || "WORKSITE ROLE definition could not be saved.";
-      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Role-definition check rejected this save: " + rpcMessage + " The check accepts the EDIT level and the optional Bulletin, Skips, Booking and Vehicles rows. Re-check the matrix — five core departments, each exactly once, every flag an explicit boolean — and try again." }, 409);
+      if (rpcMessage.toLowerCase().includes("invalid worksite role definition")) return json({ error: "Role-definition check rejected this save: " + rpcMessage + " The check accepts the EDIT level and the optional Bulletin, Skips, Booking, Vehicles and Drivers rows. Re-check the matrix — five core departments, each exactly once, every flag an explicit boolean — and try again." }, 409);
       return json({ error: rpcMessage }, 409);
     }
     return json({ ok: true, role: saved });

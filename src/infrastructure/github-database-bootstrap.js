@@ -11,7 +11,8 @@ const TABLES = [
   "gatelog_visits", "gatelog_waste_types", "gatelog_visit_waste_types",
   "gatelog_audit", "gatelog_daily_gateman_assignments", "gatelog_report_archive",
   "yard_roles", "yard_role_department_permissions", "yard_role_assignments",
-  "yard_role_assignment_audit", "downtime_roots_assignments",
+  "yard_role_assignment_audit", "yard_departments", "yard_department_audit",
+  "downtime_roots_assignments",
   "downtime_roots_assignment_audit", "yard_role_definition_audit",
   "downtime_roots_bootstrap", "downtime_identity_reset_runs",
   "downtime_roots_role_definitions"

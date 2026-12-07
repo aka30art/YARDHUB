@@ -32,6 +32,8 @@ const DEFAULT_PRIMARY_KEYS = Object.freeze({
   yard_role_department_permissions: ["yard_role_id", "department"],
   yard_role_assignments: ["id"],
   yard_role_assignment_audit: ["id"],
+  yard_departments: ["id"],
+  yard_department_audit: ["id"],
   downtime_roots_assignments: ["id"],
   downtime_roots_assignment_audit: ["id"],
   yard_role_definition_audit: ["id"],

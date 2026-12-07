@@ -398,7 +398,7 @@ function render(){
      :view==='register'?registerHtml(rights)
      :recordSectionHtml(rights,view))
     +'</div></section>'
-   :'<div class="gatelog-message" role="note">You do not have VEHICLE MANAGEMENT access for your Worksite Role — ask DEV to set it in ACCESS AND RIGHTS.</div>')
+   :'<div class="gatelog-message" role="note">You do not have VEHICLE MANAGEMENT access for your Worksite Role — ask DEV to set it in DEPARTMENTS.</div>')
   +'</div>';
  if(lastMessage.text){const mn=$('vehiclesMessage');if(mn){mn.textContent=lastMessage.text;mn.classList.toggle('error',lastMessage.error)}}
  $('vehiclesHome').onclick=showHome;
