@@ -86,13 +86,16 @@ const worksiteRolePresets = [
     return { department, ...levelFlags(level) };
   }), bulletinPresetRow(name), ...skipsBookingPresetRows(name), driversPresetRow()],
 })),
-  // Driver (user request 5 Dec 2026 23:44 GMT): Vehicles EDIT so a driver
+  // Machine Operator/Driver (round 4, 7 Dec 2026 — the stored "Driver"
+  // preset, renamed: machine operators/drivers. Vehicles EDIT so a driver
   // can flip the on/off-road toggle and enter weekly mileage; every other
   // row OFF, no delete/manage. Seed-only — existing stored roles unchanged.
-  // Home department Drivers (DEPARTMENTS redesign, 7 Dec 2026).
+  // Home department Drivers (DEPARTMENTS redesign, 7 Dec 2026). The seed
+  // and the department-repair-homes step rename a stored "Driver" role to
+  // this name in place (same id, matrix and assignments).
   {
-    name: "Driver",
-    description: "Preset Worksite Role · Vehicles",
+    name: "Machine Operator/Driver",
+    description: "Preset Worksite Role · Drivers",
     homeDepartment: "Drivers",
     permissions: [
       ...worksiteRoleDepartments.map(department => ({ department, ...levelFlags("OFF") })),
@@ -100,6 +103,25 @@ const worksiteRolePresets = [
       { department: "Skips", ...levelFlags("OFF") },
       { department: "Booking", ...levelFlags("OFF") },
       { department: "Vehicles", ...levelFlags("EDIT") },
+      { department: "Drivers", ...levelFlags("OFF") },
+    ],
+  },
+  // Wagon/Lorry/RoRo Driver (round 4, 7 Dec 2026 — the second driver type:
+  // wagon, lorry and RoRo drivers). Until DAILY is implemented (daily check
+  // sheets for every machinery and vehicle), this role is DISPLAY ONLY: all
+  // OFF, created DRAFT so it can never be assigned to a user, and never
+  // offered as an assignable role. No access levels invented for it.
+  {
+    name: "Wagon/Lorry/RoRo Driver",
+    description: "Preset Worksite Role · Drivers — display only until DAILY",
+    homeDepartment: "Drivers",
+    status: "DRAFT",
+    permissions: [
+      ...worksiteRoleDepartments.map(department => ({ department, ...levelFlags("OFF") })),
+      { department: "Bulletin", ...levelFlags("OFF") },
+      { department: "Skips", ...levelFlags("OFF") },
+      { department: "Booking", ...levelFlags("OFF") },
+      { department: "Vehicles", ...levelFlags("OFF") },
       { department: "Drivers", ...levelFlags("OFF") },
     ],
   },
@@ -227,8 +249,18 @@ Deno.serve(async (req: Request) => {
     }
   }
   const staffRights = actorModuleRights["Staff & Management"] || {};
+  // Round 4: the DEV account is recognised by username + OWNER tier even
+  // before the one-time identity binding gives it an immutable USER ID.
+  // Without this, DEV is treated as an ordinary user with no department
+  // access and settings-state 403s — the seed failure is never visible.
+  // This grants VIEW of the directory only: rootsAuthority stays null, so
+  // canManageStaffDirectory is false and every ROOTS-gated action still
+  // 403s; the seed itself still 409s for DEV until the binding is done.
+  const isDevWithoutUserId = String(user.username || "").toUpperCase() === "DEV"
+    && !/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))
+    && String(user.tier || "").toUpperCase() === "OWNER";
   const canManageStaffDirectory = rootCapabilities.hasAutomaticDepartmentManage || staffRights.manage === true;
-  const canViewStaffDirectory = canManageStaffDirectory || staffRights.view === true;
+  const canViewStaffDirectory = isDevWithoutUserId || canManageStaffDirectory || staffRights.view === true;
   const isProtectedRoot = rootCapabilities.hasAutomaticDepartmentManage;
   const { data: configRow, error: configError } = await db.from("yard_hub_tier_config")
     .select("payload,version,updated_by,updated_at")
@@ -360,24 +392,71 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "settings-state") {
-    if (!canAccessYardHub) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
+    if (!canAccessYardHub && !isDevWithoutUserId) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
     if (!canViewStaffDirectory) return json({ error: "Management VIEW permission is required to access the USER directory." }, 403);
-    const [{ data: yardRoles, error: yardRolesError }, { data: roleAssignments, error: roleAssignmentsError }, { data: rolePermissions, error: rolePermissionsError }, { data: yardDepartments, error: yardDepartmentsError }] = await Promise.all([
+    let [{ data: yardRoles, error: yardRolesError }, { data: roleAssignments, error: roleAssignmentsError }, { data: rolePermissions, error: rolePermissionsError }, { data: yardDepartmentsRead, error: yardDepartmentsError }] = await Promise.all([
       db.from("yard_roles").select("id,name,description,status,version,home_department_id").order("name"),
       db.from("yard_role_assignments").select("user_id,staff_id,yard_role_id,status,version,verified_at"),
       db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage"),
       db.from("yard_departments").select("id,code,name,description,module,builtIn,sortOrder,status,version").order("sortOrder"),
     ]);
     if (yardRolesError || roleAssignmentsError || rolePermissionsError || yardDepartmentsError) return json({ error: "Canonical WORKSITE ROLE registry is unavailable." }, 503);
+    // Round 4 flakiness fix: seed the departments HERE, server-side, the
+    // moment any Staff Management viewer finds the table empty — never
+    // leave it to whoever opens first, and never to a ROOTS-only client
+    // call. A failed seed is returned as a visible departmentsSeedError
+    // (never the misleading "not set up yet" message), and the next
+    // settings-state read retries the seed. DEV has no immutable USER ID
+    // until the one-time identity binding is done, so a DEV seed is
+    // refused with that plain reason instead of failing silently.
+    let yardDepartments: any = yardDepartmentsRead;
+    let departmentsSeedError: string | null = null;
+    if (!(yardDepartments || []).length) {
+      try {
+        if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) throw new Error("DEV_NO_USER_ID");
+        const { data: seeded, error: seedError } = await db.rpc("yard_department_ensure_seed", {
+          p_actor_user_id: user.userId,
+          p_actor_username: String(user.username),
+          p_actor_display_name: String(user.displayName || user.username),
+        });
+        if (seedError || !seeded) throw new Error(seedError?.message || "Departments could not be set up.");
+        const { data: reseeded, error: reseedError } = await db.from("yard_departments").select("id,code,name,description,module,builtIn,sortOrder,status,version").order("sortOrder");
+        if (!reseedError) yardDepartments = reseeded;
+        // The seed also assigns homes to roles that had none (and renames
+        // a stored "Driver" to "Machine Operator/Driver") — re-read the
+        // roles too, or this very response would still show the old homes.
+        const { data: reseededRoles, error: reseedRolesError } = await db.from("yard_roles").select("id,name,description,status,version,home_department_id").order("name");
+        if (!reseedRolesError && reseededRoles) yardRoles = reseededRoles;
+      } catch (error) {
+        departmentsSeedError = (error instanceof Error && error.message === "DEV_NO_USER_ID")
+          ? "Departments could not be set up: the DEV account has no immutable USER ID yet — the one-time DEV identity binding is still open. Ask DEV1 or ADMIN to open Staff Management once, and departments will appear for everyone."
+          : "Departments could not be set up: " + (error instanceof Error ? error.message : "unknown error") + " Open DEPARTMENTS again to retry.";
+      }
+    }
     const { data: rootsAssignmentsForDirectory, error: rootsDirectoryError } = await db.from("downtime_roots_assignments")
       .select("user_id,staff_id,roots_class,status,version");
     if (rootsDirectoryError) return json({ error: "Protected ROOTS registry is unavailable." }, 503);
     const rootAssignmentsByUser = new Map((rootsAssignmentsForDirectory || []).map((assignment: any) => [String(assignment.user_id).toLowerCase(), assignment]));
     const activeRootUserIds = new Set((rootsAssignmentsForDirectory || []).filter((assignment: any) => assignment.status === "ACTIVE").map((assignment: any) => String(assignment.user_id).toLowerCase()));
+    // Round 4: every yardRoles entry carries its home department (id, code
+    // and name) for ALL viewers, so the new-user picker, the staff form and
+    // the STAFF workspace all group from the same data the DEPARTMENTS
+    // screen manages. The Wagon/Lorry/RoRo Driver preset is display only
+    // until DAILY exists: it is stored DRAFT, so it does not resolve — it is
+    // listed here anyway with displayOnly so the picker can show it
+    // disabled instead of hiding it.
+    const departmentById = new Map((yardDepartments || []).map((department: any) => [String(department.id), department]));
+    const withHome = (role: any) => {
+      const home = departmentById.get(String(role.home_department_id || ""));
+      return { ...role, homeDepartmentId: role.home_department_id || null, homeDepartmentCode: home?.code || null, homeDepartmentName: home?.name || null, displayOnly: String(role.name || "").trim() === "Wagon/Lorry/RoRo Driver" };
+    };
     const assignableYardRoles = (yardRoles || []).filter((role: any) => {
       try { return Object.keys(resolveYardRolePermissions(role, rolePermissions || []).departments).length > 0; }
       catch { return false; }
-    });
+    }).map(withHome);
+    const displayOnlyYardRoles = (yardRoles || []).filter((role: any) =>
+      String(role.name || "").trim() === "Wagon/Lorry/RoRo Driver" &&
+      !(assignableYardRoles as any[]).some((assigned: any) => String(assigned.id) === String(role.id))).map(withHome);
     const roleByUser = new Map((roleAssignments || []).map((assignment: any) => [String(assignment.user_id).toLowerCase(), assignment]));
     return json({
       user: { ...safeUser(user), legacyTier, hubTier },
@@ -399,13 +478,15 @@ Deno.serve(async (req: Request) => {
           rootsStatus: rootAssignmentsByUser.get(String(account.userId || "").toLowerCase())?.status || null,
         };
       }).sort((a: any, b: any) => a.username.localeCompare(b.username)),
-      yardRoles: assignableYardRoles,
+      yardRoles: [...assignableYardRoles, ...displayOnlyYardRoles],
       presetRolesMissing: rootCapabilities.canManageYardRoles && worksiteRolePresets.some(preset => !(yardRoles || []).some((role: any) => String(role.name || "").trim().toLowerCase() === preset.name.toLowerCase())),
       // Departments (DEPARTMENTS redesign, 7 Dec 2026): the DEPARTMENTS
       // screen lists these tiles, in sortOrder; each role's homeDepartmentId
-      // says which tile it lives under (null = UNASSIGNED). The client seeds
-      // them on first ROOTS load when this list is empty (see
-      // departmentsSeedMissing + the department-seed action).
+      // says which tile it lives under. Round 4: Bulletin, Skips and
+      // Booking have no tile (universal menu areas), so roles homed to one
+      // of them count as UNASSIGNED too. The departments are seeded
+      // server-side above when the table is empty; departmentsSeedError
+      // carries a failed seed in plain words for the UI to show.
       departments: (yardDepartments || []).map((department: any) => {
         // Counts are computed here so every viewer sees true numbers: the
         // role catalogue itself stays ROOTS-only, but the tile counts do not.
@@ -414,8 +495,13 @@ Deno.serve(async (req: Request) => {
         const assignedUsers = (roleAssignments || []).filter((assignment: any) => assignment.status === "ACTIVE" && homeRoleIds.has(String(assignment.yard_role_id)));
         return ({ id: department.id, code: department.code, name: department.name, description: department.description || "", module: department.module || null, builtIn: department.builtIn === true, sortOrder: Number(department.sortOrder || 0), status: department.status || "ACTIVE", version: Number(department.version || 0), roleCount: homeRoles.length, userCount: assignedUsers.length });
       }),
-      unassignedRoleCount: (yardRoles || []).filter((role: any) => !role.home_department_id).length,
-      departmentsSeedMissing: rootCapabilities.canManageYardRoles && !(yardDepartments || []).length,
+      unassignedRoleCount: (yardRoles || []).filter((role: any) => {
+        if (!role.home_department_id) return true;
+        const home = departmentById.get(String(role.home_department_id));
+        return home ? ["Bulletin", "Skips", "Booking"].includes(String(home.code || "")) : true;
+      }).length,
+      departmentsSeedMissing: !(yardDepartments || []).length,
+      departmentsSeedError,
       roleCatalogue: rootCapabilities.canManageYardRoles ? (yardRoles || []).map((role: any) => ({ ...role, homeDepartmentId: role.home_department_id || null, permissions: (rolePermissions || []).filter((row: any) => String(row.yard_role_id).toLowerCase() === String(role.id).toLowerCase()).map((row: any) => ({ department: row.department, can_view: row.can_view === true, can_enter: row.can_enter === true, can_edit: row.can_edit === true, can_manage: row.can_manage === true })) })) : [],
       rootsAuthority,
       canManageYardRoles: rootCapabilities.canManageYardRoles,
@@ -433,6 +519,23 @@ Deno.serve(async (req: Request) => {
       canManageUserAccounts: canManageStaffDirectory,
       canAssignUserRoles: canManageStaffDirectory,
     });
+  }
+
+  // Departments — seed (round 4): callable by any Staff Management viewer,
+  // not ROOTS-only. settings-state already seeds server-side, so this is the
+  // explicit retry when a seed failed; create/edit/remove stay ROOTS-only
+  // behind the gate below. DEV still 409s here without an immutable USER ID
+  // (one-time identity binding open) — the message says so in plain words.
+  if (action === "department-seed") {
+    if (!canViewStaffDirectory) return json({ error: "Management VIEW permission is required to access the USER directory." }, 403);
+    if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Departments could not be set up: the DEV account has no immutable USER ID yet — the one-time DEV identity binding is still open. Ask DEV1 or ADMIN to open Staff Management once, and departments will appear for everyone." }, 409);
+    const { data: seeded, error: seedError } = await db.rpc("yard_department_ensure_seed", {
+      p_actor_user_id: user.userId,
+      p_actor_username: String(user.username),
+      p_actor_display_name: String(user.displayName || user.username),
+    });
+    if (seedError || !seeded) return json({ error: seedError?.message || "Departments could not be set up." }, 409);
+    return json({ ok: true, created: seeded.created || [], homesAssigned: seeded.homesAssigned || 0, renamed: seeded.renamed || [] });
   }
 
   if (!canAccessYardHub) return json({ error: "WS PILOT access is not enabled for this account." }, 403);
@@ -455,23 +558,26 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, created: ensured.created || [] });
   }
 
-  // Departments (DEPARTMENTS redesign, 7 Dec 2026). All three actions sit
-  // behind the ROOTS gate above, like yard-role-save: only DEV, DEV1 or
-  // ADMIN may create, edit or remove a department. Viewing the DEPARTMENTS
-  // list needs only the Staff Management access settings-state already
-  // checks. The GitHub-native RPC handlers in
-  // src/infrastructure/github-rpc-handlers.js hold the store rules; this
-  // layer validates the request shape and names blockers in plain language.
-  if (action === "department-seed") {
-    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may set up departments." }, 403);
+  // Departments (DEPARTMENTS redesign, 7 Dec 2026). department-save and
+  // department-remove sit behind the ROOTS gate above, like yard-role-save:
+  // only DEV, DEV1 or ADMIN may create, edit or remove a department.
+  // department-seed moved before that gate in round 4 (any Staff
+  // Management viewer may seed/retry). department-repair-homes below is
+  // ROOTS-only. Viewing the DEPARTMENTS list needs only the Staff
+  // Management access settings-state already checks. The GitHub-native RPC
+  // handlers in src/infrastructure/github-rpc-handlers.js hold the store
+  // rules; this layer validates the request shape and names blockers in
+  // plain language.
+  if (action === "department-repair-homes") {
+    if (!rootCapabilities.canManageYardRoles) return json({ error: "Only protected ROOTS identities may repair Worksite Role home departments." }, 403);
     if (!/^[0-9a-f-]{36}$/i.test(String(user.userId || ""))) return json({ error: "Authenticated actor has no immutable USER ID." }, 409);
-    const { data: seeded, error: seedError } = await db.rpc("yard_department_ensure_seed", {
+    const { data: repaired, error: repairError } = await db.rpc("yard_department_repair_homes", {
       p_actor_user_id: user.userId,
       p_actor_username: String(user.username),
       p_actor_display_name: String(user.displayName || user.username),
     });
-    if (seedError || !seeded) return json({ error: seedError?.message || "Departments could not be set up." }, 409);
-    return json({ ok: true, created: seeded.created || [], homesAssigned: seeded.homesAssigned || 0 });
+    if (repairError || !repaired) return json({ error: repairError?.message || "Worksite Role home departments could not be repaired." }, 409);
+    return json({ ok: true, repaired: repaired.repaired || 0, renamed: repaired.renamed || [] });
   }
 
   if (action === "department-save") {
@@ -679,9 +785,14 @@ Deno.serve(async (req: Request) => {
     if (!linkedProfile || String(linkedProfile.status || "").toUpperCase() !== expectedStaffStatus) {
       return json({ error: "The USER and STAFF identities must have a reciprocal linked profile in the expected lifecycle state." }, 409);
     }
-    const { data: role, error: roleError } = await db.from("yard_roles").select("id,name,description,status").eq("id", yardRoleId).eq("status", "ACTIVE").maybeSingle();
+    const { data: role, error: roleError } = await db.from("yard_roles").select("id,name,description,status").eq("id", yardRoleId).maybeSingle();
     const { data: permissions, error: permissionsError } = await db.from("yard_role_department_permissions").select("yard_role_id,department,can_view,can_enter,can_edit,can_manage").eq("yard_role_id", yardRoleId);
     if (roleError || permissionsError || !role) return json({ error: "Selected canonical WORKSITE ROLE is unavailable." }, 409);
+    // Round 4: Wagon/Lorry/RoRo Driver is display only until DAILY exists.
+    // It is stored DRAFT, so the ACTIVE check below would refuse it anyway;
+    // this names the reason in plain words instead of "unavailable".
+    if (String(role.name || "").trim() === "Wagon/Lorry/RoRo Driver") return json({ error: "Wagon/Lorry/RoRo Driver is display only until DAILY (daily check sheets) exists. It cannot be assigned to a user yet." }, 409);
+    if (String(role.status || "").toUpperCase() !== "ACTIVE") return json({ error: "Selected canonical WORKSITE ROLE is unavailable." }, 409);
     let resolvedTargetRole: any;
     try { resolvedTargetRole = resolveYardRolePermissions(role, permissions || []); }
     catch (error) { return json({ error: error instanceof Error ? error.message : "WORKSITE ROLE permission matrix is invalid." }, 409); }

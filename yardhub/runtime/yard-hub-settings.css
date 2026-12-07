@@ -147,3 +147,6 @@
    danger buttons. No existing selector is changed, and the 44px minimum tap
    targets and the no-horizontal-scroll mobile rules still apply. */
 #yardHubDepartmentRemove{border-color:#8f5651;color:#ffc0b8}
+/* DEPARTMENTS round 4 (7 Dec 2026): the stored department code shown small
+   under each menu-area label in the role editor. Appended only. */
+.yard-hub-role-department-code{display:block;margin-top:2px;color:#9eafbe;font-size:11px;font-weight:400}

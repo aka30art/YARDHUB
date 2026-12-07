@@ -88,8 +88,48 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   // Visible names only: the stored department code stays the value everywhere.
   const yardDepartmentNames={SCPL:'Site Crew Picking Line (SCPL)','R&M':'Repair & Maintenance (R&M)',Management:'Management',SCFL:'Site Crew Floor (SCFL)',Traffic:'Traffic',Bulletin:'Bulletin Board (Bulletin)',Skips:'Skip Management (Skips)',Booking:'Booking (Booking)',Vehicles:'Vehicle Management (Vehicles)',Drivers:'Drivers'};
   const yardDepartmentName=code=>yardDepartmentNames[code]||code;
+  // DEPARTMENTS round 4: departments are organisational groups of people;
+  // access is per MENU AREA (hub tile). The role editor labels each row by
+  // its menu area, with the stored department code shown small as the
+  // source. Stored codes, the resolver and the gates are unchanged. SCFL
+  // has no menu area; DAILY has no row at all and is not invented here.
+  // The Drivers row is the Drivers department's vehicle access (user
+  // decision 7 Dec 2026: ten rows kept).
+  const yardMenuAreas={SCPL:'DOWNTIME',Traffic:'GATELOG','R&M':'R&M',Management:'STAFF MANAGEMENT',Bulletin:'BULLETIN',Skips:'SKIP MANAGEMENT',Booking:'BOOKING',Vehicles:'VEHICLE MANAGEMENT',Drivers:'VEHICLE MANAGEMENT — Drivers department',SCFL:'No menu area (SCFL)'};
+  const yardMenuAreaLabel=code=>yardMenuAreas[code]||code;
+  // One display string for a matrix row outside the editor: menu-area
+  // label plus its stored code, without repeating SCFL or the Drivers label.
+  const yardMenuAreaSummary=code=>code==='SCFL'?'No menu area (SCFL)':code==='Drivers'?'VEHICLE MANAGEMENT — Drivers department':yardMenuAreaLabel(code)+' ('+code+')';
+  // Bulletin, Skips and Booking are universal menu areas, not organisational
+  // homes: they have no tile in the DEPARTMENTS list, and roles homed to
+  // one of them render under UNASSIGNED until repaired into a real home.
+  const noTileDepartmentCodes=['Bulletin','Skips','Booking'];
+  const tileDepartments=()=>sortedDepartments().filter(department=>!noTileDepartmentCodes.includes(String(department.code||'')));
+  const departmentById=id=>(Array.isArray(state?.departments)?state.departments:[]).find(item=>String(item.id)===String(id||''));
+  // A role counts as UNASSIGNED when it has no home department, or its home
+  // is one of the three tile-less departments above.
+  const roleIsUnassigned=role=>{if(!role?.homeDepartmentId)return true;const home=departmentById(role.homeDepartmentId);return !home||noTileDepartmentCodes.includes(String(home.code||''))};
   const yardLevelWords={'OFF':'no access','READ ONLY':'view only','INPUT':'view and add','EDIT':'view, add and edit','MANAGE':'full access'};
-  const staffDepartmentRules={SCPL:{roles:['Main Operator','Picking Line Crew']},'R&M':{role:'Mechanic'},Management:{role:'Manager'},SCFL:{role:'Floor Crew'},Traffic:{role:'Gateman'}};
+  // Staff departments and worksite roles (round 4): one shared list, drawn
+  // from the same departments/roles data the DEPARTMENTS screen manages
+  // (state.departments + state.yardRoles, which now carry homeDepartmentId
+  // and homeDepartmentCode for every viewer). All departments, Drivers and
+  // custom ones included; a staff member's worksite role must be an ACTIVE
+  // role homed to their staff department (or no role assigned). The
+  // display-only Wagon/Lorry/RoRo Driver is never a staff role.
+  const staffDepartmentsList=()=>Array.isArray(state?.departments)?[...state.departments]:[];
+  const staffRolesForDepartment=code=>(Array.isArray(state?.yardRoles)?state.yardRoles:[])
+    .filter(role=>role.status==='ACTIVE'&&!role.displayOnly&&String(role.homeDepartmentCode||'')===String(code||''))
+    .map(role=>role.name);
+  const staffDepartmentRule=code=>{const roles=staffRolesForDepartment(code);return roles.length===1?{role:roles[0],roles,fixed:true}:{roles,fixed:false}};
+  function syncStaffDepartmentOptions(){
+    const select=$('yardHubStaffDepartment');if(!select)return;
+    if(!staffDepartmentsList().length)return; // No state yet: keep the markup fallback options.
+    const current=select.value;
+    select.replaceChildren();
+    staffDepartmentsList().forEach(department=>{const option=element('option','',department.name||department.code);option.value=department.code;select.appendChild(option)});
+    select.value=staffDepartmentsList().some(department=>department.code===current)?current:(staffDepartmentsList()[0]?.code||'');
+  }
   const allRoles=()=>[...roles.filter(role=>!(workingPayload?.retiredTiers||[]).includes(role)),...(Array.isArray(workingPayload?.customTiers)?workingPayload.customTiers:[])];
   let state=null,workingPayload=null,editingUsername=null,saving=false,myHubTier=null,myCanManageSettings=false,accessRefresh=null;
   let editingYardRoleId=null,editingYardRoleVersion=0,workingYardRolePermissions=[],yardRoleOriginal=null,myRootsAuthority=null,rootsState=null,editingYardRoleBulletinDefaulted=false;
@@ -117,23 +157,53 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   function isRootAdmin(){return rootDev()||myHubTier==='DEVACC'}
   function isSettingsAdmin(){return isProtectedRoot()}
   function syncStaffRoleOptions(){
-    const department=$('yardHubStaffDepartment')?.value||'SCPL',select=$('yardHubStaffRole');
+    const department=$('yardHubStaffDepartment')?.value||'',select=$('yardHubStaffRole');
     if(!select)return;
-    const rule=staffDepartmentRules[department],values=rule?.roles||[rule?.role].filter(Boolean);
+    const rule=staffDepartmentRule(department),values=rule?.roles||[];
     select.replaceChildren();
-    values.forEach(value=>{const option=element('option','',value);option.value=value;select.appendChild(option)});
+    if(!values.length){const option=element('option','','NO WORKSITE ROLES IN THIS DEPARTMENT');option.value='';option.disabled=true;select.appendChild(option)}
+    else values.forEach(value=>{const option=element('option','',value);option.value=value;select.appendChild(option)});
     const station=$('yardHubStaffStation'),locked=$('yardHubStaffStationLocked');
     if(station){station.disabled=department!=='SCPL';if(department!=='SCPL')station.value=''}
     if(locked){locked.disabled=department!=='SCPL';if(department!=='SCPL')locked.checked=false}
   }
+  // The new-user WORKSITE ROLE picker, grouped by department (round 4):
+  // one group per department tile, roles inside, UNASSIGNED last. Roles
+  // homed to Bulletin, Skips or Booking sit under UNASSIGNED (no tile).
+  // The display-only Wagon/Lorry/RoRo Driver is shown under Drivers,
+  // disabled, so it is visible but can never be picked for a real user.
   function populateYardRoles(selectedId=''){
     const select=$('yardHubUserYardRole');if(!select)return false;
     select.replaceChildren();
-    const roles=(Array.isArray(state?.yardRoles)?state.yardRoles:[]).filter(role=>role.status==='ACTIVE');
+    const roles=(Array.isArray(state?.yardRoles)?state.yardRoles:[]).filter(role=>role.status==='ACTIVE'||role.displayOnly===true);
     if(!roles.length){const option=element('option','','NO ACTIVE WORKSITE ROLES CONFIGURED');option.value='';option.disabled=true;select.appendChild(option);select.value='';return false}
     const placeholder=element('option','','SELECT A WORKSITE ROLE');placeholder.value='';placeholder.disabled=true;select.appendChild(placeholder);
-    roles.forEach(role=>{const option=element('option','',role.name+(role.description?' — '+role.description:''));option.value=role.id;select.appendChild(option)});
-    select.value=roles.some(role=>role.id===selectedId)?selectedId:'';
+    const groups=[];
+    tileDepartments().forEach(department=>groups.push({label:department.name||department.code,roles:roles.filter(role=>String(role.homeDepartmentId||'')===String(department.id))}));
+    groups.push({label:'UNASSIGNED',roles:roles.filter(role=>roleIsUnassigned(role))});
+    let added=0;
+    groups.forEach(group=>{
+      if(!group.roles.length)return;
+      const optgroup=document.createElement('optgroup');optgroup.label=group.label;
+      group.roles.forEach(role=>{
+        const option=element('option','',role.name+(role.displayOnly?' — DISPLAY ONLY UNTIL DAILY':(role.description?' — '+role.description:'')));
+        option.value=role.id;option.disabled=role.displayOnly===true;
+        if(option.disabled)option.title='Display only until DAILY exists. This role cannot be assigned to a user yet.';
+        optgroup.appendChild(option);added+=1;
+      });
+      select.appendChild(optgroup);
+    });
+    // A role whose home department record is missing from state (defensive)
+    // still appears, under UNASSIGNED, rather than vanishing from the list.
+    const shown=new Set(Array.from(select.querySelectorAll('option')).map(option=>option.value));
+    const missing=roles.filter(role=>role.id&&!shown.has(role.id));
+    if(missing.length){
+      const optgroup=document.createElement('optgroup');optgroup.label='UNASSIGNED';
+      missing.forEach(role=>{const option=element('option','',role.name+(role.displayOnly?' — DISPLAY ONLY UNTIL DAILY':''));option.value=role.id;option.disabled=role.displayOnly===true;optgroup.appendChild(option);added+=1});
+      select.appendChild(optgroup);
+    }
+    if(!added){const option=element('option','','NO ACTIVE WORKSITE ROLES CONFIGURED');option.value='';option.disabled=true;select.appendChild(option);select.value='';return false}
+    select.value=roles.some(role=>role.id===selectedId&&role.displayOnly!==true)?selectedId:'';
     return true;
   }
   function setStatus(message,type=''){
@@ -144,7 +214,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   }
   function setBusy(value){
     saving=value;
-    ['yardHubUserSave','yardHubUserStatus','yardHubTierSave','yardHubRoleSave','yardHubRoleAdd','yardHubDepartmentSave','yardHubDepartmentAdd','yardHubIdentityResetExecute'].forEach(id=>{const b=$(id);if(b)b.disabled=value});
+    ['yardHubUserSave','yardHubUserStatus','yardHubTierSave','yardHubRoleSave','yardHubRoleAdd','yardHubDepartmentSave','yardHubDepartmentAdd','yardHubDepartmentRepair','yardHubIdentityResetExecute'].forEach(id=>{const b=$(id);if(b)b.disabled=value});
     document.querySelectorAll('#yardHubUsersList [data-remove-user]').forEach(b=>{b.disabled=value});
     const addUser=$('yardHubUserAdd');
     if(addUser)addUser.disabled=value||state?.canManageStaffUsers!==true||!(state?.yardRoles||[]).some(role=>role.status==='ACTIVE');
@@ -203,17 +273,41 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     accessRefresh=refreshHubAccess().finally(()=>{if(button)button.dataset.accessChecked='true';accessRefresh=null});
     return accessRefresh;
   }
-  let presetRolesEnsured=false,departmentsSeedEnsured=false;
+  let presetRolesEnsured=false,departmentsRepairEnsured=false;
+  // One shared departments/roles list for the STAFF workspace (round 4):
+  // the staff form, the STAFF BY DEPARTMENT tiles and VIEW WORKSITE ROLES
+  // in index.html read this instead of their own hardcoded five. Fallbacks
+  // in index.html keep the old five when this bridge has never been set.
+  function publishSharedDepartments(){
+    if(!state)return;
+    window.YARDHUB_SHARED_DEPARTMENTS={
+      departments:(state.departments||[]).map(department=>({id:department.id,code:department.code,name:department.name})),
+      roles:(state.yardRoles||[]).filter(role=>role.status==='ACTIVE'&&!role.displayOnly).map(role=>({name:role.name,homeDepartmentId:role.homeDepartmentId||null,homeDepartmentCode:role.homeDepartmentCode||null})),
+      displayOnlyRoles:(state.yardRoles||[]).filter(role=>role.displayOnly===true).map(role=>({name:role.name,homeDepartmentId:role.homeDepartmentId||null,homeDepartmentCode:role.homeDepartmentCode||null}))
+    };
+  }
   async function loadState(){
     let result=await callApi('settings-state');
-    // Seed the ten departments on first load (DEPARTMENTS redesign, 7 Dec
-    // 2026): the nine existing access departments 1:1 plus Drivers, and a
-    // home department for each existing role. Once per page load, ROOTS
-    // only; existing departments and roles are never changed by the seed.
-    if(result.departmentsSeedMissing===true&&!departmentsSeedEnsured){
-      departmentsSeedEnsured=true;
-      try{await callApi('department-seed');result=await callApi('settings-state')}
-      catch(error){console.warn('Departments could not be set up.',error)}
+    // Round 4 flakiness fix: the departments are seeded SERVER-SIDE inside
+    // settings-state now, whoever opens first — there is no ROOTS-only
+    // client seed call any more, and no once-per-page-load flag to swallow
+    // a failure. A failed seed comes back as departmentsSeedError and is
+    // shown in plain words below (never the misleading "not set up yet"
+    // message); entering DEPARTMENTS with an empty list reloads state,
+    // which retries the server-side seed.
+    state=result;
+    publishSharedDepartments();
+    if(!(result.departments||[]).length&&result.departmentsSeedError){
+      setStatus(result.departmentsSeedError+' Open DEPARTMENTS again to retry.','error');
+    }
+    // ROOTS repair step (round 4, once per page load): give a home to any
+    // role with none, re-home roles stuck under Bulletin/Skips/Booking,
+    // and rename a stored "Driver" role in place. Best effort here — the
+    // REPAIR ROLE HOMES button in DEPARTMENTS reports failures visibly.
+    if(isProtectedRoot()&&Number(result.unassignedRoleCount||0)>0&&!departmentsRepairEnsured){
+      departmentsRepairEnsured=true;
+      try{await callApi('department-repair-homes');result=await callApi('settings-state');state=result;publishSharedDepartments()}
+      catch(error){console.warn('Worksite Role home departments could not be repaired.',error)}
     }
     // The six STAFF operational roles are preset canonical Worksite Roles. Create any that
     // are missing once per page load (protected ROOTS only; existing roles are never changed).
@@ -223,6 +317,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       catch(error){console.warn('Preset Worksite Roles could not be created.',error)}
     }
     state=result;
+    publishSharedDepartments();
     myHubTier=String(result.user?.hubTier||myHubTier||'USER').toUpperCase();
     myRootsAuthority=result.rootsAuthority||myRootsAuthority||null;
     window.DOWNTIME_ROOTS_AUTHORITY=myRootsAuthority;window.syncStaffModuleAccess?.();
@@ -232,6 +327,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     const addUser=$('yardHubUserAdd');
     if(addUser)addUser.disabled=saving||result.canManageStaffUsers!==true||!(result.yardRoles||[]).some(role=>role.status==='ACTIVE');
     const addDepartment=$('yardHubDepartmentAdd');if(addDepartment)addDepartment.hidden=!isProtectedRoot();
+    const repairDepartments=$('yardHubDepartmentRepair');if(repairDepartments)repairDepartments.hidden=!isProtectedRoot();
     // DEPARTMENTS is visible to everyone who can open Staff Management
     // (ROOTS, or Management VIEW). Only ROOTS may add, edit or remove a
     // department, or create and edit Worksite Roles.
@@ -298,7 +394,13 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     setStatus('');
     if(view==='users')renderUsers();
     if(view==='tiers')renderTierCards();
-    if(view==='departments')renderDepartmentTiles();
+    // Round 4 retry: entering DEPARTMENTS with an empty list reloads state,
+    // which retries the server-side seed — a failed seed is never left as
+    // the final answer for the rest of the page load.
+    if(view==='departments'){
+      if(!(state?.departments||[]).length){loadState().catch(error=>setStatus(error.message||'Departments could not be loaded. Open DEPARTMENTS again to retry.','error'))}
+      else renderDepartmentTiles();
+    }
     if(view==='department')renderDepartmentDetail();
     if(view==='roots')loadRootsState().catch(error=>setStatus(error.message||'Unable to load ROOTS directory.','error'));
   }
@@ -355,6 +457,10 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     const shell=document.querySelector('.shell');if(shell){shell.classList.remove('staff-workspace-active');shell.style.display='none'}
     const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}
     setHomeVisible(true);showSettingsHome();setStatus('');
+    // Round 4: refresh from the server on return, so the home counts and
+    // the shared departments/roles list are never stale after work done in
+    // the STAFF workspace (a new department or role created while away).
+    loadState().catch(error=>setStatus(error.message||'Staff Management could not be refreshed.','error'));
     window.dispatchEvent(new Event('yard-hub:shown'));
   }
   function hasUnsavedTierChanges(){return !!state&&JSON.stringify(workingPayload)!==JSON.stringify(state.tierPermissions)}
@@ -409,6 +515,10 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   // whose matrix differs from the current preset — never to rewrite it.
   // Audit fix E (extended): preset levels for the six fixed roles, now with
   // the Skips/Booking rows (DESIGN §5.3). Display/diff only — never rewrites.
+  // Round 4: "Driver" is now "Machine Operator/Driver" (same matrix:
+  // Vehicles EDIT, rest OFF); the old "Driver" key stays as an alias for a
+  // stored role the repair step has not renamed yet. The display-only
+  // Wagon/Lorry/RoRo Driver expects all OFF.
   const yardRolePresetLevels={
     'Manager':{Management:'MANAGE',Bulletin:'MANAGE',Skips:'MANAGE',Booking:'MANAGE'},
     'Mechanic':{'R&M':'EDIT',Bulletin:'INPUT',Skips:'INPUT',Booking:'READ ONLY'},
@@ -416,7 +526,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     'Floor Crew':{SCFL:'INPUT',Bulletin:'INPUT',Skips:'OFF',Booking:'OFF'},
     'Gateman':{Traffic:'EDIT',Bulletin:'INPUT',Skips:'READ ONLY',Booking:'READ ONLY'},
     'Main Operator':{SCPL:'MANAGE',Bulletin:'INPUT',Skips:'READ ONLY',Booking:'READ ONLY'},
-    'Driver':{Vehicles:'EDIT'}
+    'Machine Operator/Driver':{Vehicles:'EDIT'},
+    'Driver':{Vehicles:'EDIT'},
+    'Wagon/Lorry/RoRo Driver':{}
   };
   function yardRolePresetDifferences(role){
     const preset=yardRolePresetLevels[role?.name]||yardRolePresetLevels[Object.keys(yardRolePresetLevels).find(name=>name.toLowerCase()===String(role?.name||'').trim().toLowerCase())||''];
@@ -431,7 +543,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       const stored=!row?(department==='Bulletin'?'INPUT':'OFF')
         :String(role.name||'').trim().toLowerCase()==='main operator'&&department==='SCPL'?'MANAGE':yardRoleLevel(row);
       const expected=preset[department]||'OFF';
-      if(stored!==expected)diffs.push(department+' is '+stored+', preset is '+expected);
+      if(stored!==expected)diffs.push(yardMenuAreaSummary(department)+' is '+stored+', preset is '+expected);
     }
     return diffs;
   }
@@ -486,8 +598,10 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       if((isProtectedRoot()||state.canAssignUserRoles===true)&&user.userId&&user.staffId&&(!user.rootsClass||rootAuthority()==='DEV')&&String(user.username).toUpperCase()!=='DEV'&&user.enabled!==false&&user.provisioningState!=='YARD_ROLE_PENDING'){
         const assign=element('div','yard-hub-user-role-assignment');
         const select=document.createElement('select');select.setAttribute('aria-label','WORKSITE ROLE for '+user.username);
-        (state.yardRoles||[]).forEach(role=>{const option=element('option','',role.name+(role.description?' — '+role.description:''));option.value=role.id;option.disabled=roleExceedsActorAuthority(role);if(option.disabled)option.title='This role exceeds your own authority — only DEV can assign it.';select.appendChild(option)});
-        select.value=(state.yardRoles||[]).some(role=>role.id===user.yardRoleId)?user.yardRoleId:(state.yardRoles?.[0]?.id||'');
+        // Round 4: the display-only Wagon/Lorry/RoRo Driver is never
+        // offered for assignment (it is DRAFT until DAILY exists).
+        (state.yardRoles||[]).filter(role=>role.displayOnly!==true).forEach(role=>{const option=element('option','',role.name+(role.description?' — '+role.description:''));option.value=role.id;option.disabled=roleExceedsActorAuthority(role);if(option.disabled)option.title='This role exceeds your own authority — only DEV can assign it.';select.appendChild(option)});
+        select.value=(state.yardRoles||[]).some(role=>role.id===user.yardRoleId&&role.displayOnly!==true)?user.yardRoleId:((state.yardRoles||[]).filter(role=>role.displayOnly!==true)[0]?.id||'');
         select.disabled=saving||!(state.yardRoles||[]).length;
         const assignButton=element('button','yard-hub-small-button',user.yardRoleId?'ASSIGN / CHANGE ROLE':'ASSIGN WORKSITE ROLE');
         assignButton.type='button';assignButton.disabled=saving||!select.value;
@@ -535,7 +649,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('yardHubStaffFields').hidden=!!user;
     $('yardHubLegacyTierField').hidden=!user||isPending||isCanonical;
     $('yardHubUserYardRoleField').hidden=!!user&&!isPending&&!(user.userId&&user.staffId);
-    $('yardHubStaffDepartment').value='SCPL';syncStaffRoleOptions();
+    $('yardHubStaffDepartment').value='SCPL';syncStaffDepartmentOptions();if(!$('yardHubStaffDepartment').value)$('yardHubStaffDepartment').value='SCPL';syncStaffRoleOptions();
     $('yardHubStaffRole').value='Main Operator';$('yardHubStaffStation').value='';
     $('yardHubStaffStationLocked').checked=false;$('yardHubStaffOnSite').checked=true;
     const hasRoles=populateYardRoles(user?.requestedYardRoleId||user?.yardRoleId||'');
@@ -655,7 +769,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     if(pin&&(!/^[0-9]{4,8}$/.test(pin))){setStatus('PIN must contain 4–8 digits.','error');return}
     if(!editingUsername&&!pin){setStatus('A PIN is required for a new user.','error');return}
     if(isNew||pendingProvisioning||yardRoleChanged){
-      if(!requestedYardRoleId||!(state?.yardRoles||[]).some(role=>role.id===requestedYardRoleId)){setStatus('Select an active canonical WORKSITE ROLE.','error');return}
+      // Round 4: only an ACTIVE, assignable role may be chosen — the
+      // display-only Wagon/Lorry/RoRo Driver is never a real assignment.
+      if(!requestedYardRoleId||!(state?.yardRoles||[]).some(role=>role.id===requestedYardRoleId&&role.status==='ACTIVE'&&role.displayOnly!==true)){setStatus('Select an active canonical WORKSITE ROLE.','error');return}
     }else if(!canonicalIdentity&&!allRoles().includes(hubTier)){setStatus('Select a valid legacy WS PILOT tier.','error');return}
     if(!canonicalIdentity&&!isRootAdmin()&&!editableByAdmin.includes(hubTier)&&(hubTier!==existing?.hubTier)){
       setStatus('ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR WS PILOT tiers.','error');return;
@@ -906,9 +1022,13 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   function renderDepartmentTiles(){
     const host=$('yardHubRoleCards');if(!host||!state)return;
     host.replaceChildren();
-    const departments=sortedDepartments();
+    // Round 4: Bulletin, Skips and Booking have no tile — they are
+    // universal menu areas, not organisational groups. Their records are
+    // kept (matrix rows, resolver catalogue and seed untouched); roles
+    // homed to one of them render under UNASSIGNED below.
+    const departments=tileDepartments();
     if(!departments.length){
-      host.appendChild(element('p','yard-hub-empty','Departments are not set up yet. Ask a DEV to open Staff Management — the ten departments are created automatically.'));
+      host.appendChild(element('p','yard-hub-empty',state.departmentsSeedError||'Departments are not set up yet. Open DEPARTMENTS again to retry — they are created automatically.'));
       return;
     }
     departments.forEach(department=>{
@@ -966,12 +1086,12 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     renderYardRoleCards(openDepartmentId);
   }
   // Roles inside one department (or UNASSIGNED, or every role when no
-  // department is given). The card keeps the plain-language summary,
-  // assignee count, invalid-matrix warning and preset-difference note.
+  // department is given). UNASSIGNED holds roles with no home department
+  // AND roles homed to Bulletin, Skips or Booking (round 4: no tile).
   function renderYardRoleCards(departmentId){
     const host=$('yardHubDepartmentRoleCards');if(!host||!state)return;
     host.replaceChildren();
-    const catalogue=(Array.isArray(state.roleCatalogue)?state.roleCatalogue:[]).filter(role=>departmentId==='UNASSIGNED'?!role.homeDepartmentId:departmentId?String(role.homeDepartmentId||'')===String(departmentId):true);
+    const catalogue=(Array.isArray(state.roleCatalogue)?state.roleCatalogue:[]).filter(role=>departmentId==='UNASSIGNED'?roleIsUnassigned(role):departmentId?String(role.homeDepartmentId||'')===String(departmentId):true);
     if(!catalogue.length){host.appendChild(element('p','yard-hub-empty',departmentId?'No Worksite Roles in this department yet. Create the first role and configure its department permission matrix.':'No WORKSITE ROLES have been created. Create the first role and configure its department permission matrix.'));return}
     catalogue.forEach(role=>{
       const card=element('article','yard-hub-role-card');
@@ -983,7 +1103,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       card.appendChild(head);
       const permissions=Array.isArray(role.permissions)?role.permissions:[];
       const canOpen=[],noAccess=[];
-      permissions.forEach(row=>{const level=yardRoleLevel(row),name=yardDepartmentName(row.department);if(level==='OFF')noAccess.push(name);else canOpen.push(name+' – '+(yardLevelWords[level]||level))});
+      permissions.forEach(row=>{const level=yardRoleLevel(row),name=yardMenuAreaSummary(row.department);if(level==='OFF')noAccess.push(name);else canOpen.push(name+' – '+(yardLevelWords[level]||level))});
       const summary=permissions.length?(canOpen.length?'Can open: '+canOpen.join(' · ')+'.':'Cannot open anything yet.')+(noAccess.length?' No access: '+noAccess.join(', ')+'.':''):'';
       card.appendChild(element('p','',summary||'No permissions configured'));
       // Audit fix R5: assignees are counted from the user directory
@@ -994,7 +1114,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       // Audit fix R8: an INVALID matrix resolves nowhere — say so on the card.
       const invalidRows=permissions.filter(row=>yardRoleLevel(row).startsWith('INVALID'));
       if(invalidRows.length){
-        card.appendChild(element('p','yard-hub-role-warning','This role cannot be resolved — '+invalidRows.map(row=>yardDepartmentName(row.department)+' permissions must map to OFF, READ ONLY, INPUT, EDIT or MANAGE').join('; ')+'. Users assigned to it cannot sign in to modules. Re-save it to repair.'));
+        card.appendChild(element('p','yard-hub-role-warning','This role cannot be resolved — '+invalidRows.map(row=>yardMenuAreaSummary(row.department)+' permissions must map to OFF, READ ONLY, INPUT, EDIT or MANAGE').join('; ')+'. Users assigned to it cannot sign in to modules. Re-save it to repair.'));
       }
       // Audit fix E: flag a stored role that differs from the current preset.
       const presetDiffs=yardRolePresetDifferences(role);
@@ -1069,16 +1189,41 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       setStatus(error.message||'Unable to remove department.','error');
     }finally{setBusy(false)}
   }
+  // Role editor rows (round 4): labelled by MENU AREA (hub tile), with the
+  // stored department code shown small as the source. "Department" is used
+  // only for the organisational group (the home-department dropdown above).
+  // The Drivers row is the Drivers department's vehicle access; SCFL has
+  // no menu area; DAILY has no row. Stored codes and levels unchanged.
+  // DEPARTMENTS round 4: ROOTS-only repair step. Gives a home to any role
+  // with none, re-homes roles stuck under Bulletin/Skips/Booking, and
+  // renames a stored "Driver" role to "Machine Operator/Driver" in place.
+  // Idempotent — running it twice changes nothing the second time.
+  async function repairDepartmentHomes(){
+    if(saving||!isProtectedRoot())return;
+    setBusy(true);setStatus('REPAIRING WORKSITE ROLE HOME DEPARTMENTS…');
+    try{
+      const result=await callApi('department-repair-homes');
+      await loadState();
+      const repaired=Number(result?.repaired||0),renamed=Array.isArray(result?.renamed)?result.renamed.length:0;
+      setStatus(repaired||renamed
+        ?'ROLE HOMES REPAIRED: '+repaired+' role'+(repaired===1?'':'s')+' given a home department'+(renamed?' · '+renamed+' stored Driver role renamed to Machine Operator/Driver':'')+'. Verified from the private GitHub repository.'
+        :'ROLE HOMES ALREADY CORRECT: every Worksite Role already has a home department.','ok');
+    }catch(error){
+      setStatus(error.message||'Unable to repair Worksite Role home departments.','error');
+    }finally{setBusy(false)}
+  }
   function renderYardRolePermissionControls(){
     const host=$('yardHubRolePermissions');if(!host)return;
     host.replaceChildren();
     yardDepartments.forEach(department=>{
       const current=workingYardRolePermissions.find(row=>row.department===department)||{department,can_view:false,can_enter:false,can_edit:false,can_manage:false};
       const row=element('div','yard-hub-role-permission-row');
-      row.appendChild(element('strong','',yardDepartmentName(department)));
+      const title=element('strong','',yardMenuAreaLabel(department));
+      title.appendChild(element('small','yard-hub-role-department-code','Stored department: '+department));
+      row.appendChild(title);
       const label=element('label','yard-hub-role-level');
       const select=document.createElement('select');
-      select.setAttribute('aria-label',department+' WORKSITE ROLE access level');
+      select.setAttribute('aria-label',yardMenuAreaLabel(department)+' ('+department+') WORKSITE ROLE access level');
       yardPermissionLevels.forEach(level=>{const option=element('option','',level);option.value=level;select.appendChild(option)});
       const level=yardRoleLevel(current);
       if(level.startsWith('INVALID')){
@@ -1133,14 +1278,20 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     return true;
   }
   // The home-department dropdown in the role editor: UNASSIGNED, then one
-  // option per department, in tile order. Moving a role between departments
+  // option per department tile, in tile order. Bulletin, Skips and Booking
+  // have no tile, so they are not offered as a new home — but a role already
+  // homed to one of them keeps its current home as an option, so opening
+  // the editor never silently moves it. Moving a role between departments
   // changes only where it is listed — never its matrix.
   function populateRoleHomeDepartments(selectedId){
     const select=$('yardHubRoleHomeDepartment');if(!select)return;
     select.replaceChildren();
     const unassigned=element('option','','UNASSIGNED — no department yet');unassigned.value='';select.appendChild(unassigned);
-    sortedDepartments().forEach(department=>{const option=element('option','',department.name);option.value=department.id;select.appendChild(option)});
-    select.value=sortedDepartments().some(department=>department.id===selectedId)?selectedId:'';
+    const options=tileDepartments();
+    const currentHome=selectedId?departmentById(selectedId):null;
+    if(currentHome&&noTileDepartmentCodes.includes(String(currentHome.code||'')))options.push(currentHome);
+    options.forEach(department=>{const option=element('option','',department.name+(noTileDepartmentCodes.includes(String(department.code||''))?' — no tile':''));option.value=department.id;select.appendChild(option)});
+    select.value=options.some(department=>department.id===selectedId)?selectedId:'';
   }
   // Shared by openYardRoleModal and refreshEditingRoleFromCatalogue: build
   // the ten-row working matrix, defaulting a missing Bulletin row to INPUT
@@ -1184,7 +1335,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     const name=String($('yardHubRoleName').value||'').trim(),description=String($('yardHubRoleDescription').value||'').trim(),status=String($('yardHubRoleStatus').value||'DRAFT');
     const homeDepartmentId=$('yardHubRoleHomeDepartment').value||null;
     if(!name||name.length>80||description.length>500){setRoleModalError('Enter a valid WORKSITE ROLE name and description.');setStatus('Enter a valid WORKSITE ROLE name and description.','error');return}
-    if(workingYardRolePermissions.length!==10||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setRoleModalError('All ten departments require a permission record.');setStatus('All ten departments require a permission record.','error');return}
+    if(workingYardRolePermissions.length!==10||yardDepartments.some(department=>!workingYardRolePermissions.some(row=>row.department===department))){setRoleModalError('All ten menu areas require a permission record.');setStatus('All ten menu areas require a permission record.','error');return}
     if(workingYardRolePermissions.some(row=>yardRoleLevel(row).startsWith('INVALID'))){setRoleModalError('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.');setStatus('Choose one valid OFF, READ ONLY, INPUT, EDIT or MANAGE level for every department.','error');return}
     if(editingYardRoleId){
       const storedRole=(state?.roleCatalogue||[]).find(role=>String(role.id)===String(editingYardRoleId));
@@ -1209,7 +1360,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
         throw new Error('GitHub accepted the WORKSITE ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. WORKSITE ROLE is NOT confirmed as saved.');
       }
       settingsModalHistoryBack();$('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
-      setStatus('WORKSITE ROLE AND TEN-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('WORKSITE ROLE AND ACCESS PER MENU AREA VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
     }catch(error){
       setRoleModalError(error.message||'Unable to save WORKSITE ROLE.');
       setStatus(error.message||'Unable to save WORKSITE ROLE.','error');
@@ -1336,7 +1487,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('openStaffUserAccounts')?.addEventListener('click',()=>openStaffUserManagement());
     $('yardHubSettingsRoles')?.addEventListener('click',()=>openSettingsView('departments'));
     $('yardHubSettingsStaff')?.addEventListener('click',()=>{
-      if(!['DEV','DEV1','ADMIN'].includes(rootAuthority()))return;
+      // Round 4: the STAFF directory is ROOTS-only from this tile — say so
+      // in plain words instead of silently doing nothing.
+      if(!['DEV','DEV1','ADMIN'].includes(rootAuthority())){setStatus('Only DEV, DEV1 or ADMIN can open the STAFF directory. Ask Jan.','error');return}
       setHomeVisible(false);
       if(typeof window.launchStaffWorkspace==='function')window.launchStaffWorkspace();
       else setStatus('STAFF directory workspace is unavailable.','error');
@@ -1354,6 +1507,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('yardHubRoleForm')?.addEventListener('submit',saveYardRole);
     $('yardHubRoleModal')?.addEventListener('click',event=>{if(event.target===$('yardHubRoleModal'))closeYardRoleModal()});
     $('yardHubDepartmentAdd')?.addEventListener('click',()=>openDepartmentModal());
+    $('yardHubDepartmentRepair')?.addEventListener('click',repairDepartmentHomes);
     $('yardHubDepartmentCancel')?.addEventListener('click',closeDepartmentModal);
     $('yardHubDepartmentForm')?.addEventListener('submit',saveDepartment);
     $('yardHubDepartmentModal')?.addEventListener('click',event=>{if(event.target===$('yardHubDepartmentModal'))closeDepartmentModal()});

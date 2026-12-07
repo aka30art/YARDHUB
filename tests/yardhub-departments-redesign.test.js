@@ -117,7 +117,13 @@ test("department seed creates ten departments and assigns homes without rewritin
   const byId = new Map(departments.map(d => [d.id, d.code]));
   const roles = new Map(snapshot.tables.yard_roles.map(r => [r.name, r]));
   assert.equal(byId.get(roles.get("Manager").home_department_id), "Management");
-  assert.equal(byId.get(roles.get("Driver").home_department_id), "Drivers", "Driver lives under Drivers, not Vehicles");
+  // Round 4: the stored "Driver" role is renamed in place to
+  // "Machine Operator/Driver" (same id, matrix and assignments) and lives
+  // under Drivers, not Vehicles.
+  assert.equal(roles.has("Driver"), false, "no stored role is still named Driver after the seed");
+  assert.equal(roles.get("Machine Operator/Driver").id, "role-driver", "rename keeps the role id");
+  assert.equal(byId.get(roles.get("Machine Operator/Driver").home_department_id), "Drivers", "Machine Operator/Driver lives under Drivers, not Vehicles");
+  assert.deepEqual(seeded.data.renamed, ["role-driver"], "seed reports the renamed role id");
   assert.equal(byId.get(roles.get("Night Supervisor").home_department_id), "SCPL", "highest level wins");
   assert.equal(roles.get("Watcher").home_department_id || null, null, "all-OFF role stays UNASSIGNED");
   // No permission row was rewritten by the seed.
