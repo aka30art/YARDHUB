@@ -1398,6 +1398,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 </div>
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.YARD_HUB_SETTINGS_API='https://github-native.invalid/functions/v1/yard-hub-settings-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';window.GATELOG_API='https://github-native.invalid/functions/v1/gatelog-api';</script>
 <script src="central-bank-client.js?v=20261205-3"></script>
+<script src="pdf-download.js?v=20261207-1"></script>
 <script src="yardhub-auto-refresh.js?v=20261129-1"></script>
 <script src="assets/staff/staff-image-library.js"></script>
 <script>
@@ -2146,14 +2147,16 @@ async function exportDailyPDF(){
   const rows=(d.entries||[]).map((entry,index)=>[String(index+1),entry.area||'—',entry.reason||'—',String(entry.hours||0).padStart(2,'0')+':'+String(entry.minutes||0).padStart(2,'0')]);
   pdf.autoTable({startY:pdf.lastAutoTable.finalY+10,margin:{left:margin,right:margin},head:[['#','AREA / EQUIPMENT','REASON','DURATION']],body:rows.length?rows:[['—','No downtime entries','—','—']],theme:'grid',styles:{font:'helvetica',fontSize:8,cellPadding:3,textColor:[31,43,54],lineColor:[224,229,233]},headStyles:{fillColor:[31,43,54],textColor:[255,255,255]},columnStyles:{0:{cellWidth:10},1:{cellWidth:55},2:{cellWidth:85},3:{cellWidth:30,halign:'right'}}});
   pdf.setFont('helvetica','normal');pdf.setFontSize(7);pdf.setTextColor(105,117,128);pdf.text('DOWNTIME · OFFICIAL DAILY RECORD',margin,287);
-  pdf.save('Downtime_'+date+'_Daily.pdf');
+  const dailyFileName='Downtime_'+date+'_Daily.pdf';
+  if(typeof window.yardhubDownloadPdf==='function'){await window.yardhubDownloadPdf(await pdf.output('blob'),dailyFileName)}
+  else pdf.save(dailyFileName);
  }catch(error){await window.yardhubAlert('The daily PDF export failed: '+(error.message||error))}
  finally{button.disabled=!permission('canExportReports');button.textContent='⇩ Export Daily PDF'}
 }
 $('exportDailyBtn').onclick=exportDailyPDF;
 async function saveCloudReport(){if(!permission('canExportReports'))return;if(!cloudReady){await window.yardhubAlert('Central data is not connected.');return}const btn=$('exportBtn');btn.disabled=true;btn.textContent='SAVING PDF…';try{const reportWeekStart=parseWeek(key()),reportWeekEnd=plus(reportWeekStart,6);await loadDailyOperatorRange(iso(reportWeekStart),iso(reportWeekEnd));const data=reportData(),blob=await buildReportPDF(data),fileName='Downtime_'+data.week+'_Weekly.pdf';const operators=Object.fromEntries(data.days.map(d=>[d.name,d.operator||'Not assigned']));const bytes=new Uint8Array(await blob.arrayBuffer()),binaryChunks=[];for(let offset=0;offset<bytes.length;offset+=0x8000)binaryChunks.push(String.fromCharCode(...bytes.subarray(offset,offset+0x8000)));const pdfBase64=btoa(binaryChunks.join(''));await window.DowntimeCentral.saveReportPdf({weekStart:data.week,operators,fileName,fileSizeBytes:blob.size,pdfBase64});await renderArchive();await window.yardhubAlert('Weekly PDF saved to the GitHub archive.')}catch(e){console.error(e);await window.yardhubAlert('The PDF archive save failed: '+(e.message||e))}finally{btn.disabled=false;btn.textContent='⇩ SAVE WEEKLY PDF TO CLOUD';}}
 $('exportBtn').onclick=saveCloudReport;
-async function downloadCloudReport(path,name){if(!permission('canExportReports'))return;try{const result=await window.DowntimeCentral.downloadReport(path);const response=await fetch(result.signedUrl);if(!response.ok)throw new Error('Report download failed');const data=await response.blob();const url=URL.createObjectURL(data),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}catch(error){await window.yardhubAlert('Download failed: '+(error?.message||error))}}
+async function downloadCloudReport(path,name){if(!permission('canExportReports'))return;try{const result=await window.DowntimeCentral.downloadReport(path);const response=await fetch(result.signedUrl);if(!response.ok)throw new Error('Report download failed');const data=await response.blob();if(typeof window.yardhubDownloadPdf==='function'){await window.yardhubDownloadPdf(data,name)}else{const url=URL.createObjectURL(data),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}}catch(error){await window.yardhubAlert('Download failed: '+(error?.message||error))}}
 async function deleteCloudReport(id,path){if(!permission('canDeleteRecords'))return;if(!(await window.yardhubConfirm({title:'Delete this PDF report?',body:'Delete this PDF report from the cloud archive? This cannot be undone.',confirmLabel:'DELETE PDF',danger:true})))return;try{await window.DowntimeCentral.deleteReport(id,path)}catch(error){await window.yardhubAlert('Archive record delete failed: '+(error?.message||error));return}await renderArchive()}
 let reportPreviewObjectUrl=null,reportPreviewTrigger=null,reportPreviewRequest=0;
 function closeReportPreview(){

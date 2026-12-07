@@ -299,7 +299,7 @@
 <div class="overlay" id="pdfPreviewOverlay" role="dialog" aria-modal="true" aria-labelledby="pdfPreviewTitle">
   <div class="dialog" style="max-width:900px">
     <div class="dialog-head"><div class="dialog-title" id="pdfPreviewTitle">PDF EXPORT</div><button class="close" type="button" data-close="pdfPreviewOverlay" aria-label="Close">×</button></div>
-    <div class="modal-footer" style="flex-direction:row"><button class="btn save" type="button" id="pdfPreviewPrint">PRINT / SAVE PDF</button><button class="btn" type="button" data-close="pdfPreviewOverlay">CLOSE</button></div>
+    <div class="modal-footer" style="flex-direction:row"><button class="btn save" type="button" id="pdfPreviewDownload">DOWNLOAD</button><button class="btn save" type="button" id="pdfPreviewPrint">PRINT / SAVE PDF</button><button class="btn" type="button" data-close="pdfPreviewOverlay">CLOSE</button></div>
     <iframe id="pdfPreviewFrame" title="R&M PDF export" style="width:100%;height:min(70dvh,640px);border:1px solid #344d60;border-radius:10px;background:#fff;margin-top:12px"></iframe>
   </div>
 </div>
@@ -331,7 +331,7 @@
 <!-- R&M PDF export archive -->
 <div class="overlay" id="exportsOverlay" role="dialog" aria-modal="true" aria-labelledby="exportsTitle"><div class="dialog pdf-exports-dialog">
 <div class="dialog-head"><div class="dialog-title" id="exportsTitle">PDF EXPORTS</div><button class="close" type="button" data-close="exportsOverlay" aria-label="Close">×</button></div>
-<p class="report-intro">Stored R&amp;M PDF reports. Display or print an exported snapshot, or delete reports when your account has edit access.</p>
+<p class="report-intro">Stored R&amp;M PDF reports. Display, print or download an exported snapshot, or delete reports when your account has edit access.</p>
 <div class="form-grid"><div class="form-field full"><label for="pdfExportsMachineType">FILTER BY MACHINERY</label><select id="pdfExportsMachineType">
 <option value="">ALL MACHINERY</option><option value="KIVERCO_PICKING_LINE">KIVERCO — PICKING LINE</option><option value="TANNA_SHREDDER">TANNA — SHREDDER</option><option value="FORKLIFT">FORKLIFT</option><option value="TELEHANDLER">TELEHANDLER</option><option value="EXCAVATORS_360">360 EXCAVATORS</option><option value="OTHER_EQUIPMENT">OTHER EQUIPMENT</option>
 </select></div><div class="form-field full"><label for="pdfExportsAssetId">INDIVIDUAL MACHINE</label><select id="pdfExportsAssetId" disabled><option value="">ALL MACHINES IN CATEGORY</option></select></div></div><div id="pdfExportList" class="pdf-export-list" aria-live="polite"></div>
@@ -418,6 +418,7 @@
 
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.REPAIR_MAINTENANCE_API='https://github-native.invalid/functions/v1/repair-maintenance-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';</script>
 <script src="central-bank-client.js"></script>
+<script src="pdf-download.js?v=20261207-1"></script>
 <script src="yardhub-auto-refresh.js?v=20261129-1"></script>
 <script src="repair-maintenance-app.js?v=20261129-3"></script>
 <script src="repair-maintenance-structure.js?v=phase09-2"></script>
