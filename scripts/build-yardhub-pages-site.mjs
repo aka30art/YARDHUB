@@ -1,6 +1,7 @@
-import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 
 const root = process.cwd();
@@ -127,5 +128,44 @@ for (const marker of [
 if (entry.includes("src/installer.js") || entry.includes("installerRoot")) {
   throw new Error("The generic installer must not be included in the published YARDHUB entry.");
 }
+
+// Inline-script syntax guard (sign-in fix, round 3). The sign-in page's main
+// inline script once shipped with an unescaped apostrophe inside a
+// single-quoted string ("A role's department…"), which made the whole script
+// fail to parse — so the USER list, RESET LOGIN FORM and the PIN pad were all
+// dead — while nothing in the repo checks or the build ever parsed an inline
+// <script>. Extract every inline script from every built HTML entry and
+// node --check it; a parse error fails the build before anything ships.
+const inlineCheckDir = await mkdtemp(join(tmpdir(), "yardhub-inline-script-"));
+try {
+  for (const htmlEntry of await readdir(output)) {
+    if (!htmlEntry.endsWith(".html")) continue;
+    const htmlPath = resolve(output, htmlEntry);
+    const htmlSource = await readFile(htmlPath, "utf8");
+    const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    let scriptMatch, scriptIndex = 0;
+    while ((scriptMatch = scriptPattern.exec(htmlSource)) !== null) {
+      const attrs = scriptMatch[1] || "";
+      if (/\bsrc\s*=/.test(attrs)) continue;
+      const typeMatch = attrs.match(/\btype\s*=\s*["']([^"']+)["']/i);
+      const scriptType = (typeMatch ? typeMatch[1] : "").trim().toLowerCase();
+      if (scriptType && scriptType !== "text/javascript" && scriptType !== "module") continue;
+      const scriptBody = scriptMatch[2];
+      if (!scriptBody.trim()) continue;
+      scriptIndex += 1;
+      const tmpPath = join(inlineCheckDir, "inline-" + scriptIndex + (scriptType === "module" ? ".mjs" : ".js"));
+      await writeFile(tmpPath, scriptBody, "utf8");
+      try {
+        await promisify(execFile)(process.execPath, ["--check", tmpPath]);
+      } catch (error) {
+        const detail = String((error && error.stderr) || (error && error.message) || error).trim();
+        throw new Error("Inline <script> #" + scriptIndex + " in built " + htmlEntry + " failed node --check:\n" + detail);
+      }
+    }
+  }
+} finally {
+  await rm(inlineCheckDir, { recursive: true, force: true });
+}
+process.stdout.write("Inline <script> syntax check passed for built HTML entries.\n");
 
 process.stdout.write("Built pure YARDHUB Pages site at dist/ (original application UI + GitHub-native data infrastructure; no generic installer).\\n");
