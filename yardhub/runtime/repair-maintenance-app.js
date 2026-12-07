@@ -85,7 +85,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   const PRIORITIES=['HIGH','MEDIUM','LOW'];
   const STATUSES=['OPEN','PERM. FIX','SOLVED'];
   const $=id=>document.getElementById(id);
-  let access=null,currentMachine=null,currentAsset=null,currentFault=null,allEquipmentMode=false,faults=[],machinePresets=[],machineModels=[],machineSettings={model_dropdown_enabled:true,asset_selector_enabled:true,registration_enabled:true},modelDropdownDraft=true,assetSelectorDraft=true,registrationDraft=true,assets=[],settingsAssets=[],settingsSelectedAssetId='',unassignedCount=0,unassignedMode=false,editingAssetId=null,editingAssetRecord=null,assetEditorFromSettings=false,assetEditorDashboardVisible=false,busy=false,exportOffset=0,exportsLoading=false,previewReport=null;
+  let access=null,currentMachine=null,currentAsset=null,currentFault=null,allEquipmentMode=false,faults=[],machinePresets=[],machineModels=[],machineSettings={model_dropdown_enabled:true,asset_selector_enabled:true,registration_enabled:true},modelDropdownDraft=true,assetSelectorDraft=true,registrationDraft=true,assets=[],settingsAssets=[],settingsSelectedAssetId='',unassignedCount=0,unassignedMode=false,editingAssetId=null,editingAssetRecord=null,assetEditorFromSettings=false,assetEditorDashboardVisible=false,busy=false,exportOffset=0,exportsLoading=false,previewReport=null,previewDataUrl=null,pdfExportBlobs={};
   const sessionToken=()=>window.DowntimeCentral?.session?.token||'';
   const headers=()=>({'Content-Type':'application/json','apikey':API_KEY,'x-downtime-session':sessionToken()});
   async function api(action,body={},timeoutMs=15000){
@@ -793,13 +793,65 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   }
   function reportDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleString('en-GB')}
   function reportFileSize(value){const n=Number(value)||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.ceil(n/1024))+' KB'}
-  function renderPdfExports(reports){const host=$('pdfExportList');reports.forEach(report=>{const row=document.createElement('article');row.className='pdf-export-row';const main=document.createElement('div');main.className='pdf-export-main';const name=document.createElement('strong');name.className='pdf-export-name';name.textContent=report.file_name||'R&M PDF REPORT';main.appendChild(name);const meta=document.createElement('span');meta.className='pdf-export-meta';meta.textContent=(report.asset_name|| (report.machine_type?machine(report.machine_type).label:'ALL MACHINERY'))+' · '+(Number(report.record_count)||0)+' record(s) · '+reportDate(report.created_at)+' · '+reportFileSize(report.file_size_bytes);main.appendChild(meta);const actions=document.createElement('div');actions.className='pdf-export-actions';[['display','DISPLAY','btn'],['print','PRINT','btn'],['download','DOWNLOAD','btn'],['delete','DELETE','btn delete-export']].forEach(([action,label,cls])=>{if(action==='delete'&&access?.canDeleteRepairMaintenance!==true)return;const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.addEventListener('click',()=>action==='delete'?deletePdfExport(report):action==='download'?downloadPdfExport(report):openPdfExport(report,action));actions.appendChild(b)});row.append(main,actions);host.appendChild(row)})}
+  function renderPdfExports(reports){const host=$('pdfExportList');reports.forEach(report=>{const row=document.createElement('article');row.className='pdf-export-row';const main=document.createElement('div');main.className='pdf-export-main';const name=document.createElement('strong');name.className='pdf-export-name';name.textContent=report.file_name||'R&M PDF REPORT';main.appendChild(name);const meta=document.createElement('span');meta.className='pdf-export-meta';meta.textContent=(report.asset_name|| (report.machine_type?machine(report.machine_type).label:'ALL MACHINERY'))+' · '+(Number(report.record_count)||0)+' record(s) · '+reportDate(report.created_at)+' · '+reportFileSize(report.file_size_bytes);main.appendChild(meta);const actions=document.createElement('div');actions.className='pdf-export-actions';[['display','DISPLAY','btn'],['print','PRINT','btn'],['download','DOWNLOAD','btn'],['delete','DELETE','btn delete-export']].forEach(([action,label,cls])=>{if(action==='delete'&&access?.canDeleteRepairMaintenance!==true)return;const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;if(action==='download')b.dataset.pdfDownloadFor=report.id;b.addEventListener('click',()=>action==='delete'?deletePdfExport(report):action==='download'?downloadPdfExport(report,b):openPdfExport(report,action));actions.appendChild(b)});row.append(main,actions);host.appendChild(row)})}
   async function loadPdfExports(reset=true){if(exportsLoading)return;exportsLoading=true;const host=$('pdfExportList'),more=$('loadMoreExports');if(reset){exportOffset=0;host.replaceChildren();const loading=document.createElement('div');loading.className='empty';loading.textContent='Loading PDF exports…';host.appendChild(loading);more.hidden=true}try{const result=await api('export-list',{machineType:$('pdfExportsMachineType').value||'',assetId:$('pdfExportsAssetId').value||'',offset:exportOffset});const reports=Array.isArray(result.reports)?result.reports:[];if(reset)host.replaceChildren();renderPdfExports(reports);exportOffset+=reports.length;more.hidden=result.hasMore!==true;if(reset&&!reports.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No PDF exports found for this machinery filter.';host.appendChild(empty)}}catch(error){if(reset){host.replaceChildren();const e=document.createElement('div');e.className='empty';e.textContent=error.message;host.appendChild(e)}say(error.message,'dashboardStatus','error')}finally{exportsLoading=false}}
   function openReports(){if(access?.canExportRepairMaintenanceReports!==true){say('R&M PDF reports require export permission.','dashboardStatus','error');return}$('pdfExportsMachineType').value='';$('pdfExportsAssetId').value='';showOverlay('exportsOverlay');populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>loadPdfExports(true))}
-  async function downloadPdfExport(report){if(!report?.id){say('This PDF export cannot be downloaded. Refresh and try again.','dashboardStatus','error');return}try{if(typeof window.yardhubDownloadPdfDataUrl!=='function')throw new Error('The PDF download helper has not loaded. Refresh and try again.');const r=await api('export-url',{reportId:report.id});if(!r.signedUrl)throw new Error('The PDF download link could not be created. Try again.');const outcome=await window.yardhubDownloadPdfDataUrl(r.signedUrl,r.fileName||report.file_name||'R&M PDF REPORT.pdf');if(outcome!=='cancelled')say('PDF download started \u00b7 '+(r.fileName||report.file_name||'Report'),'dashboardStatus','ok')}catch(error){say(error.message,'dashboardStatus','error')}}
-  async function openPdfExport(report,mode){const frame=$('pdfPreviewFrame');if(!frame){say('The PDF preview is unavailable. Refresh and try again.','dashboardStatus','error');return}previewReport=report;$('pdfPreviewTitle').textContent=report.file_name||'PDF EXPORT';frame.src='about:blank';showOverlay('pdfPreviewOverlay');try{const r=await api('export-url',{reportId:report.id});frame.src=r.signedUrl;if(mode==='print')frame.addEventListener('load',async()=>{try{frame.contentWindow.print()}catch{await window.yardhubAlert('Printing did not work from this preview. Tap DOWNLOAD to save the PDF instead.')}},{once:true})}catch(error){closeOverlay('pdfPreviewOverlay');say(error.message,'dashboardStatus','error')}}
+  /* R&M row DOWNLOAD is two taps, because the bytes are not in hand when
+   * the row is tapped: any fetch before the share loses the user gesture
+   * on iOS, so the share must wait for a second tap. The first tap fetches
+   * the PDF bytes (export-url) and caches them; the button says READY and
+   * a plain message (modal, above the overlay) says to tap DOWNLOAD again.
+   * The second tap shares the cached bytes synchronously, inside the
+   * gesture. The list is paginated at 50 rows, so fetching every row up
+   * front would download up to 50 PDFs the user never opens — the two-tap
+   * fetch only ever downloads the report the user tapped. */
+  function pdfExportFileName(report){return report.file_name||'R&M PDF REPORT.pdf'}
+  function pdfExportDownloadButton(reportId){return [...document.querySelectorAll('[data-pdf-download-for]')].find(b=>b.dataset.pdfDownloadFor===String(reportId))||null}
+  function fetchPdfExportBytes(report,button){
+    if(typeof window.yardhubDataUrlToPdfBlob!=='function')return Promise.reject(new Error('The PDF download helper has not loaded. Refresh and try again.'));
+    if(button){button.disabled=true;button.textContent='PREPARING\u2026'}
+    return api('export-url',{reportId:report.id}).then(r=>{
+      if(!r.signedUrl)throw new Error('The PDF download link could not be created. Try again.');
+      pdfExportBlobs[report.id]=window.yardhubDataUrlToPdfBlob(r.signedUrl);
+      return r.fileName||report.file_name||'R&M PDF REPORT.pdf';
+    }).then(name=>{
+      if(button){button.disabled=false;button.textContent='READY \u2014 TAP AGAIN'}
+      return name;
+    }).catch(error=>{
+      if(button){button.disabled=false;button.textContent='DOWNLOAD'}
+      throw error;
+    });
+  }
+  function shareCachedPdfExport(report){
+    if(typeof window.yardhubDownloadPdf!=='function'){window.yardhubAlert('The PDF download helper has not loaded. Refresh and try again.');return}
+    window.yardhubDownloadPdf(pdfExportBlobs[report.id],pdfExportFileName(report),message=>window.yardhubAlert(message));
+  }
+  function downloadPdfExport(report,button){
+    if(!report?.id){window.yardhubAlert('This PDF export cannot be downloaded. Refresh and try again.');return}
+    if(pdfExportBlobs[report.id]){shareCachedPdfExport(report);return}
+    fetchPdfExportBytes(report,button||pdfExportDownloadButton(report.id)).then(()=>{
+      window.yardhubAlert('PDF ready. Tap DOWNLOAD again to save it.');
+    }).catch(error=>{
+      window.yardhubAlert(error.message||'The PDF could not be downloaded. Check your connection and try again.');
+    });
+  }
+  /* After GENERATE the tap gesture is long gone (export-create + list
+   * reload), so the new report cannot be shared straight away. Instead the
+   * new report's bytes are fetched once — the user has just asked for this
+   * report — its row is marked READY, and a plain message (modal, above
+   * the overlay) tells the user to tap DOWNLOAD on the new report. */
+  function prepareNewPdfExportDownload(report){
+    const button=pdfExportDownloadButton(report.id);
+    fetchPdfExportBytes(report,button).then(()=>{
+      if(button)button.textContent='READY \u2014 TAP TO SAVE';
+      window.yardhubAlert('PDF report saved to PDF EXPORTS \u00b7 '+(report.file_name||'Report created')+'. Tap DOWNLOAD on the new report to save it.');
+    }).catch(()=>{
+      window.yardhubAlert('PDF report saved to PDF EXPORTS \u00b7 '+(report.file_name||'Report created')+'. The download could not be prepared \u2014 tap DOWNLOAD on the new report to try again.');
+    });
+  }
+  async function openPdfExport(report,mode){const frame=$('pdfPreviewFrame');if(!frame){await window.yardhubAlert('The PDF preview is unavailable. Refresh and try again.');return}previewReport=report;previewDataUrl=null;$('pdfPreviewTitle').textContent=report.file_name||'PDF EXPORT';frame.src='about:blank';showOverlay('pdfPreviewOverlay');try{const r=await api('export-url',{reportId:report.id});previewDataUrl=r.signedUrl;frame.src=r.signedUrl;if(mode==='print')frame.addEventListener('load',async()=>{try{frame.contentWindow.print()}catch{await window.yardhubAlert('Printing did not work from this preview. Tap DOWNLOAD to save the PDF instead.')}},{once:true})}catch(error){closeOverlay('pdfPreviewOverlay');await window.yardhubAlert(error.message||'The PDF preview could not be opened. Try again.')}}
   async function deletePdfExport(report){if(access?.canDeleteRepairMaintenance!==true){say('Only R&M MANAGE accounts can delete PDF exports.','dashboardStatus','error');return}if(!(await window.yardhubConfirm({title:'Delete this PDF export?',body:'Delete “'+report.file_name+'” from PDF EXPORTS? This cannot be undone.',confirmLabel:'DELETE PDF',danger:true})))return;try{await api('export-delete',{reportId:report.id});say('PDF export deleted.','dashboardStatus','ok');await loadPdfExports(true)}catch(error){say(error.message,'dashboardStatus','error')}}
-  async function generatePdfReport(){if(access?.canExportRepairMaintenanceReports!==true){say('R&M PDF reports require export permission.','dashboardStatus','error');return}const b=$('generatePdfReport'),machineType=$('reportMachineType').value||'',assetChoice=$('reportAssetId').value||'';const filters=machineType?{machineType}:{};if(assetChoice==='__UNASSIGNED__')filters.unassigned=true;else if(assetChoice)filters.assetId=assetChoice;b.disabled=true;b.textContent='CREATING PDF…';try{const r=await api('export-create',filters,90000);closeOverlay('reportOverlay');$('pdfExportsMachineType').value=machineType;$('pdfExportsAssetId').value=assetChoice&&!assetChoice.startsWith('__')?assetChoice:'';say('PDF report saved to PDF EXPORTS · '+(r.report?.file_name||'Report created'),'dashboardStatus','ok');showOverlay('exportsOverlay');await populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>{$('pdfExportsAssetId').value=$('reportAssetId').value==='__UNASSIGNED__'?'':$('reportAssetId').value});await loadPdfExports(true);if(r.report?.id)await downloadPdfExport(r.report)}catch(error){say(error.message,'dashboardStatus','error')}finally{b.disabled=false;b.textContent='GENERATE PDF REPORT'}}
+  async function generatePdfReport(){if(access?.canExportRepairMaintenanceReports!==true){say('R&M PDF reports require export permission.','dashboardStatus','error');return}const b=$('generatePdfReport'),machineType=$('reportMachineType').value||'',assetChoice=$('reportAssetId').value||'';const filters=machineType?{machineType}:{};if(assetChoice==='__UNASSIGNED__')filters.unassigned=true;else if(assetChoice)filters.assetId=assetChoice;b.disabled=true;b.textContent='CREATING PDF…';try{const r=await api('export-create',filters,90000);closeOverlay('reportOverlay');$('pdfExportsMachineType').value=machineType;$('pdfExportsAssetId').value=assetChoice&&!assetChoice.startsWith('__')?assetChoice:'';showOverlay('exportsOverlay');await populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>{$('pdfExportsAssetId').value=$('reportAssetId').value==='__UNASSIGNED__'?'':$('reportAssetId').value});await loadPdfExports(true);if(r.report?.id)prepareNewPdfExportDownload(r.report);else await window.yardhubAlert('PDF report saved to PDF EXPORTS \u00b7 '+(r.report?.file_name||'Report created'))}catch(error){await window.yardhubAlert(error.message)}finally{b.disabled=false;b.textContent='GENERATE PDF REPORT'}}
   function applyPermissions(){
     const edit=access.canEditRepairMaintenance===true,del=access.canDeleteRepairMaintenance===true,exp=access.canExportRepairMaintenanceReports===true;
     ['updateFault','toggleNoteComposer','detailAddNote','attachFile','addPhoto'].forEach(id=>{const e=$(id);if(e)e.disabled=!edit});
@@ -894,7 +946,18 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('attachFile')?.addEventListener('click',()=>$('fileInput').click());$('fileInput').addEventListener('change',e=>doUpload(e.target.files?.[0],'FILE'));
     $('solveFaultButton').addEventListener('click',solveFault);$('deleteFaultButton').addEventListener('click',deleteFault);
     $('pdfPreviewPrint')?.addEventListener('click',async()=>{const f=$('pdfPreviewFrame');if(f&&f.contentWindow)try{f.contentWindow.print()}catch{await window.yardhubAlert('Printing did not work from this preview. Tap DOWNLOAD to save the PDF instead.')}});
-    $('pdfPreviewDownload')?.addEventListener('click',()=>{if(previewReport)downloadPdfExport(previewReport)});
+    /* Preview DOWNLOAD: the PDF data URL is already loaded in the preview
+     * frame, so the bytes are decoded synchronously (no await) and shared
+     * synchronously inside this tap — the share sheet opens on the first
+     * tap. No fetch, no gesture loss. */
+    $('pdfPreviewDownload')?.addEventListener('click',()=>{
+      if(!previewReport){window.yardhubAlert('This PDF export cannot be downloaded. Refresh and try again.');return}
+      if(!previewDataUrl){window.yardhubAlert('The PDF preview has not finished loading. Tap DOWNLOAD again in a moment.');return}
+      if(typeof window.yardhubDataUrlToPdfBlob!=='function'||typeof window.yardhubDownloadPdf!=='function'){window.yardhubAlert('The PDF download helper has not loaded. Refresh and try again.');return}
+      let blob;
+      try{blob=window.yardhubDataUrlToPdfBlob(previewDataUrl)}catch(error){window.yardhubAlert(error.message||'The PDF could not be downloaded. Check your connection and try again.');return}
+      window.yardhubDownloadPdf(blob,pdfExportFileName(previewReport),message=>window.yardhubAlert(message));
+    });
     $('openReports').addEventListener('click',openReports);$('pdfExportsButton').addEventListener('click',openReports);$('exportReportButton').addEventListener('click',openReportGenerator);$('generatePdfReport').addEventListener('click',generatePdfReport);$('pdfExportsMachineType').addEventListener('change',()=>populateAssetFilter('pdfExportsMachineType','pdfExportsAssetId').then(()=>loadPdfExports(true)));$('pdfExportsAssetId').addEventListener('change',()=>loadPdfExports(true));$('reportMachineType').addEventListener('change',()=>populateAssetFilter('reportMachineType','reportAssetId',true));$('loadMoreExports').addEventListener('click',()=>loadPdfExports(false));
     document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>closeOverlay(button.dataset.close)));
     document.querySelectorAll('.overlay').forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)closeOverlay(overlay.id)}));

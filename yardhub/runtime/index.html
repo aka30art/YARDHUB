@@ -1391,14 +1391,14 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
   <div class="modal report-preview-modal" role="dialog" aria-modal="true" aria-labelledby="reportPreviewTitle">
     <div class="report-preview-header">
       <div><div class="daily-tasks-eyebrow">DOWNTIME · WEEKLY REPORTS</div><h2 id="reportPreviewTitle">WEEKLY REPORT</h2><p id="reportPreviewStatus" class="muted" role="status">Loading selected report…</p></div>
-      <button id="closeReportPreview" class="daily-tasks-x" type="button" aria-label="Close weekly report preview">✕</button>
+      <button id="downloadReportPreview" class="secondary" type="button">DOWNLOAD</button><button id="closeReportPreview" class="daily-tasks-x" type="button" aria-label="Close weekly report preview">✕</button>
     </div>
     <iframe id="reportPreviewFrame" class="report-preview-frame" title="Selected weekly PDF report" hidden></iframe>
   </div>
 </div>
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.YARD_HUB_SETTINGS_API='https://github-native.invalid/functions/v1/yard-hub-settings-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';window.GATELOG_API='https://github-native.invalid/functions/v1/gatelog-api';</script>
 <script src="central-bank-client.js?v=20261205-3"></script>
-<script src="pdf-download.js?v=20261207-1"></script>
+<script src="pdf-download.js?v=20261207-2"></script>
 <script src="yardhub-auto-refresh.js?v=20261129-1"></script>
 <script src="assets/staff/staff-image-library.js"></script>
 <script>
@@ -2126,12 +2126,10 @@ async function buildReportPDF(data){
  }
  return pdf.output('blob');
 }
-async function exportDailyPDF(){
- if(!permission('canExportReports'))return;
- const date=day().date,button=$('exportDailyBtn');if(!date)return;
- button.disabled=true;button.textContent='PREPARING PDF…';
- try{
-  await ensurePdfLibraries();await loadDailyOperatorRange(date,date);
+/* Build the daily DOWNTIME PDF and return the jsPDF document. Synchronous:
+ * jsPDF builds in memory, so the tap handler can share the finished Blob
+ * synchronously, inside the gesture, with no await before the share. */
+function buildDailyPdf(date){
   const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
   const margin=15,record=dailyOperatorRecords[date],d=day(),c=calc(d);
   pdf.setProperties({title:'Daily Plant Downtime Report - '+date,subject:'Daily plant performance and operator record',author:'WS PILOT'});
@@ -2147,25 +2145,72 @@ async function exportDailyPDF(){
   const rows=(d.entries||[]).map((entry,index)=>[String(index+1),entry.area||'—',entry.reason||'—',String(entry.hours||0).padStart(2,'0')+':'+String(entry.minutes||0).padStart(2,'0')]);
   pdf.autoTable({startY:pdf.lastAutoTable.finalY+10,margin:{left:margin,right:margin},head:[['#','AREA / EQUIPMENT','REASON','DURATION']],body:rows.length?rows:[['—','No downtime entries','—','—']],theme:'grid',styles:{font:'helvetica',fontSize:8,cellPadding:3,textColor:[31,43,54],lineColor:[224,229,233]},headStyles:{fillColor:[31,43,54],textColor:[255,255,255]},columnStyles:{0:{cellWidth:10},1:{cellWidth:55},2:{cellWidth:85},3:{cellWidth:30,halign:'right'}}});
   pdf.setFont('helvetica','normal');pdf.setFontSize(7);pdf.setTextColor(105,117,128);pdf.text('DOWNTIME · OFFICIAL DAILY RECORD',margin,287);
-  const dailyFileName='Downtime_'+date+'_Daily.pdf';
-  if(typeof window.yardhubDownloadPdf==='function'){await window.yardhubDownloadPdf(await pdf.output('blob'),dailyFileName)}
-  else pdf.save(dailyFileName);
- }catch(error){await window.yardhubAlert('The daily PDF export failed: '+(error.message||error))}
- finally{button.disabled=!permission('canExportReports');button.textContent='⇩ Export Daily PDF'}
+ return pdf;
+}
+function exportDailyPDF(){
+ if(!permission('canExportReports'))return;
+ const date=day().date;if(!date)return;
+ /* No await before the share: the PDF libraries are warmed when DOWNTIME
+  * opens (see launchDowntime) and the operator record for the shown week
+  * is loaded whenever the week renders. If either is not ready yet, start
+  * it in the background and ask for a second tap — the tap that shares is
+  * always synchronous. */
+ if(!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable)){
+  ensurePdfLibraries().catch(function(error){window.yardhubAlert('The daily PDF export failed: '+(error.message||error))});
+  window.yardhubAlert('The PDF library is still loading. Tap EXPORT again in a moment.');
+  return;
+ }
+ if(!dailyOperatorFetched.has(date)){
+  loadDailyOperatorRange(date,date);
+  window.yardhubAlert('The daily operator record is still loading. Tap EXPORT again in a moment.');
+  return;
+ }
+ const dailyFileName='Downtime_'+date+'_Daily.pdf';
+ let pdf;
+ try{pdf=buildDailyPdf(date)}catch(error){window.yardhubAlert('The daily PDF export failed: '+(error.message||error));return}
+ if(typeof window.yardhubDownloadPdf==='function')window.yardhubDownloadPdf(pdf.output('blob'),dailyFileName,function(message){window.yardhubAlert(message)});
+ else pdf.save(dailyFileName);
 }
 $('exportDailyBtn').onclick=exportDailyPDF;
 async function saveCloudReport(){if(!permission('canExportReports'))return;if(!cloudReady){await window.yardhubAlert('Central data is not connected.');return}const btn=$('exportBtn');btn.disabled=true;btn.textContent='SAVING PDF…';try{const reportWeekStart=parseWeek(key()),reportWeekEnd=plus(reportWeekStart,6);await loadDailyOperatorRange(iso(reportWeekStart),iso(reportWeekEnd));const data=reportData(),blob=await buildReportPDF(data),fileName='Downtime_'+data.week+'_Weekly.pdf';const operators=Object.fromEntries(data.days.map(d=>[d.name,d.operator||'Not assigned']));const bytes=new Uint8Array(await blob.arrayBuffer()),binaryChunks=[];for(let offset=0;offset<bytes.length;offset+=0x8000)binaryChunks.push(String.fromCharCode(...bytes.subarray(offset,offset+0x8000)));const pdfBase64=btoa(binaryChunks.join(''));await window.DowntimeCentral.saveReportPdf({weekStart:data.week,operators,fileName,fileSizeBytes:blob.size,pdfBase64});await renderArchive();await window.yardhubAlert('Weekly PDF saved to the GitHub archive.')}catch(e){console.error(e);await window.yardhubAlert('The PDF archive save failed: '+(e.message||e))}finally{btn.disabled=false;btn.textContent='⇩ SAVE WEEKLY PDF TO CLOUD';}}
 $('exportBtn').onclick=saveCloudReport;
-async function downloadCloudReport(path,name){if(!permission('canExportReports'))return;try{const result=await window.DowntimeCentral.downloadReport(path);const response=await fetch(result.signedUrl);if(!response.ok)throw new Error('Report download failed');const data=await response.blob();if(typeof window.yardhubDownloadPdf==='function'){await window.yardhubDownloadPdf(data,name)}else{const url=URL.createObjectURL(data),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}}catch(error){await window.yardhubAlert('Download failed: '+(error?.message||error))}}
+/* Weekly archive DOWNLOAD is two taps, like the R&M rows: the bytes live
+ * in the GitHub archive, so the first tap fetches and caches them and a
+ * plain message (modal) says to tap DOWNLOAD again; the second tap shares
+ * the cached bytes synchronously, inside the gesture. */
+let cloudReportBlobs={};
+function downloadCloudReport(path,name,button){
+ if(!permission('canExportReports'))return;
+ const cached=cloudReportBlobs[path];
+ if(cached){
+  if(typeof window.yardhubDownloadPdf==='function')window.yardhubDownloadPdf(cached,name,function(message){window.yardhubAlert(message)});
+  else{const url=URL.createObjectURL(cached),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+  return;
+ }
+ if(button){button.disabled=true;button.textContent='PREPARING\u2026'}
+ window.DowntimeCentral.downloadReport(path).then(function(result){
+  return fetch(result.signedUrl).then(function(response){
+   if(!response.ok)throw new Error('Report download failed');
+   return response.blob();
+  });
+ }).then(function(data){
+  cloudReportBlobs[path]=data;
+  if(button){button.disabled=false;button.textContent='READY \u2014 TAP AGAIN'}
+  window.yardhubAlert('PDF ready. Tap DOWNLOAD again to save it.');
+ }).catch(function(error){
+  if(button){button.disabled=false;button.textContent='DOWNLOAD'}
+  window.yardhubAlert('Download failed: '+((error&&error.message)||error));
+ });
+}
 async function deleteCloudReport(id,path){if(!permission('canDeleteRecords'))return;if(!(await window.yardhubConfirm({title:'Delete this PDF report?',body:'Delete this PDF report from the cloud archive? This cannot be undone.',confirmLabel:'DELETE PDF',danger:true})))return;try{await window.DowntimeCentral.deleteReport(id,path)}catch(error){await window.yardhubAlert('Archive record delete failed: '+(error?.message||error));return}await renderArchive()}
-let reportPreviewObjectUrl=null,reportPreviewTrigger=null,reportPreviewRequest=0;
+let reportPreviewObjectUrl=null,reportPreviewTrigger=null,reportPreviewRequest=0,reportPreviewBlob=null,reportPreviewFileName='';
 function closeReportPreview(){
  ++reportPreviewRequest;
  const modal=$('reportPreviewModal'),frame=$('reportPreviewFrame');
  if(!modal)return;
  modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
  if(frame){frame.removeAttribute('src');frame.hidden=true}
- if(reportPreviewObjectUrl){URL.revokeObjectURL(reportPreviewObjectUrl);reportPreviewObjectUrl=null}
+ if(reportPreviewObjectUrl){URL.revokeObjectURL(reportPreviewObjectUrl);reportPreviewObjectUrl=null}reportPreviewBlob=null;
  $('reportPreviewStatus').textContent='';
  if(reportPreviewTrigger){reportPreviewTrigger.disabled=false;reportPreviewTrigger.focus?.()}
  reportPreviewTrigger=null;
@@ -2174,6 +2219,7 @@ async function displayCloudReport(report,trigger){
  if(!permission('canViewReports')||!report?.storage_path)return;
  const modal=$('reportPreviewModal'),frame=$('reportPreviewFrame'),status=$('reportPreviewStatus');
  const request=++reportPreviewRequest;
+ reportPreviewBlob=null;reportPreviewFileName='';
  const title='WEEK OF '+prettyDate(report.week_start);
  reportPreviewTrigger=trigger||document.activeElement;
  $('reportPreviewTitle').textContent=title;
@@ -2187,6 +2233,7 @@ async function displayCloudReport(report,trigger){
   const data=await downloadResponse.blob();
   if(request!==reportPreviewRequest||!modal.classList.contains('show'))return;
   if(!(data instanceof Blob))throw new Error('The stored report could not be read as a PDF file.');
+  reportPreviewBlob=data;reportPreviewFileName=report.file_name||title;
   if(reportPreviewObjectUrl)URL.revokeObjectURL(reportPreviewObjectUrl);
   reportPreviewObjectUrl=URL.createObjectURL(data);
   frame.src=reportPreviewObjectUrl;frame.hidden=false;
@@ -2198,6 +2245,11 @@ async function displayCloudReport(report,trigger){
  }finally{if(trigger)trigger.disabled=false}
 }
 $('closeReportPreview').onclick=closeReportPreview;
+$('downloadReportPreview').onclick=function(){
+ if(!reportPreviewBlob){window.yardhubAlert('The report is still loading. Tap DOWNLOAD again in a moment.');return}
+ if(typeof window.yardhubDownloadPdf==='function')window.yardhubDownloadPdf(reportPreviewBlob,reportPreviewFileName||'Weekly report.pdf',function(message){window.yardhubAlert(message)});
+ else{const url=URL.createObjectURL(reportPreviewBlob),a=document.createElement('a');a.href=url;a.download=reportPreviewFileName||'Weekly report.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+};
 $('reportPreviewModal').addEventListener('click',event=>{if(event.target===$('reportPreviewModal'))closeReportPreview()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('reportPreviewModal').classList.contains('show')){event.preventDefault();closeReportPreview()}});
 async function renderArchive(){
@@ -2209,7 +2261,7 @@ async function renderArchive(){
  if(!data.length){el.innerHTML='<div class="empty">No weekly reports saved yet.</div>';return}
  el.innerHTML=data.map(r=>'<div class="reportitem"><div><b>Week of '+prettyDate(r.week_start)+'</b><div class="muted">'+safe(r.file_name)+' · '+Math.round((r.file_size_bytes||0)/1024)+' KB · '+safe(Object.values(r.operators||{}).filter(x=>x!=='Not assigned').join(', ')||'No operators listed')+'</div></div><div class="reportactions"><button type="button" class="secondary reportdisplay" data-report-display="'+safe(r.id)+'" aria-label="Display weekly report for week of '+safe(prettyDate(r.week_start))+'">DISPLAY</button><button class="primary" data-report-download="'+safe(r.id)+'">DOWNLOAD</button><button class="danger reportdelete" data-report-delete="'+safe(r.id)+'">DELETE</button></div></div>').join('');
  el.querySelectorAll('[data-report-display]').forEach(button=>button.onclick=()=>{const report=data.find(item=>String(item.id)===button.dataset.reportDisplay);if(report)displayCloudReport(report,button)});
- el.querySelectorAll('[data-report-download]').forEach(button=>button.onclick=()=>{if(!permission('canExportReports'))return;const report=data.find(item=>String(item.id)===button.dataset.reportDownload);if(report)downloadCloudReport(report.storage_path,report.file_name)});
+ el.querySelectorAll('[data-report-download]').forEach(button=>button.onclick=()=>{if(!permission('canExportReports'))return;const report=data.find(item=>String(item.id)===button.dataset.reportDownload);if(report)downloadCloudReport(report.storage_path,report.file_name,button)});
  el.querySelectorAll('[data-report-delete]').forEach(button=>button.onclick=()=>{if(!permission('canDeleteRecords'))return;const report=data.find(item=>String(item.id)===button.dataset.reportDelete);if(report)deleteCloudReport(report.id,report.storage_path)});
  if(!permission('canDeleteRecords'))el.querySelectorAll('.reportdelete').forEach(button=>button.style.display='none');
  if(!permission('canExportReports'))el.querySelectorAll('[data-report-download]').forEach(button=>button.style.display='none');
@@ -2735,7 +2787,7 @@ function syncStaffModuleAccess(){const tile=$('launchStaffManagementBtn'),status
 window.syncStaffModuleAccess=syncStaffModuleAccess;
 window.addEventListener('yard-hub:shown',()=>{syncPlatformModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess();syncSkipsModuleAccess();syncBookingModuleAccess();syncVehiclesModuleAccess()});
 function showCentralApp(){if(!centralUser?.username)return;syncStaffModuleAccess();syncDowntimeModuleAccess();syncGatelogModuleAccess();syncBulletinModuleAccess();syncSkipsModuleAccess();syncBookingModuleAccess();syncVehiclesModuleAccess();syncPlatformModuleAccess();const canonicalIdentity=Boolean(centralUser?.userId||centralUser?.staffId);const hubTier=String(centralUser?.tier||'').toUpperCase();const hubAllowed=['DEV','DEV1','ADMIN'].includes(rootsAuthority())||(canonicalIdentity?permission('canAccessYardHub'):['OWNER','DEVACC','ADMIN'].includes(hubTier)||permission('canAccessYardHub'));if(!hubAllowed){$('operatorGate').style.display='none';$('authGate').style.display='grid';$('authMsg').textContent='WS PILOT ACCESS IS DISABLED FOR THIS ACCOUNT · CONTACT AN ADMINISTRATOR';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}return}$('authGate').style.display='none';$('operatorGate').style.display='none';const shell=document.querySelector('.shell');if(shell)shell.style.display='none';const hub=$('yardHub');if(hub){hub.hidden=false;hub.style.display='block'}const identity=centralUser?.displayName||centralUser?.username||activeOperator||'USER';const label=$('yardHubUsername');if(label)label.textContent=String(identity).toUpperCase();window.dispatchEvent(new Event('yard-hub:shown'))}
-function launchDowntime(){if(!centralUser?.username||!canAccessDowntimeModule()||isPlatformModuleDisabled('DOWNTIME'))return;const openDowntime=()=>{document.querySelector('.shell')?.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='weekly'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='weekly'));$('subtitle').textContent='Weekly recording sheet · Monday–Saturday';selected=(today.getDay()+6)%7;if(selected>5)selected=0;render();enforceOperatorMode();applyTierVisibility()};/* Same WS PILOT splash as a full app load while DOWNTIME is laid out (yardhub-boot-gate.js). */if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('downtime',openDowntime).catch(error=>console.warn('DOWNTIME could not open.',error));else openDowntime()}
+function launchDowntime(){if(!centralUser?.username||!canAccessDowntimeModule()||isPlatformModuleDisabled('DOWNTIME'))return;const openDowntime=()=>{document.querySelector('.shell')?.classList.remove('staff-workspace-active');setStaffWorkspaceNavigation(false);const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='weekly'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='weekly'));$('subtitle').textContent='Weekly recording sheet · Monday–Saturday';selected=(today.getDay()+6)%7;if(selected>5)selected=0;render();if(typeof ensurePdfLibraries==='function')ensurePdfLibraries().catch(function(){});enforceOperatorMode();applyTierVisibility()};/* Same WS PILOT splash as a full app load while DOWNTIME is laid out (yardhub-boot-gate.js). */if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('downtime',openDowntime).catch(error=>console.warn('DOWNTIME could not open.',error));else openDowntime()}
 function launchStaffManagement(){if(isStaffModuleAutoAccess()&&typeof window.openYardHubStaffManagement==='function'){window.openYardHubStaffManagement();return}if(permission('canManageStaff')||permission('canEnterStaff')||permission('canEditStaff')||permission('canManageAssignments')||permission('canViewStaff')||isStaffModuleAutoAccess())launchStaffWorkspace()}
 $('launchStaffManagementBtn')?.addEventListener('click',launchStaffManagement);window.launchStaffManagement=launchStaffManagement;
 function launchStaffWorkspace(){if(!isStaffModuleAutoAccess()&&!permission('canManageStaff')&&!permission('canEnterStaff')&&!permission('canEditStaff')&&!permission('canManageAssignments')&&!permission('canViewStaff'))return;const hub=$('yardHub');if(hub){hub.hidden=true;hub.style.display='none'}const shell=document.querySelector('.shell');if(shell)shell.style.display='';document.querySelectorAll('.nav[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view==='settings'));document.querySelectorAll('.view').forEach(view=>view.classList.toggle('active',view.id==='settings'));const settings=document.querySelector('#settings');if(!settings)return;settings.style.display='block';const userButton=$('openStaffUserAccounts');if(userButton)userButton.hidden=!permission('canViewStaffUsers');renderOperatorRosterAdmin();openSettingsPanel('staff')}
