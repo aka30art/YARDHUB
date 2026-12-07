@@ -16,14 +16,57 @@ let activeStore=null;
 // Counts connect attempts: the still-connecting timer below only ever
 // writes while its own attempt is still the live one.
 let connectAttemptId=0;
+// Round-2 fix — in-app version marker: the Pages build injects one ?v=
+// token per deploy into this module's own URL (see
+// scripts/build-yardhub-pages-site.mjs). Show it under the sign-in status
+// line so old vs new code is answerable from a screenshot. Empty when the
+// module was served without a token (local source tree, or an old cached
+// entry page): the token shown is always the bootstrap file actually
+// running, which is the point of the marker.
+const buildVersionToken=(()=>{try{return new URL(import.meta.url).searchParams.get("v")||""}catch{return ""}})();
+if(buildVersionToken){
+  const marker=document.getElementById("yardhubVersion");
+  if(marker)marker.textContent="Version "+buildVersionToken;
+}
+// Round-2 fix — post-connect USER-list watchdog: if the USER list is still
+// empty a few seconds after connect() succeeds, the PIN screen would
+// otherwise sit silent forever (the github-connected handler never ran in
+// the reported case, for no provable reason). Say so plainly instead.
+// The watchdog fires only when nothing after connect() has written to
+// #authMsg: the USER load writes there synchronously before its first
+// await, so a load that started, finished (even with zero users), or
+// failed on its own is never talked over. It also never fires once the
+// user has signed in (the PIN screen is hidden) or once users appear.
+const YARDHUB_USER_LIST_WATCHDOG_MS=5000;
+const YARDHUB_USER_LIST_WATCHDOG_MESSAGE="USER list did not load. Tap RESET LOGIN FORM, or close and reopen the tab.";
+function armUserListWatchdog(expectedStatus){
+  setTimeout(()=>{
+    try{
+      if(window.YARDHUB_GITHUB_CONNECTED!==true)return;
+      const gate=document.getElementById("authGate");
+      if(gate&&(gate.hidden||gate.style.display==="none"))return;
+      const select=document.getElementById("centralUsername");
+      if(!select)return;
+      if(Array.from(select.options||[]).some(option=>option.value))return;
+      const auth=document.getElementById("authMsg");
+      if(!auth||auth.textContent!==expectedStatus)return;
+      auth.textContent=YARDHUB_USER_LIST_WATCHDOG_MESSAGE;
+    }catch{}
+  },YARDHUB_USER_LIST_WATCHDOG_MS);
+}
 // Multi-company (platform) mode is OFF unless the Pages build injected a configuration.
 const platformConfig=YARDHUB_PLATFORM_CONFIG&&YARDHUB_PLATFORM_CONFIG.enabled===true?YARDHUB_PLATFORM_CONFIG:null;
 
 function status(message,isError=false){
   const statusNode=statusNodeNow();
   if(statusNode){statusNode.textContent=message;statusNode.dataset.state=isError?"error":"info";}
+  // Round-2 fix: mirror to #authMsg unconditionally. The old !overlay.hidden
+  // guard meant the final "Signed in…" message, written after hideOverlay(),
+  // never reached the PIN screen, so #authMsg kept the stale "Preparing…"
+  // text forever after a successful connect. Writing here while the overlay
+  // is up is harmless: #authMsg sits behind the overlay until it hides.
   const auth=document.getElementById("authMsg");
-  if(auth&&!document.getElementById("yardhub-github-connect-overlay")?.hidden)auth.textContent=message;
+  if(auth)auth.textContent=message;
 }
 const reveal=reason=>{try{window.YARDHUB_BOOT_REVEAL?.(reason)}catch{}};
 // A successful Contents-write probe is remembered for this browser tab only (sessionStorage,
@@ -209,10 +252,15 @@ async function connectInner(connection,{company=null}={}){
     // Company tokens are never saved in plaintext browser storage (see platform-session.js).
     if(!offline&&!company)saveConnection(connection);
     hideOverlay();
+    let signedInMessage=null;
     if(offline)status("OFFLINE MODE · previously loaded shared data only · saves are not sent to GitHub");
-    else if(company)status("Signed in to company · "+company.name);
-    else status("Connected to private GitHub data repository · "+connection.owner+"/"+connection.repo);
+    else if(company){signedInMessage="Signed in to company · "+company.name;status(signedInMessage);}
+    else{signedInMessage="Connected to private GitHub data repository · "+connection.owner+"/"+connection.repo;status(signedInMessage);}
     window.dispatchEvent(new Event(offline?"yardhub:github-offline":"yardhub:github-connected"));
+    // Arm after the event: the post-connect handler is expected to start
+    // the USER load (which writes to #authMsg first). If nothing does,
+    // the watchdog says so instead of leaving a silent empty screen.
+    if(!offline&&signedInMessage)armUserListWatchdog(signedInMessage);
     return {store,runtime,offline};
   }catch(error){
     status(error?.message||"GitHub connection failed.",true);

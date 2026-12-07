@@ -1,5 +1,7 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
 import { resolve } from "node:path";
+import { promisify } from "node:util";
 
 const root = process.cwd();
 const output = resolve(root, "dist");
@@ -28,6 +30,60 @@ for (const file of ["github-bootstrap.js", "github-edge-runtime.js", "platform-c
   }
   await writeFile(path, rewritten, "utf8");
 }
+
+// Cache-bust the sign-in chain (round-2 fix). One version token per deploy:
+// the git HEAD short SHA when the build runs from a checkout (GitHub Actions
+// always does); a build timestamp otherwise, so a local build without git
+// still changes the URL on every deploy. The token is injected into the
+// script tags and the import specifiers of the six files that decide what
+// the sign-in screen shows, so no phone can keep running old sign-in code
+// in an old tab after a reload. The ?v= discipline already exists for every
+// other script; this extends it to the files it was missing from. Every
+// other ?v= value stays exactly as committed.
+async function buildVersionToken(){
+  try{
+    const {stdout}=await promisify(execFile)("git",["rev-parse","--short","HEAD"],{cwd:root});
+    const sha=String(stdout||"").trim();
+    if(/^[0-9a-f]{7,40}$/.test(sha))return sha;
+  }catch{}
+  const now=new Date(),pad=value=>String(value).padStart(2,"0");
+  return "build-"+now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+"-"+pad(now.getUTCHours())+pad(now.getUTCMinutes())+pad(now.getUTCSeconds());
+}
+const versionToken=await buildVersionToken();
+const versionedScripts=["yardhub-storage-scope.js","yardhub-boot-gate.js","github-bootstrap.js"];
+const versionedImports=["./github-edge-runtime.js","./platform-config.js","./platform-company.js"];
+for(const entry of await readdir(output)){
+  if(!entry.endsWith(".html"))continue;
+  const path=resolve(output,entry);
+  const source=await readFile(path,"utf8");
+  let rewritten=source;
+  for(const name of versionedScripts){
+    if(rewritten.includes(name+"?v="))throw new Error("Sign-in script already carries a version query in "+entry+": "+name);
+    rewritten=rewritten.replaceAll('src="'+name+'"','src="'+name+"?v="+versionToken+'"');
+  }
+  if(rewritten!==source)await writeFile(path,rewritten,"utf8");
+}
+const versionedEntry=await readFile(resolve(output,"index.html"),"utf8");
+for(const name of versionedScripts){
+  if(!versionedEntry.includes('src="'+name+"?v="+versionToken+'"'))throw new Error("Sign-in script was not versioned in the published entry: "+name);
+}
+for(const file of ["github-bootstrap.js","platform-admin.js"]){
+  const path=resolve(output,file);
+  const source=await readFile(path,"utf8");
+  let rewritten=source;
+  for(const specifier of versionedImports){
+    if(rewritten.includes(specifier+"?v="))throw new Error("Sign-in import already carries a version query in "+file+": "+specifier);
+    rewritten=rewritten.replaceAll('"'+specifier+'"','"'+specifier+"?v="+versionToken+'"');
+  }
+  if(rewritten!==source)await writeFile(path,rewritten,"utf8");
+}
+const versionedBootstrap=await readFile(resolve(output,"github-bootstrap.js"),"utf8");
+for(const specifier of versionedImports){
+  if(!versionedBootstrap.includes('"'+specifier+"?v="+versionToken+'"'))throw new Error("Sign-in import was not versioned in github-bootstrap.js: "+specifier);
+}
+const versionedAdmin=await readFile(resolve(output,"platform-admin.js"),"utf8");
+if(!versionedAdmin.includes('"./platform-config.js?v='+versionToken+'"'))throw new Error("Sign-in import was not versioned in platform-admin.js: ./platform-config.js");
+process.stdout.write("Sign-in chain version token: "+versionToken+".\n");
 
 // Multi-company (platform) mode. OFF unless BOTH secrets are present at build time:
 //   YARDHUB_PLATFORM_REPOSITORY   owner/repo of the private platform registry repository
