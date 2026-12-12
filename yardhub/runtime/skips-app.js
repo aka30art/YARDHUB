@@ -317,9 +317,9 @@ function availableHtml(bRights,sizeFilter){
  const avail=groups().filter(g=>g.available>0&&(sizeFilter==='ALL'||String(g.sizeYards)===String(sizeFilter)));
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>AVAILABLE SKIPS</h2><span class="gatelog-muted">'+avail.reduce((n,g)=>n+g.available,0)+' available</span></div>'
   +'<div class="gatelog-register-body"><div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" data-skips-view="summary">← SUMMARY</button></div>'
-  +(bRights.create?'':'<div class="gatelog-message" role="note">You can view skips but not book them — booking needs BOOKING INPUT permission.</div>')
+  +(bRights.add?'':'<div class="gatelog-message" role="note">You can view skips but not book them — booking needs BOOKING INPUT permission.</div>')
   +(avail.length?avail.map(g=>'<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+g.sizeYards+' yard '+esc(g.type)+'</strong><span>'+g.available+' available · Owned '+g.owned+' · Rented '+g.rented+'</span></div><div class="gatelog-row-side">'
-   +(bRights.create?'<button type="button" class="gatelog-action gatelog-action-primary" data-skips-book-size="'+g.sizeYards+'" data-skips-book-type="'+esc(g.type)+'">BOOK</button>':'')
+   +(bRights.add?'<button type="button" class="gatelog-action gatelog-action-primary" data-skips-book-size="'+g.sizeYards+'" data-skips-book-type="'+esc(g.type)+'">BOOK</button>':'')
    +'</div></article>').join(''):'<div class="gatelog-empty" role="status">'+(settings.types.length===0||settings.sizes.length===0?'No skip types or sizes set yet — add them in MENU → SETTINGS.':'No skips available — everything owned is rented or out of service.')+'</div>')
   +'</div></section>';
 }
@@ -328,15 +328,15 @@ function rentedHtml(bRights,today,sizeFilter){
  return '<section class="gatelog-register"><div class="gatelog-register-heading"><h2>RENTED SKIPS</h2><span class="gatelog-muted">'+rows.length+' out on hire · size + due date only</span></div>'
   +'<div class="gatelog-register-body"><div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" data-skips-view="summary">← SUMMARY</button></div>'
   +(rows.length?rows.map(r=>'<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+r.sizeYards+' yard '+esc(r.type)+'</strong><span>Due back '+fmtDate(r.hireEndDate)+' · '+esc(r.daysLabel)+'</span></div><div class="gatelog-row-side">'
-   +(bRights.create&&collectChoiceId!==r.bookingId?'<button type="button" class="gatelog-action" data-skips-collect="'+esc(r.bookingId)+'">MARK COLLECTED</button>':'')
+   +(bRights.add&&collectChoiceId!==r.bookingId?'<button type="button" class="gatelog-action" data-skips-collect="'+esc(r.bookingId)+'">MARK COLLECTED</button>':'')
    +'</div>'
-   +(bRights.create&&collectChoiceId===r.bookingId?'<div style="grid-column:1/-1;display:grid;gap:8px"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action gatelog-action-primary" data-skips-collect-damaged="'+esc(r.bookingId)+'">DAMAGED</button><button type="button" class="gatelog-action" data-skips-collect-fine="'+esc(r.bookingId)+'">FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-skips-collect-cancel>CANCEL — DO NOT COLLECT</button></div>':'')
+   +(bRights.add&&collectChoiceId===r.bookingId?'<div style="grid-column:1/-1;display:grid;gap:8px"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action gatelog-action-primary" data-skips-collect-damaged="'+esc(r.bookingId)+'">DAMAGED</button><button type="button" class="gatelog-action" data-skips-collect-fine="'+esc(r.bookingId)+'">FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-skips-collect-cancel>CANCEL — DO NOT COLLECT</button></div>':'')
    +'</article>').join(''):'<div class="gatelog-empty" role="status">No skips out on hire.</div>')
   +'</div></section>';
 }
 function wireAvailable(bRights){
  document.querySelectorAll('[data-skips-book-size]').forEach(btn=>{btn.onclick=()=>{
-  if(!bRights.create){window.yardhubAlert(window.YARDHUB_WORDING.BOOKING_INPUT);return}
+  if(!bRights.add){window.yardhubAlert(window.YARDHUB_WORDING.BOOKING_INPUT);return}
   if(!window.BOOKING||typeof window.BOOKING.openCreate!=='function'){window.yardhubAlert(window.YARDHUB_WORDING.MODULE_NOT_LOADED);return}
   // The shared booking form opens with this size + type pre-filled and locked.
   window.BOOKING.openCreate({sizeYards:parseInt(btn.dataset.skipsBookSize,10),type:btn.dataset.skipsBookType});
@@ -350,7 +350,7 @@ function wireRented(bRights){
   const first=document.querySelector('[data-skips-collect-damaged]');if(first)first.focus();
  }});
  const runCollect=async(choiceBtn,bookingId,damaged)=>{
-  if(!bRights.create){window.yardhubAlert(window.YARDHUB_WORDING.BOOKING_INPUT);return}
+  if(!bRights.add){window.yardhubAlert(window.YARDHUB_WORDING.BOOKING_INPUT);return}
   if(!window.BOOKING||typeof window.BOOKING.markCollected!=='function'){window.yardhubAlert(window.YARDHUB_WORDING.MODULE_NOT_LOADED);return}
   collectChoiceId=null;
   choiceBtn.disabled=true;

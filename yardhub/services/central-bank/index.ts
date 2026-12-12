@@ -208,6 +208,15 @@ Deno.serve(async(req)=>{
    const pinCandidate=user?.pinSalt&&user?.pinHash?user:{pinSalt:"central-login-dummy-salt",pinHash:"0".repeat(64)};
    const validPin=await verifyPin(pin,pinCandidate);
    if(!user||!validPin){await db.from("downtime_central_audit").insert({username:rateKey,action:"login-failed",details:{}});return json({error:"Invalid username or PIN"},401);}
+   // Prune expired sessions on every successful sign-in (12 Dec 2026):
+   // sessions were only ever deleted on logout / user removal / identity
+   // reset, so expired rows accumulated forever and would eventually
+   // break sign-in. A session is valid only while expires_at is in the
+   // future (see the gt check below), so rows at or before now can
+   // never authenticate again and are safe to delete; active sessions
+   // are untouched. Pruning is fail-open: if it errors, sign-in still
+   // proceeds and the next successful sign-in retries the prune.
+   try{await db.from("downtime_central_sessions").delete().lte("expires_at",new Date().toISOString());}catch{/* pruning must never block sign-in */}
    const token=cryptoHex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await digest(token),expires=new Date(Date.now()+12*60*60*1000);
    const {error}=await db.from("downtime_central_sessions").insert({token_hash:tokenHash,username:user.username,expires_at:expires.toISOString()});
    if(error)return json({error:"Session creation failed"},500);
