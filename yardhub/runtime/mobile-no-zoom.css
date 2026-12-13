@@ -1,5 +1,7 @@
-/* Phones never zoom the app (owner request, November 2026). Loaded by every page right after the
-   viewport meta (width=device-width, initial-scale=1, maximum-scale=1).
+/* Pinch zoom is allowed (owner decision, 13 December 2026, reversing the November 2026 lock):
+   the viewport meta carries no maximum-scale and no user-scalable, so people can zoom to read.
+   This file keeps its old name to avoid a delete-and-recreate; its rules never blocked pinch
+   zoom. Loaded by every page right after the viewport meta (width=device-width, initial-scale=1).
    Everything sits in one cascade layer so the plain (non-important) rules are the weakest in the
    page and never override a screen's own layout, while the one !important rule (16px text in
    form controls on phones) beats any smaller size set elsewhere: iOS Safari zooms the whole page

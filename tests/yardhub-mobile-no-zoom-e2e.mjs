@@ -1,5 +1,8 @@
-// Phones never zoom the app (owner request, November 2026). Chromium, in-memory fake GitHub, test user DEV.
-//  1. Every page served has <meta name="viewport"> with width=device-width, initial-scale=1, maximum-scale=1,
+// Pinch zoom is allowed (owner decision, 13 December 2026, reversing the November 2026 lock).
+// Chromium, in-memory fake GitHub, test user DEV. File/script names keep "mobile-no-zoom" to
+// avoid a delete-and-recreate; the checks below assert zoom is ALLOWED.
+//  1. Every page served has <meta name="viewport"> with width=device-width, initial-scale=1 and
+//     NO maximum-scale and NO user-scalable=no/0 (either would block pinch zoom),
 //     and no screen is wider than the phone at 320 and 390px (sign-in, hub, DOWNTIME, GATELOG, R&M, Central Data Bank).
 //  2. Every visible input / select / textarea is at least 16px on a phone, so iOS Safari does not zoom on tap.
 //  3. The loading screen's yellow block pulses gently side to side (transform only, off for reduced motion).
@@ -27,7 +30,8 @@ for (const file of pages) {
   const metas = [...html.matchAll(/<meta\s+name="viewport"\s+content="([^"]*)"/g)].map(m => m[1]);
   check(metas.length === 1, file + ": expected one viewport meta, found " + metas.length);
   const parts = new Set((metas[0] || "").split(",").map(s => s.trim().replace(/\s+/g, "")));
-  for (const need of ["width=device-width", "initial-scale=1", "maximum-scale=1"]) check(parts.has(need), file + ": viewport meta lacks " + need + " (" + metas[0] + ")");
+  for (const need of ["width=device-width", "initial-scale=1"]) check(parts.has(need), file + ": viewport meta lacks " + need + " (" + metas[0] + ")");
+  for (const part of parts) check(!part.startsWith("maximum-scale") && part !== "user-scalable=no" && part !== "user-scalable=0", file + ": viewport meta blocks pinch zoom with " + part + " (" + metas[0] + ")");
 }
 
 // ---------- browser walk
@@ -164,7 +168,7 @@ try {
   await audit(page, page, "rm-host", { controls: false });
   await audit(page, rm, "rm");
   const rmMeta = await rm.evaluate(() => document.querySelector('meta[name="viewport"]')?.content || "");
-  check(/maximum-scale=1/.test(rmMeta), "R&M embedded document viewport meta lacks maximum-scale=1: " + rmMeta);
+  check(!/maximum-scale|user-scalable=(no|0)/.test(rmMeta), "R&M embedded document viewport meta blocks pinch zoom: " + rmMeta);
   // Central Data Bank
   await page.goto(base + "/central-bank-admin.html", { waitUntil: "networkidle" }); await page.waitForTimeout(2000);
   await audit(page, page, "central-data-bank");
@@ -184,6 +188,6 @@ try {
   await browser.close(); server.close();
 }
 if (REPORT) console.log(JSON.stringify(findings, null, 1));
-if (failures.length && !REPORT) { console.log("Mobile no-zoom findings:\n - " + failures.join("\n - ")); assert.fail(failures.length + " check(s) failed"); }
+if (failures.length && !REPORT) { console.log("Mobile zoom-allowed findings:\n - " + failures.join("\n - ")); assert.fail(failures.length + " check(s) failed"); }
 if (failures.length) console.log("FAILURES:\n - " + failures.join("\n - "));
-else console.log("Mobile no-zoom: all checks passed. Screenshots in " + SHOTS);
+else console.log("Mobile zoom-allowed: all checks passed. Screenshots in " + SHOTS);
