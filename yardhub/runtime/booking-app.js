@@ -433,7 +433,7 @@ function listHtml(rights,counts,shown,today){
   // Round 5 (5 Dec 2026): the three filter buttons sit in one row —
   // flex-wrap:nowrap on the container (see the per-button flex below).
   // Same counts, same yellow active state.
-  +'<div class="gatelog-register-body"><div class="gatelog-filters gatelog-chip-row" style="flex-wrap:nowrap;overflow-x:auto" role="group" aria-label="Filter bookings by status">'+mainChips+'</div>'
+  +'<div class="gatelog-register-body"><div class="gatelog-filters gatelog-chip-row" style="flex-wrap:wrap;" role="group" aria-label="Filter bookings by status">'+mainChips+'</div>'
   +'<div class="field"><label for="bookingSearch">Search</label><input id="bookingSearch" type="search" placeholder="Customer name, size or type" value="'+esc(search)+'"></div>'
   +(rights.view?'':'<div class="gatelog-message" role="note">'+noticeText()+'</div>')
   +'<div class="gatelog-list" id="bookingList">'+(shown.length?shown.map(b=>bookingRow(b,today)).join(''):'<div class="gatelog-empty" role="status">'+empty+'</div>')+'</div>'

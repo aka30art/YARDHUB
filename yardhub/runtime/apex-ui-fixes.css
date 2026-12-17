@@ -176,3 +176,17 @@ body .panel.status.apex-unknown #plantLabel{color:#c8d6e2}
 body #liveDataBadge{border-color:#5a7186;color:#c8d6e2}
 body [class*="eyebrow"],body [class*="-tag"],body [class*="badge"]{font-size:12px}
 body [style*="#63768a"],body [style*="#5f7a8c"]{color:#a9bfcc}
+body .staff-modal-foot #smMsg{flex:1 1 100%;order:-1;margin:0}
+body .staff-modal-foot #smMsg:empty{display:none}
+#openCreateFault.btn.add{background:#ffd21a;color:#0b1722;border-color:#ffd21a;border-style:solid}
+.rms-unified-model-head .btn,.rms-unified-asset-row .btn,.machine-cog-button,
+.rms-settings-dialog>.modal-footer .btn,.rms-toggle-save-row .btn,.load-more-exports,
+.machine-asset-controls select{min-height:44px}
+body .file-chip{display:inline-flex;align-items:center;min-height:44px;font-size:12px}
+body .staff-settings-icon,body .settings-back,body .presetrow button,
+body .reportdelete,body .weekly-collapse>summary{min-height:44px;min-width:44px}
+@media (max-width:620px){
+  body #backToYardHub,body .nav-menu>summary,body .downtime-refresh-icon,
+  body .yardhub-heading-refresh{min-width:44px;min-height:44px}
+}
+body .apex-preset-delete{flex:0 0 auto;justify-self:start}

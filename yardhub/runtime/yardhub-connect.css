@@ -27,7 +27,7 @@ body.yardhub-github-locked>:not(#yardhub-github-connect-overlay){visibility:hidd
 #yardhub-github-connect-form label{display:grid;gap:6px;color:#9aafbd;font-size:11px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase}
 #yardhub-github-connect-form label:nth-child(3),#yardhub-github-connect-form label:nth-child(4),#yardhub-github-connect-form button{grid-column:1/-1}
 #yardhub-github-connect-form input{width:100%;min-height:46px;margin:0;padding:12px;border:1px solid #334b5d;border-radius:9px;background:#091721;color:#f3f6f8;font:inherit;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
-#yardhub-github-connect-form input:focus{outline:none;border-color:#ffc400;box-shadow:0 0 0 3px rgba(255,196,0,.18)}
+#yardhub-github-connect-form input:focus{outline:3px solid #ffc400;outline-offset:2px;border-color:#ffc400;box-shadow:0 0 0 3px rgba(255,196,0,.18)}
 #yardhub-github-connect-form button{min-height:46px;padding:13px;border:1px solid #ffc400;border-radius:9px;background:#ffc400;color:#101820;font:inherit;font-size:13px;font-weight:950;letter-spacing:1.2px;cursor:pointer}
 #yardhub-github-connect-form button:focus-visible{outline:3px solid rgba(255,196,0,.45);outline-offset:3px}
 #yardhub-github-connect-form button:disabled{opacity:.55;cursor:wait}
