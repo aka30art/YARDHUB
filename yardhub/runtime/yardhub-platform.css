@@ -3,7 +3,7 @@
    #334B5D, #F3F6F8, #9AAFBD, #FFC400. Builds on yardhub-connect.css. */
 .yardhub-platform-devlink{margin:16px 0 0!important;text-align:center;font-size:11px!important;font-weight:900;letter-spacing:1.4px}
 .yardhub-platform-devlink a{color:#9aafbd;text-decoration:none;border-bottom:1px solid #334b5d}
-.yardhub-platform-devlink a:hover,.yardhub-platform-devlink a:focus-visible{color:#ffc400;border-color:#ffc400;outline:none}
+.yardhub-platform-devlink a:hover,.yardhub-platform-devlink a:focus-visible{color:#ffc400;border-color:#ffc400;outline:3px solid #ffc400;outline-offset:2px}
 .yardhub-company-badge{display:table;margin:0 auto 12px;padding:7px 11px;border:1px solid #705f24;border-radius:9px;background:#241f12;color:#ffd65a;font-size:11px;font-weight:950;letter-spacing:1.4px;text-align:center}
 .yardhub-company-logout{width:100%;margin-top:8px}
 .yardhub-company-login-form label:nth-child(3){grid-column:auto}
@@ -33,7 +33,7 @@
 .yardhub-platform-form label{display:grid;gap:6px;color:#9aafbd;font-size:11px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase}
 .yardhub-platform-form label small{color:#7f95a4;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:none}
 .yardhub-platform-form input{width:100%;min-height:46px;margin:0;padding:12px;border:1px solid #334b5d;border-radius:9px;background:#091721;color:#f3f6f8;font:inherit;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
-.yardhub-platform-form input:focus{outline:none;border-color:#ffc400;box-shadow:0 0 0 3px rgba(255,196,0,.18)}
+.yardhub-platform-form input:focus{outline:3px solid #ffc400;outline-offset:2px;border-color:#ffc400;box-shadow:0 0 0 3px rgba(255,196,0,.18)}
 .yardhub-platform-button{min-height:46px;padding:13px 16px;border:1px solid #ffc400;border-radius:9px;background:#ffc400;color:#101820;font:inherit;font-size:13px;font-weight:950;letter-spacing:1.2px;cursor:pointer}
 .yardhub-platform-button.secondary{background:#1a2d3b;color:#f3f6f8;border-color:#334b5d}
 .yardhub-platform-button.danger{background:#2b1514;color:#ff9b8c;border-color:#6d2c26}

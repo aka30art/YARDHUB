@@ -7,12 +7,12 @@ if(!window.yardhubConfirm){
 window.YARDHUB_WORDING={
  'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
  'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
- 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
- 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
- 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
- 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
- 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
- 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask your manager.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask your manager.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask your manager.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask your manager.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask your manager.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask your manager.',
  'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
  'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
  'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
@@ -96,7 +96,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     return data;
   }
   function say(message,target='dashboardStatus',kind=''){
-    const el=$(target);if(!el)return;el.hidden=false;el.textContent=message;el.className='statusbar'+(kind?' '+kind:'');
+    const el=$(target);if(!el)return;el.hidden=false;el.textContent=message;el.className='statusbar'+(kind?' '+kind:'');if(window.YardhubApex)window.YardhubApex.mirrorStatus(message,kind==='error',el);
   }
   function clearStatus(target){const el=$(target);if(!el)return;el.textContent='';el.className='statusbar';el.hidden=true;}
   function safe(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -470,7 +470,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       const result=await api('model-add',{machineType:currentMachine.key,name});
       await refreshMachineConfiguration();
       const persistedModel=machineModels.find(model=>model.id===result?.asset?.id&&model.name===name);
-      if(!persistedModel)throw new Error('GitHub accepted the machinery model request, but a fresh private-repository read did not confirm the model. It is NOT confirmed as saved.');
+      if(!persistedModel)throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       $('newModelName').value='';
       await syncDashboardAssetsAfterSettings(result.asset.id);
       say('Registered machine saved and verified from the private GitHub repository.',machineSettingsStatusTarget(),'ok');
@@ -484,7 +484,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     try{
       await api('model-delete',{machineType:currentMachine.key,modelId:model.id});
       await refreshMachineConfiguration();
-      if(machineModels.some(item=>item.id===model.id))throw new Error('GitHub accepted the archive request, but a fresh private-repository read still contains the machine model. Archive is NOT confirmed.');
+      if(machineModels.some(item=>item.id===model.id))throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       say('Registered machine archive verified from the private GitHub repository. Its fault history and historical records were preserved.',machineSettingsStatusTarget(),'ok');
     }
     catch(error){say(error.message,machineSettingsStatusTarget(),'error')}
@@ -632,7 +632,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       const saved=result.asset;if(!saved)throw new Error('The R&M service did not confirm the machinery record.');
       await refreshMachineConfiguration();
       const persistedAsset=machineModels.find(item=>item.id===saved.id&&item.make_model===makeModel&&item.status==='ACTIVE');
-      if(!persistedAsset)throw new Error('GitHub accepted the machinery change, but a fresh private-repository read did not confirm the registered machine. Change is NOT confirmed as saved.');
+      if(!persistedAsset)throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       closeOverlay('assetOverlay');editingAssetId=null;editingAssetRecord=null;
       if(fromSettings){
         settingsSelectedAssetId=saved.id;
@@ -655,7 +655,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       await api('asset-archive',{machineType:currentMachine.key,assetId:asset.id});
       const fromSettings=assetEditorFromSettings,dashboardWasVisible=assetEditorDashboardVisible;
       await refreshMachineConfiguration();
-      if(machineModels.some(item=>item.id===asset.id))throw new Error('GitHub accepted the machinery archive request, but a fresh private-repository read still shows the machine as active. Archive is NOT confirmed.');
+      if(machineModels.some(item=>item.id===asset.id))throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       closeOverlay('assetOverlay');editingAssetId=null;editingAssetRecord=null;
       if(fromSettings){
         settingsSelectedAssetId='';
@@ -678,16 +678,16 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   async function createFault(event){
     event.preventDefault();if(busy||!currentMachine||!currentAsset||unassignedMode||currentAsset.status!=='ACTIVE')return;
     const preset=selectedPreset(),description=$('newFaultDescription').value.trim(),otherArea=$('newFaultOther').value.trim();
-    if(!preset){say('Select an area / part of machinery.','dashboardStatus','error');return}
-    if(preset.is_other&&!otherArea){say('Enter the machinery area or part.','dashboardStatus','error');$('newFaultOther').focus();return}
+    if(!preset){say('Select an area / part of machinery.','createFaultStatus','error');return}
+    if(preset.is_other&&!otherArea){say('Enter the machinery area or part.','createFaultStatus','error');$('newFaultOther').focus();return}
     if(!description)return;
     const button=$('createFaultSave');button.disabled=true;button.textContent='SAVING…';
     try{
       const result=await api('create',{machineType:currentMachine.key,assetId:currentAsset.id,presetId:preset.id,otherArea,description,priority:$('newFaultPriority').value});
       const photo=$('newFaultPhoto').files?.[0];
-      if(photo){try{await uploadFile(result.fault.id,photo,'PHOTO')}catch(error){say(`Fault saved, but photo upload failed: ${error.message}`,'dashboardStatus','error')}}
-      $('createForm').reset();renderPresetSelect();closeOverlay('createOverlay');await reloadCurrentRegister();say('Fault / defect created successfully.','dashboardStatus','ok');
-    }catch(error){say(error.message,'dashboardStatus','error')}
+      let photoError='';if(photo){try{await uploadFile(result.fault.id,photo,'PHOTO')}catch(error){photoError=`Fault saved, but the photo did not upload: ${error.message}`}}
+      $('createForm').reset();renderPresetSelect();closeOverlay('createOverlay');await reloadCurrentRegister();say(photoError||'Fault / defect created successfully.','dashboardStatus',photoError?'error':'ok');if(photoError&&window.yardhubAlert)window.yardhubAlert(photoError);
+    }catch(error){say(error.message,'createFaultStatus','error')}
     finally{button.disabled=false;button.textContent='CREATE FAULT'}
   }
   function renderPresetManager(){
@@ -716,7 +716,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       const saved=await api('preset-add',{machineType:currentMachine.key,name});
       await refreshMachinePresets();
       if(!saved?.preset?.id||!machinePresets.some(preset=>preset.id===saved.preset.id&&preset.name===name)){
-        throw new Error('GitHub accepted the preset request, but a fresh private-repository read did not confirm it. Preset is NOT confirmed as saved.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
       $('newPresetName').value='';say('Machine preset saved and verified from the private GitHub repository.',machineSettingsStatusTarget(),'ok');
     }
@@ -730,7 +730,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       await api('preset-delete',{machineType:currentMachine.key,presetId:preset.id});
       await refreshMachinePresets();
       if(machinePresets.some(item=>item.id===preset.id)){
-        throw new Error('GitHub accepted the removal request, but a fresh private-repository read still contains this preset. Removal is NOT confirmed.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
       say('Machine preset removal verified from the private GitHub repository. Existing fault records were not changed.',machineSettingsStatusTarget(),'ok');
     }
@@ -758,8 +758,8 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   async function refreshDetails(){if(!currentFault)return;const result=await api('get',{faultId:currentFault.id});currentFault=result.fault;renderEvidence(result.attachments||[]);renderNotes(result.notes||[]);}
   async function updateFault(){if(!currentFault||busy)return;const button=$('updateFault'),status=$('detailStatus').value,priority=$('detailPriority').value;button.disabled=true;button.textContent='SAVING…';clearStatus('detailUpdateStatus');say('Saving fault updates…','detailUpdateStatus');try{const result=await api('update',{faultId:currentFault.id,status,priority});if(!result.fault)throw new Error('The R&M service did not confirm that the fault was updated.');if(result.fault.status!==status)throw new Error('The R&M service did not save the new status. The fault is still '+result.fault.status+'.');currentFault=result.fault;closeOverlay('detailsOverlay');await reloadCurrentRegister();say('Fault / defect updated.','dashboardStatus','ok')}catch(error){say(error.message,'detailUpdateStatus','error');say(error.message,'dashboardStatus','error')}finally{button.disabled=false;button.textContent='✓ UPDATE';renderDetailPriority()}}
   function startNote(){if(!currentFault)return;$('noteComposer').classList.add('open');$('noteText').focus()}
-  async function saveNote(){const note=$('noteText').value.trim();if(!currentFault||!note)return;const button=$('saveNote');button.disabled=true;try{await api('note-add',{faultId:currentFault.id,note});$('noteText').value='';$('noteComposer').classList.remove('open');await refreshDetails()}catch(error){say(error.message,'dashboardStatus','error')}finally{button.disabled=false}}
-  async function doUpload(file,kind){if(!currentFault||!file)return;const button=kind==='PHOTO'?$('addPhoto'):$('attachFile');button.disabled=true;try{await uploadFile(currentFault.id,file,kind);await refreshDetails();say(`${kind==='PHOTO'?'Photo':'File'} attached successfully.`,'dashboardStatus','ok')}catch(error){say(error.message,'dashboardStatus','error')}finally{button.disabled=false;$('photoInput').value='';$('fileInput').value=''}}
+  async function saveNote(){const note=$('noteText').value.trim();if(!currentFault)return;if(!note){say('Write a note first.','detailUpdateStatus','error');$('noteText').focus();return}const button=$('saveNote');button.disabled=true;try{await api('note-add',{faultId:currentFault.id,note});$('noteText').value='';$('noteComposer').classList.remove('open');await refreshDetails()}catch(error){say(error.message,'detailUpdateStatus','error')}finally{button.disabled=false}}
+  async function doUpload(file,kind){if(!currentFault||!file)return;const button=kind==='PHOTO'?$('addPhoto'):$('attachFile');button.disabled=true;try{await uploadFile(currentFault.id,file,kind);await refreshDetails();say(`${kind==='PHOTO'?'Photo':'File'} attached successfully.`,'detailUpdateStatus','ok')}catch(error){say(error.message,'detailUpdateStatus','error')}finally{button.disabled=false;$('photoInput').value='';$('fileInput').value=''}}
   async function solveFault(){if(!currentFault||busy)return;const button=$('solveFaultButton');button.disabled=true;try{$('detailStatus').value='SOLVED';await updateFault();if(currentFault&&currentFault.status==='SOLVED'){if(faults.some(fault=>fault.id===currentFault.id))say('Fault marked SOLVED. It remains in the fault register.','dashboardStatus','ok');else say('Fault was marked SOLVED but is no longer in the fault register. It may have been deleted — contact an administrator before re-creating it.','dashboardStatus','error')}}finally{button.disabled=false}}
   async function deleteFault(){if(!currentFault||busy)return;if(access?.canDeleteRepairMaintenance!==true){say('Only accounts with R&M delete access can delete a fault.','detailUpdateStatus','error');return}const label=currentFault.fault_name||'this fault';if(!(await window.yardhubConfirm({title:'Permanently delete this fault?',body:'Permanently delete “'+label+'”? This cannot be undone.',confirmLabel:'DELETE THIS FAULT',danger:true})))return;const button=$('deleteFaultButton');button.disabled=true;try{await api('delete',{faultId:currentFault.id});closeOverlay('detailsOverlay');await reloadCurrentRegister();say('Fault deleted.','dashboardStatus','ok')}catch(error){say(error.message,'detailUpdateStatus','error');say(error.message,'dashboardStatus','error')}finally{button.disabled=false}}
   async function populateAssetFilter(typeId,assetId,includeUnassigned=false){

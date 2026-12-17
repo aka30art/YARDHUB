@@ -112,7 +112,7 @@ export async function installGitHubEdgeRuntime({
     if (!handler) return fetchImpl(input, init);
     try { return await handler(request); }
     catch (error) {
-      if (offline) return new Response(JSON.stringify({ error: "OFFLINE — cached data is read-only. This change was not saved to GitHub." }), { status: 503, headers: { "Content-Type": "application/json" } });
+      if (offline) return new Response(JSON.stringify({ error: "Offline — showing saved data. This change was not saved." }), { status: 503, headers: { "Content-Type": "application/json" } });
       throw error;
     }
   };

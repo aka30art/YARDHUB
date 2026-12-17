@@ -20,11 +20,11 @@ assert.match(gate,/state\(\)\.wasteTypes\.some\(item=>item\.id===saved\.wasteTyp
   "GATELOG waste type updates must be verified after reload");
 assert.match(gate,/await reload\(\);const id=saved\?\.customer\?\.id\|\|c\?\.id/,
   "GATELOG customer changes must be verified after reload");
-assert.match(staff,/WORKSITE ROLE AND FIVE-DEPARTMENT PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY/,
+assert.match(staff,/Worksite Role and menu access saved/,
   "WORKSITE ROLE definitions must not report saved until the canonical role and permission matrix are read back");
-assert.match(staff,/fresh private-repository read did not confirm the USER details/,
+assert.match(staff,/The change could not be confirmed as saved/,
   "USER changes must not report saved until account details are read back");
-assert.match(staff,/fresh private-repository read did not confirm the saved tier permissions/,
+assert.match(staff,/could not be confirmed as saved/,
   "Permission changes must be read back before reporting success");
 assert.match(cdb,/stable\(model\.draft\)!==stable\(config\)/,
   "Central Data Bank draft saves must compare the repository-reloaded draft payload");

@@ -7,12 +7,12 @@ if(!window.yardhubConfirm){
 window.YARDHUB_WORDING={
  'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
  'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
- 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
- 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
- 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
- 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
- 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
- 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask your manager.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask your manager.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask your manager.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask your manager.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask your manager.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask your manager.',
  'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
  'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
  'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
@@ -211,6 +211,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     if(!node)return;
     node.textContent=message||'';
     node.dataset.state=type;
+    if(window.YardhubApex)window.YardhubApex.mirrorStatus(message,type==='error',node);
+    const userError=$('yardHubUserError');const userModal=$('yardHubUserModal');
+    if(userError&&userModal&&!userModal.hidden){userError.textContent=message||'';userError.hidden=!message;userError.classList.toggle('error',type==='error');if(message)userError.scrollIntoView({block:'nearest'})}
   }
   function setBusy(value){
     saving=value;
@@ -612,8 +615,8 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
             await callApi('assign-user-role',{userId:user.userId,yardRoleId:select.value,assignmentVersion:Number(user.yardRoleVersion||0)||undefined});
             await loadState();
             const persistedUser=state.users.find(item=>String(item.userId||'').toLowerCase()===String(user.userId).toLowerCase());
-            if(!persistedUser||String(persistedUser.yardRoleId||'')!==String(select.value))throw new Error('GitHub accepted the WORKSITE ROLE assignment, but a fresh private-repository read did not confirm it. Assignment is NOT confirmed.');
-            setStatus('WORKSITE ROLE ASSIGNMENT SAVED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+            if(!persistedUser||String(persistedUser.yardRoleId||'')!==String(select.value))throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
+            setStatus('Worksite Role assignment saved.','ok');
           }
           catch(error){setStatus(error.message||'Unable to assign WORKSITE ROLE.','error')}
           finally{setBusy(false)}
@@ -632,7 +635,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     }
     return editableByAdmin.slice();
   }
-  function openUserModal(user=null){
+  function openUserModal(user=null){const _ue=$('yardHubUserError');if(_ue){_ue.textContent='';_ue.hidden=true}
     if(user&&String(user.username).toLowerCase()===String(currentUser()?.username||'').toLowerCase()){
       setStatus('Use a different administrator account to modify your own user record.','error');return;
     }
@@ -714,13 +717,13 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     if(typed!==user.username){$('yardHubUserRemoveHint').textContent='Type '+user.username+' exactly to confirm.';return}
     const staffConfirmation=String($('yardHubUserRemoveStaffConfirm')?.value||'');
     const remove=window.removeDowntimeCentralUserFromYardHub;
-    if(typeof remove!=='function'){$('yardHubUserRemoveHint').textContent='USER removal bridge is unavailable. Refresh and try again.';return}
+    if(typeof remove!=='function'){$('yardHubUserRemoveHint').textContent='Removing users is not available right now. Refresh and try again. Refresh and try again.';return}
     setBusy(true);$('yardHubUserRemoveExecute').disabled=true;setStatus('REMOVING '+user.username+'…');
     try{
       const result=await remove(user.userId,user.username,typed,staffConfirmation);
       state.centralVersion=Number(result.version||state.centralVersion+1);
       await loadState();
-      if(state.users.some(item=>String(item.userId||'').toLowerCase()===String(user.userId).toLowerCase()))throw new Error('GitHub accepted the removal, but a fresh private-repository read still lists the USER. Removal is NOT confirmed.');
+      if(state.users.some(item=>String(item.userId||'').toLowerCase()===String(user.userId).toLowerCase()))throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       if(result.staffName){try{if(typeof window.deleteOperatorOriginalPhoto==='function')await window.deleteOperatorOriginalPhoto(result.staffName)}catch{}}
       closeRemoveUserModal();
       const staffNote=result.staffOutcome==='DELETED_WITH_USER'?' Linked STAFF profile '+result.staffName+' permanently deleted.':result.staffOutcome==='DELETED_PENDING_PAIR'?' Pending STAFF profile '+result.staffName+' deleted.':'';
@@ -752,7 +755,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     const isNew=!existing;
     const pendingProvisioning=existing?.provisioningState==='YARD_ROLE_PENDING';
     const canonicalIdentity=Boolean(existing?.userId&&existing?.staffId);
-    if(existing&&!canonicalIdentity){setStatus('Legacy account profiles are read-only. New access must be provisioned as a linked USER + STAFF and assigned a canonical WORKSITE ROLE.','error');return}
+    if(existing&&!canonicalIdentity){setStatus('Legacy account profiles are read-only. New access must be provisioned as a linked USER + STAFF and assigned a Worksite Role.','error');return}
     const canonicalLinkedIdentity=canonicalIdentity&&!pendingProvisioning;
     const requestedYardRoleId=String($('yardHubUserYardRole')?.value||existing?.requestedYardRoleId||existing?.yardRoleId||'');
     const yardRoleChanged=canonicalLinkedIdentity&&requestedYardRoleId!==String(existing?.yardRoleId||'');
@@ -762,7 +765,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       pin.length>0||
       enabled!==(existing.enabled!==false));
     if(centralChanges&&state.canManageUserAccounts!==true){
-      setStatus('Staff Management MANAGE is required to maintain ordinary USER account details. Protected accounts remain DEV-controlled.','error');return;
+      setStatus('You need Staff Management MANAGE to change user details. Ask your manager.','error');return;
     }
     if(!/^[A-Za-z0-9_.-]{2,32}$/.test(username)){setStatus('Username must be 2–32 letters, numbers, dots, underscores or hyphens.','error');return}
     if(!displayName||displayName.length>80){setStatus('Enter a display name of up to 80 characters.','error');return}
@@ -771,7 +774,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     if(isNew||pendingProvisioning||yardRoleChanged){
       // Round 4: only an ACTIVE, assignable role may be chosen — the
       // display-only Wagon/Lorry/RoRo Driver is never a real assignment.
-      if(!requestedYardRoleId||!(state?.yardRoles||[]).some(role=>role.id===requestedYardRoleId&&role.status==='ACTIVE'&&role.displayOnly!==true)){setStatus('Select an active canonical WORKSITE ROLE.','error');return}
+      if(!requestedYardRoleId||!(state?.yardRoles||[]).some(role=>role.id===requestedYardRoleId&&role.status==='ACTIVE'&&role.displayOnly!==true)){setStatus('Choose a Worksite Role.','error');return}
     }else if(!canonicalIdentity&&!allRoles().includes(hubTier)){setStatus('Select a valid legacy WS PILOT tier.','error');return}
     if(!canonicalIdentity&&!isRootAdmin()&&!editableByAdmin.includes(hubTier)&&(hubTier!==existing?.hubTier)){
       setStatus('ADMIN may assign only MANAGER, SUPERVISOR, USER and SPECTATOR WS PILOT tiers.','error');return;
@@ -791,13 +794,13 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
         onSite:$('yardHubStaffOnSite').checked
       };
     }
-    setBusy(true);setStatus(centralChanges?'SAVING CENTRAL USER…':'SAVING WS PILOT TIER…');
+    setBusy(true);setStatus(centralChanges?'Saving user…':'Saving…');
     let centralSaved=false;
     let provisionedUserId=existing?.userId||null;
     try{
       if(centralChanges){
         const saveCentralUser=window.saveDowntimeCentralUserFromYardHub;
-        if(typeof saveCentralUser!=='function')throw new Error('Central user mutation bridge is unavailable. Refresh and try again.');
+        if(typeof saveCentralUser!=='function')throw new Error('Saving users is not available right now. Refresh and try again.');
         const saved=await saveCentralUser(userData);
         provisionedUserId=saved.userId||provisionedUserId;
         state.centralVersion=Number(saved.version||state.centralVersion+1);
@@ -808,7 +811,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
         await callApi('assign-user-role',{userId:provisionedUserId,yardRoleId:requestedYardRoleId});
         if(enabled){
           const activate=window.activateDowntimeCentralUserFromYardHub;
-          if(typeof activate!=='function')throw new Error('USER activation bridge is unavailable. The account remains inactive.');
+          if(typeof activate!=='function')throw new Error('Turning this account on is not available right now. The account stays off.');
           const activated=await activate(provisionedUserId);
           state.centralVersion=Number(activated.version||state.centralVersion+1);
         }
@@ -821,19 +824,19 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       await loadState();
       const persistedUser=state.users.find(user=>String(user.username).toLowerCase()===username.toLowerCase());
       if(!persistedUser||String(persistedUser.displayName||persistedUser.username)!==displayName||persistedUser.enabled!==enabled){
-        throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the USER details. The account change is NOT confirmed as saved.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
       if(requestedYardRoleId&&String(persistedUser.yardRoleId||persistedUser.requestedYardRoleId||'')!==requestedYardRoleId){
-        throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the requested WORKSITE ROLE. The account change is NOT confirmed as saved.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
       if(!canonicalIdentity&&String(persistedUser.hubTier||'').toUpperCase()!==hubTier){
-        throw new Error('The GitHub save response was received, but a fresh private-repository read did not confirm the WS PILOT tier. The change is NOT confirmed as saved.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
       yardUserOriginal=null;closeUserModal();
       setStatus((isNew||pendingProvisioning)&&!enabled
-        ?'USER + STAFF SAVED WITH A PENDING WORKSITE ROLE AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY. ACCOUNT REMAINS INACTIVE.'
-        :(isNew||pendingProvisioning)?'USER, STAFF AND CANONICAL WORKSITE ROLE VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.'
-        :yardRoleChanged?'CANONICAL WORKSITE ROLE REASSIGNED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':canonicalIdentity?'CANONICAL USER AND LINKED STAFF DETAILS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.':'LEGACY USER AND WS PILOT SETTINGS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+        ?'User and staff saved. The account stays off until its Worksite Role is set.'
+        :(isNew||pendingProvisioning)?'User, staff and Worksite Role saved.'
+        :yardRoleChanged?'Worksite Role changed and saved.':canonicalIdentity?'User AND LINKED STAFF DETAILS saved.':'User settings saved.','ok');
     }catch(error){
       const detail=centralSaved||error?.centralUserSaved
         ?'Central USER + STAFF record was saved, but WORKSITE ROLE assignment or activation did not complete. Refresh the user list before retrying. '
@@ -849,16 +852,16 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     setBusy(true);setStatus((enabled?'RE-ENABLING ':'DISABLING ')+user.username+'…');
     try{
       if(user.provisioningState==='YARD_ROLE_PENDING'&&enabled){
-        if(!user.requestedYardRoleId)throw new Error('The pending USER has no requested canonical WORKSITE ROLE.');
+        if(!user.requestedYardRoleId)throw new Error('The pending USER has no requested Worksite Role.');
         if(!/^[0-9a-f-]{36}$/i.test(String(user.userId||'')))throw new Error('Pending USER has no immutable USER ID.');
         await callApi('assign-user-role',{userId:user.userId,yardRoleId:user.requestedYardRoleId});
         const activate=window.activateDowntimeCentralUserFromYardHub;
-        if(typeof activate!=='function')throw new Error('USER activation bridge is unavailable.');
+        if(typeof activate!=='function')throw new Error('Turning this account on is not available right now.');
         const result=await activate(user.userId);
         state.centralVersion=Number(result.version||state.centralVersion+1);
       }else{
         const saveCentralUser=window.saveDowntimeCentralUserFromYardHub;
-        if(typeof saveCentralUser!=='function')throw new Error('Central user mutation bridge is unavailable. Refresh and try again.');
+        if(typeof saveCentralUser!=='function')throw new Error('Saving users is not available right now. Refresh and try again.');
         const result=await saveCentralUser({
           username:user.username,displayName:user.displayName||user.username,tier:user.legacyTier??null,enabled
         });
@@ -866,9 +869,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       }
       await loadState();
       const persistedUser=state.users.find(item=>String(item.username).toLowerCase()===String(user.username).toLowerCase());
-      if(!persistedUser||persistedUser.enabled!==enabled)throw new Error('GitHub accepted the account status change, but a fresh private-repository read did not confirm it. Status change is NOT confirmed.');
-      setStatus('ACCOUNT '+(enabled?'RE-ENABLED.':'DISABLED.')+' Verified from the private GitHub repository. Existing sessions have been revoked.','ok');
-    }catch(error){setStatus(error.message||'Unable to update account status.','error')}
+      if(!persistedUser||persistedUser.enabled!==enabled)throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
+      setStatus(enabled?'Account turned back on. They must sign in again.':'Account turned off. They have been signed out everywhere.','ok');return true;
+    }catch(error){setStatus(error.message||'Could not update this account.','error');return false}
     finally{setBusy(false)}
   }
   async function loadRootsState(){
@@ -946,7 +949,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
   async function assignSelectedRoot(){
     const value=$('yardHubRootUser')?.value||'';
     const [userId,staffId]=value.split('|');
-    if(!userId||!staffId){setStatus('Select an active canonical USER/STAFF identity.','error');return}
+    if(!userId||!staffId){setStatus('Select an active user/STAFF identity.','error');return}
     await manageRoot({userId,staffId,version:null},'ASSIGN',$('yardHubRootClass').value);
   }
   async function manageRoot(item,lifecycleAction,rootsClass){
@@ -959,8 +962,8 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       const confirmed=lifecycleAction==='REVOKE'
         ?Boolean(persisted&&persisted.status!=='ACTIVE')
         :Boolean(persisted&&persisted.status==='ACTIVE'&&persisted.rootsClass===rootsClass);
-      if(!confirmed)throw new Error('GitHub accepted the ROOTS request, but a fresh private-repository read did not confirm the requested authority state. Change is NOT confirmed.');
-      setStatus('PROTECTED ROOTS ASSIGNMENT VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      if(!confirmed)throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
+      setStatus('Main admin assignment saved.','ok');
     }catch(error){setStatus(error.message||'ROOTS operation failed.','error')}
     finally{setBusy(false)}
   }
@@ -976,9 +979,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       await callApi('roots-manage',{userId,staffId,lifecycleAction:'ASSIGN',rootsClass:'ADMIN'});
       await loadState();
       const persisted=state.users.find(row=>String(row.userId||'').toLowerCase()===userId.toLowerCase());
-      if(!persisted||persisted.rootsClass!=='ADMIN'||persisted.rootsStatus!=='ACTIVE')throw new Error('GitHub accepted the ADMIN ROOTS request, but a fresh private-repository read did not confirm the assignment. Change is NOT confirmed.');
+      if(!persisted||persisted.rootsClass!=='ADMIN'||persisted.rootsStatus!=='ACTIVE')throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       $('yardHubDev1UserId').value='';$('yardHubDev1StaffId').value='';
-      setStatus('PROTECTED ADMIN ASSIGNMENT VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('Admin assignment saved.','ok');
     }catch(error){setStatus(error.message||'ADMIN assignment failed.','error')}
     finally{setBusy(false)}
   }
@@ -1162,10 +1165,10 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       await loadState();
       const persisted=(state.departments||[]).find(item=>String(item.id)===String(saved?.department?.id));
       if(!persisted||persisted.name!==name||persisted.description!==description){
-        throw new Error('GitHub accepted the department request, but a fresh private-repository read did not confirm the saved department. Department is NOT confirmed as saved.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
       settingsModalHistoryBack();$('yardHubDepartmentModal').hidden=true;editingDepartmentId=null;editingDepartmentVersion=0;editingDepartmentStatus='ACTIVE';departmentOriginal=null;
-      setStatus('DEPARTMENT SAVED AND VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('Department saved.','ok');
     }catch(error){
       setDepartmentModalError(error.message||'Unable to save department.');
       setStatus(error.message||'Unable to save department.','error');
@@ -1357,10 +1360,10 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       const normalisePermissions=rows=>rows.map(row=>({department:row.department,can_view:row.can_view===true||row.view===true,can_enter:row.can_enter===true||row.enter===true,can_edit:row.can_edit===true||row.edit===true,can_manage:row.can_manage===true||row.manage===true})).sort((a,b)=>a.department.localeCompare(b.department));
       if(!persistedRole||persistedRole.name!==name||persistedRole.description!==description||persistedRole.status!==status||String(persistedRole.homeDepartmentId||'')!==String(homeDepartmentId||'')||
         JSON.stringify(normalisePermissions(persistedRole.permissions||[]))!==JSON.stringify(normalisePermissions(workingYardRolePermissions))){
-        throw new Error('GitHub accepted the WORKSITE ROLE request, but a fresh private-repository read did not confirm the saved role and permission matrix. WORKSITE ROLE is NOT confirmed as saved.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
       settingsModalHistoryBack();$('yardHubRoleModal').hidden=true;editingYardRoleId=null;editingYardRoleVersion=0;workingYardRolePermissions=[];yardRoleOriginal=null;
-      setStatus('WORKSITE ROLE AND ACCESS PER MENU AREA VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('Worksite Role and menu access saved.','ok');
     }catch(error){
       setRoleModalError(error.message||'Unable to save WORKSITE ROLE.');
       setStatus(error.message||'Unable to save WORKSITE ROLE.','error');
@@ -1418,7 +1421,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     if(allRoles().includes(name)){setStatus('That custom tier already exists.','error');return}
     workingPayload.customTiers=[...(workingPayload.customTiers||[]),name];
     workingPayload.tiers[name]={floor:'NONE',checkSheets:'NONE',repairMaintenance:'NONE',repairMaintenanceMachinery:'NONE'};
-    renderTierCards();updateTierSaveState();setStatus('CUSTOM TIER ADDED. SAVE PERMISSIONS TO PUBLISH IT.','ok');
+    renderTierCards();updateTierSaveState();setStatus('Tier added. Save permissions to publish it.','ok');
   }
   async function deleteTier(role){
     if(!isRootAdmin()||['OWNER','DEVACC'].includes(role)||!allRoles().includes(role))return;
@@ -1428,7 +1431,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     if(roles.includes(role))workingPayload.retiredTiers=[...(workingPayload.retiredTiers||[]),role];
     else workingPayload.customTiers=(workingPayload.customTiers||[]).filter(name=>name!==role);
     delete workingPayload.tiers[role];
-    renderTierCards();updateTierSaveState();setStatus(role+' TIER REMOVED. SAVE PERMISSIONS TO CONFIRM DELETION.','ok');
+    renderTierCards();updateTierSaveState();setStatus(role+' tier removed. Save permissions to confirm.','ok');
   }
   function updateTierSaveState(){
     const button=$('yardHubTierSave');
@@ -1439,7 +1442,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     // save the server answers with 410. Tier data itself is not deleted.
     setStatus('Legacy WS PILOT tiers are retired. Configure access in DEPARTMENTS.','error');return;
     if(saving||!state||!hasUnsavedTierChanges())return;
-    setBusy(true);setStatus('SAVING WS PILOT PERMISSIONS…');
+    setBusy(true);setStatus('Saving permissions…');
     try{
       const expectedPayload=JSON.parse(JSON.stringify(workingPayload));
       const result=await callApi('save-tier-settings',{version:state.permissionVersion,payload:expectedPayload});
@@ -1447,9 +1450,9 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
       const tierValuesMatch=Object.entries(expectedPayload.tiers||{}).every(([tier,permissions])=>
         Object.entries(permissions||{}).every(([section,level])=>state.tierPermissions?.tiers?.[tier]?.[section]===level));
       if(Number(state.permissionVersion)!==Number(result.version)||!tierValuesMatch){
-        throw new Error('GitHub accepted the permissions request, but a fresh private-repository read did not confirm the saved tier permissions and version. Settings are NOT confirmed as saved.');
+        throw new Error('The change could not be confirmed as saved. Check the list before trying again.');
       }
-      setStatus('WS PILOT TIER PERMISSIONS VERIFIED FROM THE PRIVATE GITHUB REPOSITORY.','ok');
+      setStatus('Permissions saved.','ok');
     }catch(error){
       setStatus(error.message||'Unable to save WS PILOT permissions.','error');
       if(error.status===409){try{await loadState()}catch{}}
@@ -1489,7 +1492,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('yardHubSettingsStaff')?.addEventListener('click',()=>{
       // Round 4: the STAFF directory is ROOTS-only from this tile — say so
       // in plain words instead of silently doing nothing.
-      if(!['DEV','DEV1','ADMIN'].includes(rootAuthority())){setStatus('Only DEV, DEV1 or ADMIN can open the STAFF directory. Ask Jan.','error');return}
+      if(!['DEV','DEV1','ADMIN'].includes(rootAuthority())){setStatus('Only a main admin can open the Staff directory. Ask your manager.','error');return}
       setHomeVisible(false);
       if(typeof window.launchStaffWorkspace==='function')window.launchStaffWorkspace();
       else setStatus('STAFF directory workspace is unavailable.','error');
@@ -1524,7 +1527,7 @@ window.yardhubTypedConfirm=function(opts){return yardhubConfirmDialog(Object.ass
     $('yardHubStaffDepartment')?.addEventListener('change',syncStaffRoleOptions);
     $('yardHubUserStatus')?.addEventListener('click',()=>{
       const user=state?.users?.find(item=>item.username===editingUsername);
-      if(user)setUserEnabled(user,user.enabled===false).then(()=>{yardUserOriginal=null;closeUserModal()});
+      if(user)setUserEnabled(user,user.enabled===false).then(ok=>{if(ok){yardUserOriginal=null;closeUserModal()}});
     });
     $('yardHubTierSave')?.addEventListener('click',saveTierSettings);
     $('yardHubCustomTierAdd')?.addEventListener('click',addCustomTier);

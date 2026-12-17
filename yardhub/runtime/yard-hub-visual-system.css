@@ -10,7 +10,7 @@
 #yardHub .yard-session{border-color:var(--hub-line);border-radius:var(--hub-r-md);background:#091923d9}
 #yardHub .yard-session-copy span{color:var(--hub-muted)}
 #yardHub .yard-session-copy strong{color:var(--hub-yellow)}
-#yardHub .yard-logout{min-height:40px;border:1px solid var(--hub-line);border-radius:var(--hub-r-sm);background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:var(--hub-yellow)}
+#yardHub .yard-logout{min-height:44px;border:1px solid var(--hub-line);border-radius:var(--hub-r-sm);background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:var(--hub-yellow)}
 #yardHub .yard-tile{border:1px solid var(--hub-line);border-radius:var(--hub-r-lg);background:linear-gradient(145deg,#192d3b,#0d1b26);box-shadow:var(--hub-shadow)}
 #yardHub .yard-tile:after{opacity:.1}
 #yardHub .yard-tile-active:hover,#yardHub .yard-tile-active:focus-visible{border-color:#648398}
@@ -25,7 +25,7 @@
 #yardHub .yard-hub-settings-card:after{opacity:.1}
 #yardHub .yard-hub-settings-card strong{color:var(--hub-text)}
 #yardHub .yard-hub-settings-card small,#yardHub .yard-hub-settings-heading p,#yardHub .yard-hub-view-toolbar p{color:var(--hub-muted)}
-#yardHub .yard-hub-primary,#yardHub .yard-hub-secondary,#yardHub .yard-hub-small-button{min-height:40px;border-radius:var(--hub-r-sm);font-weight:950;letter-spacing:.5px}
+#yardHub .yard-hub-primary,#yardHub .yard-hub-secondary,#yardHub .yard-hub-small-button{min-height:44px;border-radius:var(--hub-r-sm);font-weight:950;letter-spacing:.5px}
 #yardHub .yard-hub-primary{border-color:var(--hub-yellow);background:var(--hub-yellow);color:#101820}
 #yardHub .yard-hub-secondary,#yardHub .yard-hub-small-button{border-color:var(--hub-line);background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:var(--hub-text)}
 #yardHub .yard-hub-user-row,#yardHub .yard-hub-user-columns,#yardHub .yard-hub-permission-row{border-color:#2d4658}
