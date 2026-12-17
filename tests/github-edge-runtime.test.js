@@ -294,8 +294,8 @@ test("offline GitHub runtime serves cached reads and returns an explicit unsaved
     });
     assert.equal(response.status, 503);
     const result = await response.json();
-    assert.match(result.error, /OFFLINE/);
-    assert.match(result.error, /not saved to GitHub/);
+    assert.match(result.error, /offline/i);
+    assert.match(result.error, /not saved/);
   } finally {
     await runtime.dispose();
     globalThis.fetch = previousFetch;

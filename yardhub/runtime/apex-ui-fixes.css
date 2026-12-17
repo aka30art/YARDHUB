@@ -1,0 +1,178 @@
+/* APEX UI fixes 2026-12-17 — loaded last on every page so these rules win
+   the cascade by order + specificity, not by !important (audit P2-11).
+   Audience: yard staff, low tech. Big targets, plain type, visible feedback. */
+
+/* --- Visible feedback inside pop-ups (P0-1) --- */
+.apex-modal-status{margin:0 0 12px;padding:12px 14px;border-radius:10px;
+  background:#123524;border:1px solid #2e7d4f;color:#e8f6ee;
+  font-size:15px;line-height:1.45;font-weight:600}
+.apex-modal-status.error{background:#3d1420;border-color:#c0392b;color:#ffe9e9}
+.apex-modal-status[hidden]{display:none}
+
+/* --- Type floor + sentence case (P1-4/7) --- */
+body .field label,body .gatelog-field label,body label{font-size:14px;letter-spacing:.01em}
+body small,body .muted,body .gatelog-muted,body .day-footnote{font-size:13px;line-height:1.45}
+body button{letter-spacing:.01em;text-transform:none}
+#yardhubVersion{color:#a9bfcc;font-size:12px}
+body [style*="#5f7a8c"]{color:#a9bfcc}
+body .settings-eyebrow,body .gatelog-eyebrow,body .daily-tasks-eyebrow,
+body .crew-switchboard-eyebrow{font-size:12px;letter-spacing:.06em}
+
+/* --- 44px targets everywhere (P0-2, P2-12) --- */
+body button,body [role="button"],body select,
+body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]){
+  min-height:44px}
+body input[type="checkbox"],body input[type="radio"]{width:24px;height:24px}
+body [data-preset-remove],body .presetrow button,body .daily-task-remove,
+body [data-daily-task-remove]{min-width:44px;min-height:44px;padding:10px 14px}
+body .gatelog-modal-close,body .crew-switchboard-close,body #smClose,
+body #closeDetails,body [class*="modal-close"],body [class*="close-btn"]{
+  min-width:44px;min-height:44px}
+body .pinpad button,body .pinpad-grid button{min-height:52px}
+
+/* --- Focus you can see (P1-8) --- */
+body :focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
+body input:focus,body select:focus,body textarea:focus{
+  outline:3px solid #ffd21a;outline-offset:1px}
+
+/* --- Pop-ups: fit, touch-scroll inside, no visible slider (P2) --- */
+body .gatelog-modal-window,body .staff-modal,body .crew-switchboard-modal{
+  max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+body .gatelog-modal-window::-webkit-scrollbar,
+body .staff-modal::-webkit-scrollbar{display:none}
+@media (min-width:700px){
+  body .gatelog-modal{align-items:flex-start;padding-top:5dvh}
+}
+
+/* --- Shells use dvh, not 100vh (P2-12) --- */
+body .shell,body #spectatorView,body .yard-hub,body .app{min-height:100dvh}
+body .side{height:100dvh}
+
+/* --- Filter rows: fade edge shows there is more to swipe (P2-12) --- */
+body .gatelog-filter-row,body [class*="filter-row"],body .presetrow{
+  -webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);
+  mask-image:linear-gradient(90deg,#000 92%,transparent)}
+
+/* --- Staff SAVE stays reachable; danger separated below (P1-5/6) --- */
+body .staff-modal-foot{position:sticky;bottom:0;z-index:6;
+  background:#0d1f2e;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid #2c465a}
+body .yardhub-danger-row{margin-top:20px;padding-top:16px;
+  border-top:2px dashed #7a2b2b;display:grid;gap:10px}
+body .yardhub-danger-row .danger{min-height:48px}
+
+/* --- Damaged is not the primary choice (P2-12) --- */
+body [data-skips-collect-damaged],body [data-booking-collect-damaged]{
+  background:transparent;border:2px solid #c0392b;color:#ffb3b3}
+body [data-skips-collect-fine],body [data-booking-collect-fine]{
+  background:#1e7a46;border:2px solid #2e9e5b;color:#fff;font-weight:800}
+
+/* --- Disabled reason in words, not a tooltip (P2-12) --- */
+.apex-disabled-reason{display:block;margin-top:6px;font-size:13px;color:#b8c9d4}
+
+/* --- Sign-in: RESET demoted, SIGN IN is the one big action (P1-10) --- */
+#authGate #refreshAppBtn{background:transparent;border:0;box-shadow:none;
+  color:#a9bfcc;font-size:13px;font-weight:600;text-decoration:underline;
+  width:auto;display:block;margin:6px auto 0;padding:10px 16px}
+#authGate #unlockBtn{min-height:56px;font-size:17px;font-weight:900}
+
+/* --- Sign-in landscape / short screens: no clipping (P0-3) --- */
+@media (max-height:520px){
+  #authGate{padding:8px;place-items:start center;overflow-y:auto}
+  #authGate .authbox{padding:12px 16px;max-height:none}
+  #authGate .auth-brand p,#authGate .auth-divider{display:none}
+  #authGate h2{font-size:18px;margin:4px 0}
+  #authGate label{display:block;font-size:12px;margin:6px 0 2px}
+  #authGate select,#authGate input{min-height:44px;height:auto;padding:8px 12px;font-size:16px}
+  #authGate .pinpad button{min-height:44px;padding:6px}
+  #authGate #unlockBtn{min-height:48px;margin-top:8px}
+}
+@media (min-width:900px){
+  #authGate .authbox{width:min(460px,100%)}
+  #authGate .pinpad button{min-height:48px}
+}
+
+#authGate #unlockBtn:before{content:none}
+#authGate .pinpad [data-key="back"]:after{content:" Delete";font-size:13px;font-weight:700}
+
+body .apex-reversible{background:transparent;border:2px solid #d9a400;color:#ffd21a;min-height:44px}
+body .apex-irreversible{background:#7a1420;border:2px solid #c0392b;color:#fff;min-height:48px;margin-left:12px}
+body .gatelog-admin-row-actions button{min-height:44px}
+
+body .apex-kpi-view{display:block;font-size:12px;color:#ffd21a;font-weight:700;margin-top:2px}
+body .gatelog-kpi{min-height:64px}
+
+body .apex-sticky-footer{position:sticky;bottom:0;z-index:6;background:#0d2032;
+  padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #2c465a}
+body .apex-danger-sep{margin-top:20px;padding-top:14px;border-top:2px dashed #7a2b2b;
+  display:grid;gap:8px}
+body .apex-danger-sep>span{font-size:12px;font-weight:800;color:#ffb3b3}
+body .rm-mode-tag{font-size:12px}
+body .rm-mode-banner small{font-size:12px}
+body .priority-pill{font-size:12px}
+body .statusbar{font-size:13px}
+body .btn.add{background:#ffd21a;color:#0b1722}
+@media (max-width:620px){
+  body .equipment-name,body .faultname,body .description{font-size:13px}
+  body .priority-pill{font-size:12px}
+  body .hero-tag,body .machine-copy small,body .machine-open,body .section-note,
+  body .statlabel,body .sort,body .sort select,body .identity-copy small,
+  body .priority-tag small,body .detail-label,body .edit-copy label,
+  body .evidence-head,body .notes-head,body .file-chip{font-size:12px}
+  body .btn{font-size:13px;min-height:44px}
+  body .close{min-width:44px;min-height:44px}
+}
+
+body .apex-preset-delete{min-width:44px;min-height:44px;padding:10px 14px;color:#ffb3b3;
+  background:transparent;border:1px solid #7a2b2b;border-radius:8px;font-size:18px}
+body .daily-tasks-x,body #closeDailyOperator,body #closeEntryX,
+body #areaPickerClose,body #reasonPickerClose,body .overview-overlay-close{
+  min-width:44px;min-height:44px}
+
+/* Sub-44 stragglers: equal-or-higher specificity, loaded last (P2-12) */
+.gatelog-admin-row-actions button,.gatelog-catalogue-card-actions button,
+.gatelog-visit-actions button,.daily-task-preset-row button,
+.yard-hub-back,.yardhub-platform-button.small,.gatelog-week-nav,
+#yardHub .yard-hub-primary,#yardHub .yard-hub-secondary,
+#yardHub .yard-hub-small-button,#yardHub .yard-logout{min-height:44px}
+.gatelog-field input,.gatelog-field select,.gatelog-field textarea,
+.gatelog-search,.yard-hub-role-level select,.yard-hub-roots-form select,
+.yard-hub-root-actions select,.yard-hub-user-role-assignment select{min-height:44px}
+.gatelog-catalogue-card-actions button,.gatelog-visit-actions button,
+.yard-hub-back{font-size:12px;letter-spacing:.01em}
+.yard-hub-role-level select{font-size:14px}
+
+/* Sign-in final: beats login-viewport-fit-final !important block by
+   equal specificity + later order (P0-3, P1-10). */
+@media (max-width:700px),(max-height:620px){
+  html body #authGate .authbox.authbox-central{
+    grid-template-rows:auto auto auto auto auto auto auto auto minmax(0,1fr) auto auto auto auto!important}
+  html body #authGate #unlockBtn{grid-row:10;grid-column:1/-1;width:100%!important}
+  html body #authGate #refreshAppBtn{grid-row:11;grid-column:1/-1;width:auto!important;
+    height:44px!important;min-height:44px!important;margin:2px auto 0!important;
+    background:transparent!important;border:0!important;box-shadow:none!important;
+    color:#a9bfcc!important;font-size:13px!important;text-decoration:underline}
+  html body #authGate #refreshAppBtn:before{content:none!important}
+  html body #authGate #firstDevBootstrapPanel{grid-row:12}
+  html body #authGate #authMsg{grid-row:13;font-size:13px!important}
+  html body #authGate .authbox label{font-size:12px!important;letter-spacing:.02em!important}
+  html body #authGate .authbox>p.muted{font-size:13px!important}
+  html body #authGate .pinpad-grid button{min-height:44px!important}
+}
+@media (max-height:520px){
+  html body #authGate{overflow-y:auto!important;place-items:start center!important}
+  html body #authGate .authbox.authbox-central{height:auto!important;max-height:none!important;overflow:visible!important}
+  html body #authGate .authbox label{display:block!important;font-size:12px!important}
+  html body #authGate #centralUsername,html body #authGate #teamPin{
+    height:44px!important;min-height:44px!important;padding:8px 12px!important;font-size:16px!important}
+  html body #authGate #unlockBtn{height:48px!important;min-height:48px!important}
+  html body #authGate .pinpad-grid button{min-height:44px!important}
+}
+
+html body #authGate .authbox label,html body #authGate .authbox>p.muted{text-transform:none!important}
+body .panel.status.apex-unknown{background:#1c2733;border-color:#5a7186}
+body .panel.status.apex-unknown #plantLabel{color:#c8d6e2}
+body #liveDataBadge{border-color:#5a7186;color:#c8d6e2}
+body [class*="eyebrow"],body [class*="-tag"],body [class*="badge"]{font-size:12px}
+body [style*="#63768a"],body [style*="#5f7a8c"]{color:#a9bfcc}

@@ -215,7 +215,7 @@ async function connectInner(connection,{company=null}={}){
       owner:connection.owner,repo:connection.repo,branch:connection.branch,
       token:connection.token,systemId:"YARDHUB-PRIMARY",fetchImpl:nativeFetch
     });
-    status("GitHub is unavailable. Checking this device's last cached WS PILOT data…");
+    status("No connection. Checking this device for saved data…");
     const cached=await store.readDatabase();
     if(cached&&cached.offline!==true&&cached.manifest&&cached.tables){
       // The live read just succeeded, so the earlier check failure was transient:
@@ -223,7 +223,7 @@ async function connectInner(connection,{company=null}={}){
       await verifyPrivateRepository(connection,repoFetch);
       await verifyRepositoryWriteAccess(connection,repoFetch);
       connection.writeAccessVerified=true;
-    }else if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("GitHub is offline and this device has no previously loaded WS PILOT data. Reconnect to load the shared repository.");
+    }else if(!cached?.offline||!cached.manifest||!cached.tables)throw new Error("You are offline and this device has no saved data yet. Reconnect and try again.");
     else offline=true;
   }
   // A failure after the repository checks (edge runtime install, service
@@ -253,7 +253,7 @@ async function connectInner(connection,{company=null}={}){
     if(!offline&&!company)saveConnection(connection);
     hideOverlay();
     let signedInMessage=null;
-    if(offline)status("OFFLINE MODE · previously loaded shared data only · saves are not sent to GitHub");
+    if(offline)status("Offline — showing saved data. Changes will not save.");
     else if(company){signedInMessage="Signed in to company · "+company.name;status(signedInMessage);}
     else{signedInMessage="Connected to private GitHub data repository · "+connection.owner+"/"+connection.repo;status(signedInMessage);}
     window.dispatchEvent(new Event(offline?"yardhub:github-offline":"yardhub:github-connected"));

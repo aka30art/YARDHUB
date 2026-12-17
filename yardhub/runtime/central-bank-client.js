@@ -31,7 +31,7 @@
   // tests/github-bootstrap-round2.test.js pins the message to the
   // canonical constant in src/infrastructure/github-data-store.js.
   const CENTRAL_REQUEST_TIMEOUT_MS=30000;
-  const CENTRAL_REQUEST_TIMEOUT_MESSAGE="GitHub did not answer. Check your connection and try again.";
+  const CENTRAL_REQUEST_TIMEOUT_MESSAGE="No answer from the server. Check your connection and try again.";
   async function call(action,body={},options={}){
     const headers={"Content-Type":"application/json"};
     if(session?.token&&!options.public)headers["x-downtime-session"]=session.token;
@@ -47,7 +47,7 @@
     catch(error){
       if(error?.code==="YARDHUB_REQUEST_TIMEOUT")throw error;
       if(isOfflineRuntime()){
-        const offlineError=new Error("OFFLINE — cached data is read-only. This change was not saved to GitHub.");
+        const offlineError=new Error("Offline — showing saved data. This change was not saved.");
         offlineError.status=503;offlineError.code="YARDHUB_OFFLINE_NOT_SAVED";throw offlineError;
       }
       throw error;
@@ -55,7 +55,7 @@
     let result={};
     try{result=await response.json()}catch{}
     if(!response.ok){
-      const error=new Error(result.error||"WS PILOT GitHub data request failed.");
+      const error=new Error(result.error||"That did not save. Check your connection and try again.");
       error.status=response.status;error.code=result.code||"YARDHUB_DATA_REQUEST_FAILED";
       throw error;
     }

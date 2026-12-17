@@ -7,12 +7,12 @@ if(!window.yardhubConfirm){
 window.YARDHUB_WORDING={
  'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
  'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
- 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
- 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
- 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
- 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
- 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
- 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask your manager.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask your manager.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask your manager.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask your manager.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask your manager.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask your manager.',
  'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
  'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
  'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
@@ -131,7 +131,7 @@ function noticeText(){
  const who=String(user?.displayName||user?.username||'DEV');
  if(rights.root&&rights.offline)return 'You are signed in as '+esc(who)+', but this device is offline \u2014 adding pins needs a connection. Reconnect and refresh the board.';
  if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your Bulletin rights. Close this tab, open a fresh tab and sign in again. If it still fails, send DEV a screenshot of this board.';
- return 'You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role \u2014 ask DEV to set it in DEPARTMENTS.';
+ return 'You can read the board. Adding pins needs Bulletin Board INPUT permission for your Worksite Role \u2014 ask your manager to set it in Departments.';
 }
 function can(name){
  const rights=bulletinRights();
@@ -141,7 +141,7 @@ function can(name){
  if(name==='canApproveBulletin')return rights.approve;
  return typeof permission==='function'?permission(name):false;
 }
-function message(text,isError){const node=$('bulletinMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
+function message(text,isError){const node=$('bulletinMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError);if(window.YardhubApex)window.YardhubApex.mirrorStatus(text,!!isError,node)}
 function ensureWorkspace(){let host=$('bulletinWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='bulletinWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
 function showHome(){const host=$('bulletinWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 function sortedPins(){return pins.slice().sort((a,b)=>{if((a.pinned===true)!==(b.pinned===true))return a.pinned===true?-1:1;return String(b.createdAt||'').localeCompare(String(a.createdAt||''))})}
@@ -216,7 +216,7 @@ function render(){
   host.querySelectorAll('[data-bulletin-filter]').forEach(btn=>{btn.onclick=()=>{filter=btn.dataset.bulletinFilter;render()}});
   const addBtn=$('bulletinAddBtn');
   if(addBtn)addBtn.onclick=async()=>{
-    if(!can('canAddBulletin')){window.yardhubAlert('Only someone who can add pins can do this. Ask Jan.');return}
+    if(!can('canAddBulletin')){window.yardhubAlert('Only someone who can add pins can do this. Ask your manager.');return}
     const type=$('bulletinType').value,title=$('bulletinTitle').value.trim(),body=$('bulletinBody').value.trim();
     if(!title||!body){window.yardhubAlert('Enter both a title and a message for the pin.');return}
     addBtn.disabled=true;
@@ -246,7 +246,7 @@ function render(){
   }});
 }
 async function load(){
-  if(window.YARDHUB_GITHUB_OFFLINE===true){message('OFFLINE · CACHED DATA · READ ONLY · NOT SAVED TO GITHUB',true);render();return}
+  if(window.YARDHUB_GITHUB_OFFLINE===true){message('Offline — showing saved data. You can look, but changes will not save.',true);render();return}
   const result=await window.DowntimeCentral.state();
   pins=Array.isArray(result.payload?.bulletin?.pins)?result.payload.bulletin.pins:[];
   version=Number(result.version)||version;loaded=true;render();

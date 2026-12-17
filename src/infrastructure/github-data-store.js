@@ -24,7 +24,7 @@ export const GITHUB_REQUEST_TIMEOUT_MS = 30000;
 // How long a connect may stay on its last status before the overlay says
 // it is still trying, so the user is not left staring at a frozen message.
 export const GITHUB_STILL_CONNECTING_MS = 15000;
-export const GITHUB_REQUEST_TIMEOUT_MESSAGE = "GitHub did not answer. Check your connection and try again.";
+export const GITHUB_REQUEST_TIMEOUT_MESSAGE = "No answer from the server. Check your connection and try again.";
 export const GITHUB_STILL_CONNECTING_MESSAGE = "Still connecting… check your connection, then refresh to try again.";
 
 // Run one fetch with the request timeout. On timeout the fetch is aborted

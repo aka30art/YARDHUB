@@ -202,14 +202,19 @@ function renderCompanyModules() {
     copy.append(label, note);
     const toggle = document.createElement("button");
     toggle.type = "button";
-    toggle.className = "yardhub-platform-button small " + (module.key === "STAFF" ? "secondary" : (off.has(module.key) ? "danger" : "secondary"));
+    toggle.className = "yardhub-platform-button small " + (module.key === "STAFF" || off.has(module.key) ? "secondary" : "apex-reversible");
     if (module.key === "STAFF") {
-      toggle.textContent = "ALWAYS ON";
+      toggle.textContent = "Always on";toggle.setAttribute("aria-pressed","true");
       toggle.disabled = true;
       toggle.title = "STAFF MANAGEMENT cannot be disabled — it is needed to administer the company.";
     } else {
-      toggle.textContent = off.has(module.key) ? "DISABLED" : "ENABLED";
+      const isOff = off.has(module.key);
+      toggle.textContent = isOff ? "Turn on" : "Turn off";
+      toggle.setAttribute("aria-pressed", String(!isOff));
+      toggle.setAttribute("aria-label", (isOff ? "Turn on " : "Turn off ") + module.label + " (currently " + (isOff ? "off" : "on") + ")");
+      note.textContent = module.note + " Currently " + (isOff ? "off." : "on.");
       toggle.addEventListener("click", async () => {
+        if (!isOff && window.yardhubConfirm && !(await window.yardhubConfirm({title:"Turn off " + module.label + "?",body:module.label + " will be hidden for " + currentCompany.name + " at their next sign-in. You can turn it back on here.",confirmLabel:"TURN OFF",danger:true}))) return;
         toggle.disabled = true;
         const next = off.has(module.key) ? [...off].filter(k => k !== module.key) : [...off, module.key];
         try {

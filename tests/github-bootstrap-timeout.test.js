@@ -51,7 +51,7 @@ function fastResponse(status, body) {
 test("timeout values and messages live in one place", () => {
   assert.equal(GITHUB_REQUEST_TIMEOUT_MS, 30000, "one GitHub request may take 30 s");
   assert.equal(GITHUB_STILL_CONNECTING_MS, 15000, "still-connecting note after 15 s");
-  assert.equal(GITHUB_REQUEST_TIMEOUT_MESSAGE, "GitHub did not answer. Check your connection and try again.");
+  assert.equal(GITHUB_REQUEST_TIMEOUT_MESSAGE, "No answer from the server. Check your connection and try again.");
   assert.equal(GITHUB_STILL_CONNECTING_MESSAGE, "Still connecting… check your connection, then refresh to try again.");
 });
 

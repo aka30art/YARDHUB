@@ -7,12 +7,12 @@ if(!window.yardhubConfirm){
 window.YARDHUB_WORDING={
  'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
  'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
- 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
- 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
- 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
- 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
- 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
- 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask your manager.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask your manager.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask your manager.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask your manager.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask your manager.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask your manager.',
  'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
  'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
  'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
@@ -133,10 +133,10 @@ function noticeText(){
  const who=String(user?.displayName||user?.username||'DEV');
  if(rights.offline)return 'You are offline — you can look, but bookings and skip changes need a connection.';
  if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your BOOKING rights. Close this tab, open a fresh tab and sign in again.';
- return 'You can read bookings. Creating bookings needs BOOKING INPUT permission for your Worksite Role — ask DEV to set it in DEPARTMENTS.';
+ return 'You can read bookings. Creating bookings needs BOOKING INPUT permission for your Worksite Role — ask your manager to set it in Departments.';
 }
 let lastBookingMessage={text:'',error:false};
-function message(text,isError){lastBookingMessage={text:text||'',error:!!isError};const node=$('bookingMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
+function message(text,isError){lastBookingMessage={text:text||'',error:!!isError};const node=$('bookingMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError);if(window.YardhubApex)window.YardhubApex.mirrorStatus(text,!!isError,node)}
 function ensureWorkspace(){let host=$('bookingWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='bookingWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
 function showHome(){const host=$('bookingWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
@@ -329,11 +329,11 @@ function closeCreate(){
 // tappable; Enter/Space on the tile opens it too. Same content as before.
 function bookingRow(b,today){
  const d=derivedOverdue(b,today);const st=displayStatus(b,today);
- return '<article class="gatelog-customer-card booking-tile" data-booking="'+esc(b.id)+'" tabindex="0" role="button" aria-label="Open booking for '+esc(b.customerName||'')+'">'
+ return '<article class="gatelog-customer-card booking-tile" data-booking="'+esc(b.id)+'">'
   +'<div class="gatelog-customer-card-main"><strong>'+esc(b.customerName||'')+'</strong><span>'+b.sizeYards+' yard '+esc(b.type||'')+'</span>'
   +'<span>'+fmtDate(b.deliveryDate)+' → '+fmtDate(b.hireEndDate)+' · '+esc(daysLabel(b,today))+'</span></div>'
   +'<div><span>'+st+'</span>'
-  +'<button type="button" data-booking-open="'+esc(b.id)+'">OPEN</button></div></article>';
+  +'<button type="button" data-booking-open="'+esc(b.id)+'" aria-label="Open booking for '+esc(b.customerName||'')+'">Open</button></div></article>';
 }
 function heroHtml(){
  // BOOKING has no settings of its own: the menu entry opens the SKIPS
@@ -380,9 +380,9 @@ function render(){
   // width in one row. The three that remain are still buttons opening
   // their status pop-ups.
   +'<div class="gatelog-toolbar booking-stats"><div class="gatelog-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
-  +'<button type="button" class="gatelog-kpi" data-booking-tile="UPCOMING" aria-label="Show upcoming bookings"><strong>'+counts.UPCOMING+'</strong><span>UPCOMING</span></button>'
-  +'<button type="button" class="gatelog-kpi" data-booking-tile="ON HIRE" aria-label="Show bookings on hire"><strong>'+counts['ON HIRE']+'</strong><span>ON HIRE</span></button>'
-  +'<button type="button" class="gatelog-kpi" data-booking-tile="OVERDUE" aria-label="Show overdue bookings">'+overdueStrong+'<span>OVERDUE</span></button>'
+  +'<button type="button" class="gatelog-kpi" data-booking-tile="UPCOMING" aria-label="Show upcoming bookings"><strong>'+counts.UPCOMING+'</strong><span>UPCOMING</span><small class="apex-kpi-view">View ›</small></button>'
+  +'<button type="button" class="gatelog-kpi" data-booking-tile="ON HIRE" aria-label="Show bookings on hire"><strong>'+counts['ON HIRE']+'</strong><span>ON HIRE</span><small class="apex-kpi-view">View ›</small></button>'
+  +'<button type="button" class="gatelog-kpi" data-booking-tile="OVERDUE" aria-label="Show overdue bookings">'+overdueStrong+'<span>OVERDUE</span><small class="apex-kpi-view">View ›</small></button>'
   +'</div></div>'
   +(rights.offline?'<div class="gatelog-message" role="status">You\'re offline — you can look, but bookings and skip changes need a connection.</div>':'')
   +(rights.create?'<div class="gatelog-toolbar-actions booking-main-actions"><button type="button" class="gatelog-action gatelog-action-primary" id="bookingNewBtn">＋ NEW BOOKING</button></div>':'')
@@ -413,7 +413,7 @@ function render(){
  host.querySelectorAll('[data-booking-tile]').forEach(tile=>{tile.onclick=()=>openStatusPop(tile.dataset.bookingTile)});
  host.querySelectorAll('[data-booking-filter]').forEach(btn=>{btn.onclick=()=>{filter=btn.dataset.bookingFilter;view='list';render()}});
  host.querySelectorAll('[data-booking-open]').forEach(btn=>{btn.onclick=()=>{openDetail(btn.dataset.bookingOpen)}});
- host.querySelectorAll('.booking-tile').forEach(tile=>{tile.addEventListener('click',e=>{if(e.target.closest('[data-booking-open]'))return;openDetail(tile.dataset.booking)});tile.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(tile.dataset.booking)}})});
+ host.querySelectorAll('.booking-tile').forEach(tile=>{tile.addEventListener('click',e=>{if(e.target.closest('[data-booking-open]'))return;openDetail(tile.dataset.booking)});/* keyboard/AT use the Open button; tile click is touch convenience only */});
  host.querySelectorAll('[data-status-close]').forEach(b=>{b.onclick=()=>closeStatusPop()});
  const searchEl=$('bookingSearch');if(searchEl)searchEl.oninput=()=>{search=searchEl.value;const rows=$('bookingList');if(rows){const t=todayISO();rows.innerHTML=shownBookings(t).map(b=>bookingRow(b,t)).join('')||'<div class="gatelog-empty" role="status">No bookings match that search.</div>'}};
  wireCreateForm(rights,today);
@@ -616,10 +616,11 @@ function detailModalHtml(b,rights,today){
   +'<section class="gatelog-modal-window"><header class="gatelog-modal-head">'
   +'<div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="bookingDetailModalTitle">BOOKING · '+b.sizeYards+' YARD '+esc(String(b.type||'').toUpperCase())+'</h2></div>'
   +'<button class="gatelog-modal-close" id="bookingDetailClose" data-booking-close aria-label="Close">×</button></header>'
+  +(lastBookingMessage.text?'<div id="bookingDetailMessage" class="apex-modal-status'+(lastBookingMessage.error?' error':'')+'" role="status">'+esc(lastBookingMessage.text)+'</div>':'')
   +'<div class="gatelog-statistics-grid">'+summaryTiles+'</div>'
   +'<div class="gatelog-toolbar-actions"><button type="button" class="gatelog-action" id="bookingDetailExpand">'+(detailExpanded?'▴ FEWER DETAILS':'▾ MORE DETAILS')+'</button></div>'
   +(detailExpanded&&expanded.length?'<div class="gatelog-statistics-grid">'+expanded.join('')+'</div>':'')
-  +(collectChoiceOpen?'<div class="gatelog-form-actions gatelog-detail-actions"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action gatelog-action-primary" data-booking-collect-damaged>DAMAGED</button><button type="button" class="gatelog-action" data-booking-collect-fine>FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-booking-collect-cancel>CANCEL — DO NOT COLLECT</button></div>'
+  +(collectChoiceOpen?'<div class="gatelog-form-actions gatelog-detail-actions"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action" data-booking-collect-damaged>DAMAGED</button><button type="button" class="gatelog-action gatelog-action-primary" data-booking-collect-fine>FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-booking-collect-cancel>CANCEL — DO NOT COLLECT</button></div>'
    :(actions||deleteAction?'<div class="gatelog-form-actions gatelog-detail-actions">'
     +(actions?'<div class="gatelog-toolbar-actions">'+actions+'</div>':'')
     +(deleteAction?'<div>'+deleteAction+'</div>':'')
@@ -678,7 +679,7 @@ function wireDetailForm(detail,rights,today){
  const deliverBtn=document.querySelector('[data-booking-deliver]');
  if(deliverBtn)deliverBtn.onclick=async()=>{deliverBtn.disabled=true;try{await markDelivered(b.id);message('Booking marked delivered — now ON HIRE.');render()}catch(e){message(e.message||'Could not mark delivered.',true)}finally{deliverBtn.disabled=false}};
  const collectBtn=document.querySelector('[data-booking-collect]');
- if(collectBtn)collectBtn.onclick=()=>{collectChoiceOpen=true;render();const first=document.querySelector('[data-booking-collect-damaged]');if(first)first.focus()};
+ if(collectBtn)collectBtn.onclick=()=>{collectChoiceOpen=true;render();const first=document.querySelector('[data-booking-collect-fine]');if(first)first.focus()};
  const collectDamaged=document.querySelector('[data-booking-collect-damaged]');
  if(collectDamaged)collectDamaged.onclick=async()=>{collectChoiceOpen=false;collectDamaged.disabled=true;try{await markCollected(b.id,true);message('Skip collected — one more out of service (damaged).');render()}catch(e){collectChoiceOpen=false;render();message(e.message||'Could not mark collected.',true)}finally{collectDamaged.disabled=false}};
  const collectFine=document.querySelector('[data-booking-collect-fine]');
@@ -771,7 +772,7 @@ function syncModalBodyClass(){
  document.body.classList.toggle('gatelog-modal-open',!!((s&&!s.hidden)||(types&&!types.hidden)||(sizes&&!sizes.hidden)||(stats&&!stats.hidden)||(owned&&!owned.hidden)||(inv&&!inv.hidden)||d||st||c));
 }
 function openDetail(id){
- detailId=id;detailOpen=true;detailExpanded=false;editOpen=false;exchangeOpen=false;collectChoiceOpen=false;bookingModalHistoryPush();render();
+ detailId=id;detailOpen=true;lastBookingMessage={text:'',error:false};detailExpanded=false;editOpen=false;exchangeOpen=false;collectChoiceOpen=false;bookingModalHistoryPush();render();
  const closeBtn=$('bookingDetailClose');if(closeBtn)closeBtn.focus();
 }
 function closeDetail(){

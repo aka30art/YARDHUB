@@ -102,7 +102,7 @@ function vehiclesRights(){
   root:root,offline:offline};
 }
 let lastMessage={text:'',error:false};
-function message(text,isError){lastMessage={text:text||'',error:!!isError};const node=$('vehiclesMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
+function message(text,isError){lastMessage={text:text||'',error:!!isError};const node=$('vehiclesMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError);if(window.YardhubApex)window.YardhubApex.mirrorStatus(text,!!isError,node)}
 function ensureWorkspace(){let host=$('vehiclesWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='vehiclesWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
 function showHome(){const host=$('vehiclesWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
@@ -398,7 +398,7 @@ function render(){
      :view==='register'?registerHtml(rights)
      :recordSectionHtml(rights,view))
     +'</div></section>'
-   :'<div class="gatelog-message" role="note">You do not have VEHICLE MANAGEMENT access for your Worksite Role — ask DEV to set it in DEPARTMENTS.</div>')
+   :'<div class="gatelog-message" role="note">You do not have VEHICLE MANAGEMENT access for your Worksite Role — ask your manager to set it in Departments.</div>')
   +'</div>';
  if(lastMessage.text){const mn=$('vehiclesMessage');if(mn){mn.textContent=lastMessage.text;mn.classList.toggle('error',lastMessage.error)}}
  $('vehiclesHome').onclick=showHome;

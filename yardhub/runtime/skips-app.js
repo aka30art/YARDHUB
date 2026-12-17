@@ -7,12 +7,12 @@ if(!window.yardhubConfirm){
 window.YARDHUB_WORDING={
  'MODULE_DISABLED':'This part of the app is switched off for this company. Ask your administrator to switch it back on.',
  'MODULE_NOT_LOADED':'That part of the app has not loaded yet. Tap REFRESH and try again.',
- 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask Jan.',
- 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask Jan.',
- 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask Jan.',
- 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask Jan.',
- 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask Jan.',
- 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask Jan.',
+ 'GATELOG_VIEW':'You can look at GATELOG, but your role does not let you open it. Ask your manager.',
+ 'TRAFFIC_EDIT_VISIT':'Only a Gateman or Manager can change visits. Ask your manager.',
+ 'TRAFFIC_MANAGE_DELETE':'Only a Manager can delete visits. Ask your manager.',
+ 'TRAFFIC_EDIT_DEPART':'Only a Gateman or Manager can mark a vehicle departed. Ask your manager.',
+ 'BOOKING_INPUT':'Only someone who can book skips can do this. Ask your manager.',
+ 'SKIPS_MANAGE':'Only a Manager can change skip counts. Ask your manager.',
  'OFFLINE_SAVE':'Not saved — this device is offline. Reconnect, then try again.',
  'ROLE_OFF':'OFF means this person cannot use this part of the app at all.',
  'ROLE_READ':'READ ONLY means this person can look, but cannot change anything.',
@@ -131,10 +131,10 @@ function noticeText(){
  const who=String(user?.displayName||user?.username||'DEV');
  if(rights.offline)return 'You are offline — you can look, but bookings and skip changes need a connection.';
  if(rights.root)return 'You are signed in as '+esc(who)+', but this tab could not confirm your SKIP MANAGEMENT rights. Close this tab, open a fresh tab and sign in again.';
- return 'You can read the skip counts. Changing inventory needs SKIP MANAGEMENT MANAGE permission for your Worksite Role — ask DEV to set it in DEPARTMENTS.';
+ return 'You can read the skip counts. Changing inventory needs SKIP MANAGEMENT MANAGE permission for your Worksite Role — ask your manager to set it in Departments.';
 }
 let lastSkipsMessage={text:'',error:false};
-function message(text,isError){lastSkipsMessage={text:text||'',error:!!isError};const node=$('skipsMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError)}
+function message(text,isError){lastSkipsMessage={text:text||'',error:!!isError};const node=$('skipsMessage');if(!node)return;node.textContent=text||'';node.classList.toggle('error',!!isError);const shell=document.querySelector('.gatelog-modal:not([hidden]) .skips-modal-message');if(shell&&text){shell.textContent=text;shell.hidden=false;shell.classList.toggle('error',!!isError);shell.scrollIntoView({block:'nearest'})}else if(window.YardhubApex)window.YardhubApex.mirrorStatus(text,!!isError,node)}
 function ensureWorkspace(){let host=$('skipsWorkspace');if(host)return host;const parent=document.querySelector('.yard-hub-inner');if(!parent)return null;host=document.createElement('section');host.id='skipsWorkspace';host.hidden=true;parent.insertBefore(host,parent.querySelector('.yard-hub-footer'));return host}
 function showHome(){const host=$('skipsWorkspace');if(host)host.hidden=true;document.querySelectorAll('.yard-hub-inner>.yard-hero,.yard-hub-inner>.yard-modules-heading,.yard-hub-inner>.yard-grid,.yard-hub-inner>footer.yard-hub-footer').forEach(x=>x.hidden=false);window.dispatchEvent(new Event('yard-hub:shown'));window.scrollTo({top:0,behavior:'instant'})}
 
@@ -330,7 +330,7 @@ function rentedHtml(bRights,today,sizeFilter){
   +(rows.length?rows.map(r=>'<article class="gatelog-row skips-row"><div class="gatelog-row-main"><strong>'+r.sizeYards+' yard '+esc(r.type)+'</strong><span>Due back '+fmtDate(r.hireEndDate)+' · '+esc(r.daysLabel)+'</span></div><div class="gatelog-row-side">'
    +(bRights.add&&collectChoiceId!==r.bookingId?'<button type="button" class="gatelog-action" data-skips-collect="'+esc(r.bookingId)+'">MARK COLLECTED</button>':'')
    +'</div>'
-   +(bRights.add&&collectChoiceId===r.bookingId?'<div style="grid-column:1/-1;display:grid;gap:8px"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action gatelog-action-primary" data-skips-collect-damaged="'+esc(r.bookingId)+'">DAMAGED</button><button type="button" class="gatelog-action" data-skips-collect-fine="'+esc(r.bookingId)+'">FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-skips-collect-cancel>CANCEL — DO NOT COLLECT</button></div>':'')
+   +(bRights.add&&collectChoiceId===r.bookingId?'<div style="grid-column:1/-1;display:grid;gap:8px"><p class="gatelog-modal-intro" style="margin:0">How did the skip come back?</p><button type="button" class="gatelog-action" data-skips-collect-damaged="'+esc(r.bookingId)+'">DAMAGED</button><button type="button" class="gatelog-action gatelog-action-primary" data-skips-collect-fine="'+esc(r.bookingId)+'">FINE — BACK TO AVAILABLE</button><button type="button" class="gatelog-action" data-skips-collect-cancel>CANCEL — DO NOT COLLECT</button></div>':'')
    +'</article>').join(''):'<div class="gatelog-empty" role="status">No skips out on hire.</div>')
   +'</div></section>';
 }
@@ -409,7 +409,7 @@ function ensurePopup(id,title,bodyId){
   +'<section class="gatelog-modal-window"><header class="gatelog-modal-head">'
   +'<div><div class="gatelog-eyebrow">WORKSITE PILOT</div><h2 id="'+id+'Title">'+title+'</h2></div>'
   +'<button class="gatelog-modal-close" data-popup-close="'+id+'" aria-label="Close">×</button></header>'
-  +'<div id="'+bodyId+'"></div></section>';
+  +'<div class="apex-modal-status skips-modal-message" role="status" hidden></div><div id="'+bodyId+'"></div></section>';
  document.body.appendChild(modal);
  modal.querySelectorAll('[data-popup-close]').forEach(b=>{b.onclick=()=>popupClose(id)});
  return modal;
@@ -428,7 +428,7 @@ function showPopup(id){
  const modal=$(id);if(!modal)return;
  skipsModalHistoryPush();
  document.body.appendChild(modal);
- modal.hidden=false;syncModalBodyClass();
+ modal.hidden=false;const _sm=modal.querySelector('.skips-modal-message');if(_sm){_sm.textContent='';_sm.hidden=true}syncModalBodyClass();
  const closeBtn=modal.querySelector('.gatelog-modal-close');
  if(closeBtn)closeBtn.focus();
 }
@@ -509,7 +509,7 @@ function typesBodyHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIP MANAGEMENT MANAGE.</div>';
  const typeTiles=settings.types.map(tp=>{
   const used=inventory.filter(r=>String(r.type)===tp).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&String(b.type)===tp).length;
-  return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+esc(tp)+'</strong><span>'+ownedForType(tp)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="width:100%;min-height:44px;margin-top:12px" data-preset-remove="type" data-preset-value="'+esc(tp)+'" aria-label="Remove type '+esc(tp)+'">REMOVE</button></div>'}).join('');
+  return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+esc(tp)+'</strong><span>'+ownedForType(tp)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="min-height:44px;margin-top:12px;padding:10px 18px" data-preset-remove="type" data-preset-value="'+esc(tp)+'" aria-label="Remove type '+esc(tp)+'">REMOVE</button></div>'}).join('');
  return '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-back>‹ BACK TO SETTINGS</button><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>'
   +'<button type="button" class="gatelog-action gatelog-action-primary" id="skipsShowAddTypeBtn" style="width:100%;padding:16px 12px;font-size:14px;margin-top:12px">ADD NEW TYPE</button>'
   +(presetAddOpen.types?'<div class="field"><label for="skipsNewType">Add a type</label><input id="skipsNewType" maxlength="30" placeholder="Type name"></div><button type="button" class="gatelog-action" id="skipsAddTypeBtn">ADD TYPE</button>':'')
@@ -521,7 +521,7 @@ function sizesBodyHtml(rights){
  if(!rights.manage)return '<div class="gatelog-message" role="note">Settings need SKIP MANAGEMENT MANAGE.</div>';
  const sizeTiles=settings.sizes.map(sz=>{
   const used=inventory.filter(r=>parseInt(r.sizeYards,10)===parseInt(sz,10)).length+bookings.filter(b=>(String(b.status)==='BOOKED'||String(b.status)==='ON_HIRE')&&parseInt(b.sizeYards,10)===parseInt(sz,10)).length;
-  return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+sz+' yard</strong><span>'+ownedForSize(sz)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="width:100%;min-height:44px;margin-top:12px" data-preset-remove="size" data-preset-value="'+sz+'" aria-label="Remove '+sz+' yard size">REMOVE</button></div>'}).join('');
+  return '<div class="gatelog-kpi skips-preset-tile" style="min-height:132px"><strong style="overflow-wrap:anywhere">'+sz+' yard</strong><span>'+ownedForSize(sz)+' owned · used by '+used+'</span><button type="button" class="gatelog-action danger" style="min-height:44px;margin-top:12px;padding:10px 18px" data-preset-remove="size" data-preset-value="'+sz+'" aria-label="Remove '+sz+' yard size">REMOVE</button></div>'}).join('');
  return '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-back>‹ BACK TO SETTINGS</button><button type="button" class="gatelog-action" style="flex:1;min-width:140px;min-height:44px" data-settings-close>CLOSE SETTINGS</button></div>'
   +'<button type="button" class="gatelog-action gatelog-action-primary" id="skipsShowAddSizeBtn" style="width:100%;padding:16px 12px;font-size:14px;margin-top:12px">ADD NEW SIZE</button>'
   +(presetAddOpen.sizes?'<div class="field"><label for="skipsNewSize">Add a size (whole yards, 1–60)</label><input id="skipsNewSize" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Yards"></div><button type="button" class="gatelog-action" id="skipsAddSizeBtn">ADD SIZE</button>':'')

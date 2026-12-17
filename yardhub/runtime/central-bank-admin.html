@@ -222,7 +222,7 @@ small,.muted{color:var(--muted)}
 .cdb-it-details{margin-top:8px}
 .cdb-it-details>summary{cursor:pointer;color:#9aafbd;font-size:11px;font-weight:800;letter-spacing:.4px;min-height:32px;display:flex;align-items:center}
 </style>
-</head>
+<link rel="stylesheet" href="apex-ui-fixes.css?v=20261217-1"></head>
 <body>
 <section id="login">
  <div class="login-card">
@@ -343,7 +343,7 @@ small,.muted{color:var(--muted)}
        <div class="feature"><strong>04 · Restore</strong><small>Recover any historical snapshot as a new draft, then publish deliberately.</small></div>
       </div>
      </div>
-     <div class="panel"><div class="eyebrow">SEPARATION OF RESPONSIBILITIES</div><h2>WORKSITE ROLE permissions stay separate</h2><p>User identities and ROOTS governance remain outside this control room. Legacy account-tier permission editing is retired; operational department permissions are governed by canonical WORKSITE ROLE. This control room does not create users, edit PINs or duplicate the permission editor. Only the immutable DEV USER may access the Central Data Bank configuration control plane and manage global configuration. DEVACC retains locked root-equivalent operational permissions only; it is not a ROOTS identity and has no Central Data Bank or ROOTS governance authority. Only DEV may assign DEVACC. DEV1 may assign ADMIN ROOTS; ADMIN cannot assign ROOTS. ROOTS authority and ordinary WORKSITE ROLE permissions are separate.</p><div style="margin-top:14px"><span class="pill live">IMMUTABLE DEV ONLY</span></div></div>
+     <div class="panel"><div class="eyebrow">SEPARATION OF RESPONSIBILITIES</div><h2>WORKSITE ROLE permissions stay separate</h2><p>User identities and ROOTS governance remain outside this control room. Legacy account-tier permission editing is retired; operational department permissions are governed by Worksite Role. This control room does not create users, edit PINs or duplicate the permission editor. Only the immutable DEV USER may access the Central Data Bank configuration control plane and manage global configuration. DEVACC retains locked root-equivalent operational permissions only; it is not a ROOTS identity and has no Central Data Bank or ROOTS governance authority. Only DEV may assign DEVACC. DEV1 may assign ADMIN ROOTS; ADMIN cannot assign ROOTS. ROOTS authority and ordinary WORKSITE ROLE permissions are separate.</p><div style="margin-top:14px"><span class="pill live">IMMUTABLE DEV ONLY</span></div></div>
     </div>
    </section>
 
@@ -351,19 +351,19 @@ small,.muted{color:var(--muted)}
     <div class="pagehead"><div><div class="eyebrow">APPLICATION ADMINISTRATION / STRUCTURE</div><h1>Application Structure Manager</h1><p>Manage the WS PILOT launcher hierarchy and R&amp;M machinery categories. Rename departments and machine categories, add or remove menu entries, and publish consistent generated navigation without changing permanent data identities.</p></div><span class="pill">VERSIONED CONFIGURATION</span></div>
     <div class="callout"><strong>SAFE STRUCTURE MANAGEMENT</strong><p>Changes remain drafts until validated, impact-reviewed and published. Department IDs and existing application routes stay stable. The DOWNTIME launcher identity and label remain locked. R&amp;M and HUB SETTINGS cannot be deleted; R&amp;M can be hidden from the WS PILOT menu. Existing R&amp;M machine keys, records, permissions and API routes remain unchanged while category labels are managed here. Custom WS PILOT departments and R&amp;M categories can be removed from their menus without deleting operational records. New custom entries open generated placeholder workspaces until dedicated module functionality is assigned. WS PILOT and R&amp;M consume only the published structure through an authenticated read-only endpoint; DOWNTIME tracker logic, records, permissions and operational workflows remain untouched.</p></div>
     <div class="panel">
-     <div class="cdb-menu-toolbar"><div><h2>Departments</h2><p>Each department becomes a standard WS PILOT menu tile. Drag-free ordering is controlled with MOVE UP / MOVE DOWN. Existing R&amp;M machine types such as Telehandler and 360 Excavators are managed in the dedicated R&amp;M category panel below so their permanent data keys and workflows stay intact.</p></div><div class="cdb-menu-actions"><input id="newYardHubDepartmentTitle" maxlength="48" placeholder="New department title" style="width:210px"><button id="addYardHubDepartmentBtn" type="button" class="primary">ADD DEPARTMENT</button></div></div>
+     <div class="cdb-menu-toolbar"><div><h2>Departments</h2><p>Each department becomes a standard WS PILOT menu tile. Drag-free ordering is controlled with MOVE UP / MOVE DOWN. Existing R&amp;M machine types such as Telehandler and 360 Excavators are managed in the dedicated R&amp;M category panel below so their permanent data keys and workflows stay intact.</p></div><div class="cdb-menu-actions"><input id="newYardHubDepartmentTitle" maxlength="48" aria-label="New department title" placeholder="New department title" style="width:210px"><button id="addYardHubDepartmentBtn" type="button" class="primary">ADD DEPARTMENT</button></div></div>
      <div id="yardHubStructureDepartments" class="cdb-menu-entries" style="margin-top:14px"></div>
     </div>
     <div class="panel" style="margin-top:14px">
-     <div class="cdb-menu-toolbar"><div><h2>R&amp;M machinery categories</h2><p>Rename existing machinery categories without changing their permanent data keys. Hide categories from the selector without deleting their records. New custom categories generate a standard placeholder tile until a dedicated R&amp;M data workflow is assigned.</p></div><div class="cdb-menu-actions"><input id="newRmsCategoryTitle" maxlength="48" placeholder="New machinery category" style="width:190px"><input id="newRmsCategoryDescription" maxlength="80" placeholder="Category description" style="width:190px"><button id="addRmsCategoryBtn" type="button" class="primary">ADD CATEGORY</button></div></div>
+     <div class="cdb-menu-toolbar"><div><h2>R&amp;M machinery categories</h2><p>Rename existing machinery categories without changing their permanent data keys. Hide categories from the selector without deleting their records. New custom categories generate a standard placeholder tile until a dedicated R&amp;M data workflow is assigned.</p></div><div class="cdb-menu-actions"><input id="newRmsCategoryTitle" maxlength="48" aria-label="New machinery category" placeholder="New machinery category" style="width:190px"><input id="newRmsCategoryDescription" maxlength="80" aria-label="Category description" placeholder="Category description" style="width:190px"><button id="addRmsCategoryBtn" type="button" class="primary">ADD CATEGORY</button></div></div>
      <div id="repairMaintenanceCategoryEntries" class="cdb-menu-entries" style="margin-top:14px"></div>
     </div>
     <div class="panel" style="margin-top:14px" id="applicationGeneratorPanel">
      <div class="sectionhead"><div><div class="eyebrow">AUTOMATION</div><h2>Automatic Department &amp; Module Generator</h2><p>Generate standard department and module workspaces from reusable templates. Generated entries remain placeholders until separately implemented.</p></div><span class="pill">BLUEPRINT GENERATOR</span></div>
      <div class="callout"><strong>SAFE GENERATION BOUNDARY</strong><p>This generator creates versioned application-structure blueprints and matching WS PILOT menu entries only. It does not create routes, operational tables, permissions, APIs, live functionality or DOWNTIME changes. Generated workspaces remain placeholders until a separately reviewed implementation is delivered.</p></div>
      <div class="editor-grid">
-      <div class="editor"><strong>Generate a department</strong><div class="hint">Creates a standard WS PILOT department tile and placeholder workspace.</div><label for="generatorDepartmentTitle" style="margin-top:12px">Department title</label><input id="generatorDepartmentTitle" maxlength="48" placeholder="e.g. FLEET MANAGEMENT"><label for="generatorDepartmentDescription" style="margin-top:9px">Description</label><input id="generatorDepartmentDescription" maxlength="100" placeholder="Short department description"><div class="actions"><button id="generateDepartmentBtn" type="button" class="primary">GENERATE DEPARTMENT</button></div></div>
-      <div class="editor"><strong>Generate a module</strong><div class="hint">Adds a workspace to an eligible department. DOWNTIME, R&amp;M and HUB SETTINGS are protected.</div><label for="generatorModuleParent" style="margin-top:12px">Parent department</label><select id="generatorModuleParent"><option value="">No eligible departments</option></select><label for="generatorModuleTitle" style="margin-top:9px">Module title</label><input id="generatorModuleTitle" maxlength="48" placeholder="e.g. VEHICLE INSPECTIONS"><label for="generatorModuleDescription" style="margin-top:9px">Description</label><input id="generatorModuleDescription" maxlength="100" placeholder="Short module description"><label for="generatorModuleTemplate" style="margin-top:9px">Workspace template</label><select id="generatorModuleTemplate"><option value="standard-workspace">Standard workspace</option><option value="register-workspace">Register workspace</option><option value="checklist-workspace">Checklist workspace</option><option value="reports-workspace">Reports workspace</option></select><div class="actions"><button id="generateModuleBtn" type="button" class="primary">GENERATE MODULE</button></div></div>
+      <div class="editor"><strong>Generate a department</strong><div class="hint">Creates a standard WS PILOT department tile and placeholder workspace.</div><label for="generatorDepartmentTitle" style="margin-top:12px">Department title</label><input id="generatorDepartmentTitle" maxlength="48" aria-label="e.g. FLEET MANAGEMENT" placeholder="e.g. FLEET MANAGEMENT"><label for="generatorDepartmentDescription" style="margin-top:9px">Description</label><input id="generatorDepartmentDescription" maxlength="100" aria-label="Short department description" placeholder="Short department description"><div class="actions"><button id="generateDepartmentBtn" type="button" class="primary">GENERATE DEPARTMENT</button></div></div>
+      <div class="editor"><strong>Generate a module</strong><div class="hint">Adds a workspace to an eligible department. DOWNTIME, R&amp;M and HUB SETTINGS are protected.</div><label for="generatorModuleParent" style="margin-top:12px">Parent department</label><select id="generatorModuleParent"><option value="">No eligible departments</option></select><label for="generatorModuleTitle" style="margin-top:9px">Module title</label><input id="generatorModuleTitle" maxlength="48" aria-label="e.g. VEHICLE INSPECTIONS" placeholder="e.g. VEHICLE INSPECTIONS"><label for="generatorModuleDescription" style="margin-top:9px">Description</label><input id="generatorModuleDescription" maxlength="100" aria-label="Short module description" placeholder="Short module description"><label for="generatorModuleTemplate" style="margin-top:9px">Workspace template</label><select id="generatorModuleTemplate"><option value="standard-workspace">Standard workspace</option><option value="register-workspace">Register workspace</option><option value="checklist-workspace">Checklist workspace</option><option value="reports-workspace">Reports workspace</option></select><div class="actions"><button id="generateModuleBtn" type="button" class="primary">GENERATE MODULE</button></div></div>
      </div>
      <div class="panel" style="margin-top:14px;background:#091923"><div class="sectionhead"><div><div class="eyebrow">GENERATED OUTPUT</div><h2>Application blueprints</h2></div><span class="pill">DRAFT ONLY</span></div><div id="generatorBlueprintList" class="history-list"><div class="empty">No generated blueprints yet.</div></div><textarea id="applicationGeneratorData" hidden aria-hidden="true">{"items":[]}</textarea></div>
     </div>
@@ -397,7 +397,7 @@ small,.muted{color:var(--muted)}
     <div class="callout"><strong>ISOLATED ADMINISTRATIVE CONFIGURATION</strong><p>Department Menu settings are isolated from the WS PILOT launcher and every operational application. These controls affect the Central Data Bank launcher only. WS PILOT's live application menu is managed separately under Application Structure.</p></div>
     <div class="cdb-menu-layout">
      <div class="panel">
-      <div class="cdb-menu-toolbar"><div><h2>Menu categories</h2><p>Create, rename or remove unused categories. A category in use cannot be removed until its departments are reassigned.</p></div><div class="cdb-menu-actions"><input id="newDepartmentCategory" maxlength="40" placeholder="New category name" style="width:190px"><button id="addDepartmentCategoryBtn" type="button">ADD CATEGORY</button></div></div>
+      <div class="cdb-menu-toolbar"><div><h2>Menu categories</h2><p>Create, rename or remove unused categories. A category in use cannot be removed until its departments are reassigned.</p></div><div class="cdb-menu-actions"><input id="newDepartmentCategory" maxlength="40" aria-label="New category name" placeholder="New category name" style="width:190px"><button id="addDepartmentCategoryBtn" type="button">ADD CATEGORY</button></div></div>
       <div id="departmentCategories" class="cdb-menu-categories" style="margin-top:12px"></div>
      </div>
      <div class="panel">
@@ -420,10 +420,10 @@ small,.muted{color:var(--muted)}
     <div class="pagehead"><div><div class="eyebrow">MASTER REGISTRY / 01</div><h1>Organisation</h1><p>Define the organisation identity and regional conventions used by the configuration registry.</p></div><span class="pill">DRAFT EDITABLE</span></div>
     <div class="panel"><div class="sectionhead"><div><h2>Organisation identity</h2><p>Leave the company name and site code blank until the application is installed for a company.</p></div></div>
      <div class="formgrid">
-      <div class="field"><label for="companyName">Company / organisation name</label><input id="companyName" maxlength="120" placeholder="Not configured"></div>
-      <div class="field"><label for="siteCode">Primary site code</label><input id="siteCode" maxlength="32" placeholder="Optional identifier"></div>
-      <div class="field"><label for="timezone">IANA time zone</label><input id="timezone" value="Europe/London" placeholder="Europe/London"></div>
-      <div class="field"><label for="locale">Locale</label><input id="locale" value="en-GB" placeholder="en-GB"></div>
+      <div class="field"><label for="companyName">Company / organisation name</label><input id="companyName" maxlength="120" aria-label="Not configured" placeholder="Not configured"></div>
+      <div class="field"><label for="siteCode">Primary site code</label><input id="siteCode" maxlength="32" aria-label="Optional identifier" placeholder="Optional identifier"></div>
+      <div class="field"><label for="timezone">IANA time zone</label><input id="timezone" value="Europe/London" aria-label="Europe/London" placeholder="Europe/London"></div>
+      <div class="field"><label for="locale">Locale</label><input id="locale" value="en-GB" aria-label="en-GB" placeholder="en-GB"></div>
      </div>
     </div>
    </section>
@@ -491,7 +491,7 @@ small,.muted{color:var(--muted)}
    <section class="view" id="view-audit">
     <div class="pagehead"><div><div class="eyebrow">GOVERNANCE</div><h1>Audit Log</h1><p>Read-only record of Central Data Bank configuration actions, actors and timestamps. This log does not expose operational activity records.</p></div><span class="pill">READ ONLY · CDB</span></div>
     <div class="panel"><div class="sectionhead"><div><h2>Configuration activity</h2><p id="auditSummary">Latest 200 events · newest first</p></div><button id="auditRefreshBtn" class="quiet">REFRESH AUDIT LOG</button></div>
-     <div class="audit-toolbar"><div class="field"><label for="auditSearch">Search activity</label><input id="auditSearch" type="search" placeholder="Search actor, action or details"></div><div class="field"><label for="auditActionFilter">Action</label><select id="auditActionFilter"><option value="">All actions</option><option value="central-config-draft-save">Draft saved</option><option value="central-config-publish">Configuration published</option><option value="central-config-restore-draft">Draft restored</option></select></div></div>
+     <div class="audit-toolbar"><div class="field"><label for="auditSearch">Search activity</label><input id="auditSearch" type="search" aria-label="Search actor, action or details" placeholder="Search actor, action or details"></div><div class="field"><label for="auditActionFilter">Action</label><select id="auditActionFilter"><option value="">All actions</option><option value="central-config-draft-save">Draft saved</option><option value="central-config-publish">Configuration published</option><option value="central-config-restore-draft">Draft restored</option></select></div></div>
      <div id="auditList" class="history-list"></div>
     </div>
    </section>
@@ -1047,7 +1047,7 @@ function defaultDepartmentSettings(){
    const saved=await callConfig("central-config-save-draft",{config,draftVersion,nextVersion,note:"Saved from Central Data Bank Admin"});
    await loadState();
    if(Number(draftVersion)!==Number(saved.draftVersion)||stable(model.draft)!==stable(config)){
-    throw new Error("GitHub accepted the draft request, but a fresh private-repository read did not confirm the saved draft and version. The change is NOT confirmed as saved.");
+    throw new Error("The change could not be confirmed as saved. Check the list before trying again.");
    }
    status("Draft saved and verified from the private GitHub repository as version v"+saved.draftVersion+". The published configuration and live tracker are unchanged.");
   }catch(error){status(error.message,true);$("saveDraftBtn").disabled=false}
@@ -1065,7 +1065,7 @@ function defaultDepartmentSettings(){
    const saved=await callConfig("central-config-publish",{draftVersion,publishedVersion,impactToken:impactReviewedToken});
    impactReviewedToken="";impactReport=null;await loadState();
    if(Number(publishedVersion)!==Number(saved.publishedVersion)||Number(model.publishedVersion)!==Number(saved.publishedVersion)||stable(model.published)!==expectedPublished){
-    throw new Error("GitHub accepted the publish request, but a fresh private-repository read did not confirm the published version and payload. Publication is NOT confirmed.");
+    throw new Error("The change could not be confirmed as saved. Check the list before trying again.");
    }
    status("Configuration v"+saved.publishedVersion+" published and verified from the private GitHub repository. WS PILOT menu changes are now available to authenticated users after the launcher refreshes. DOWNTIME operational records remain unchanged.");
   }
@@ -1079,7 +1079,7 @@ function defaultDepartmentSettings(){
    await loadState();
    const restored=versions.some(item=>Number(item.version)===Number(result.draftVersion)&&item.action==="restore-draft");
    if(Number(draftVersion)!==Number(result.draftVersion)||!restored||!model.draft){
-    throw new Error("GitHub accepted the restore request, but a fresh private-repository read did not confirm the restored draft version. Restore is NOT confirmed.");
+    throw new Error("The change could not be confirmed as saved. Check the list before trying again.");
    }
    showSection("overview");status("Version v"+sourceVersion+" restored and verified from the private GitHub repository as new draft v"+result.draftVersion+". Review and publish when ready.");
   }
@@ -1169,5 +1169,5 @@ function defaultDepartmentSettings(){
 </div>
 <script src="central-bank-client.js?v=20261125-operator-duty-compat1"></script>
 <script type="module" src="github-bootstrap.js"></script>
-</body>
+<script src="apex-ui-fixes.js?v=20261217-1"></script></body>
 </html>

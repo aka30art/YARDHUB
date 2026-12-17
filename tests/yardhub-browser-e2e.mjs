@@ -187,7 +187,7 @@ try {
   github.setRejectRefUpdates(true);
   await page.fill("#newAreaPreset", "Rejected Area");
   await page.click("#addAreaPresetBtn");
-  await page.waitForFunction(() => /NOT SAVED TO GITHUB/.test(document.getElementById("areaPresetAdminMsg")?.textContent || ""), null, { timeout: 30000 });
+  await page.waitForFunction(() => /not saved/i.test(document.getElementById("areaPresetAdminMsg")?.textContent || ""), null, { timeout: 30000 });
   assert.equal(await page.locator('[data-area-preset="Rejected Area"]').count(), 0, "Rejected area rolled back in the UI.");
   assert.deepEqual(bankRow()[0].payload.appData.areas, ["QA Area"]);
   github.setRejectRefUpdates(false);
