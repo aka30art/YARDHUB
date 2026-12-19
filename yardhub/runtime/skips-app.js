@@ -530,7 +530,7 @@ function sizesBodyHtml(rights){
 }
 
 function wireTypes(rights){
- if(!rights.manage)return;
+ if(!rights.manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  const showAddType=$('skipsShowAddTypeBtn');
  if(showAddType)showAddType.onclick=()=>{presetAddOpen.types=!presetAddOpen.types;renderSettingModal('types');if(presetAddOpen.types){const el=$('skipsNewType');if(el)el.focus()}};
  const addType=$('skipsAddTypeBtn');
@@ -547,7 +547,7 @@ function wireTypes(rights){
  }});
 }
 function wireSizes(rights){
- if(!rights.manage)return;
+ if(!rights.manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  const showAddSize=$('skipsShowAddSizeBtn');
  if(showAddSize)showAddSize.onclick=()=>{presetAddOpen.sizes=!presetAddOpen.sizes;renderSettingModal('sizes');if(presetAddOpen.sizes){const el=$('skipsNewSize');if(el)el.focus()}};
  const addSize=$('skipsAddSizeBtn');
@@ -594,7 +594,7 @@ function inventoryBodyHtml(rights){
   +(rowTiles?'<div class="gatelog-list">'+rowTiles+'</div>':'<p class="gatelog-muted">No inventory yet — tap ADD to add the first row.</p>');
 }
 function wireInventory(rights){
- if(!rights.manage)return;
+ if(!rights.manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  const addBtn=$('skipsInventoryAddBtn');
  if(addBtn)addBtn.onclick=()=>{inventoryAddOpen=!inventoryAddOpen;renderSettingModal('inventory');if(inventoryAddOpen){const el=$('skipsOwnedInvType');if(el)el.focus()}};
  const editBtn=$('skipsInventoryEditBtn');
@@ -667,7 +667,7 @@ function statsBodyHtml(rights){
 // moves the counting baseline to now, and it is undone only by new
 // bookings being hired. MANAGE-only, same gate as the rest of settings.
 function wireStats(rights){
- if(!rights.manage)return;
+ if(!rights.manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  const btn=$('skipsStatsResetBtn');
  if(!btn)return;
  btn.onclick=async()=>{

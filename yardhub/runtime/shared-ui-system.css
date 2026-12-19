@@ -134,7 +134,7 @@ body{
 }
 .machineicon{height:76px}
 .machineicon img{width:64px;height:56px}
-.machinelabel{color:var(--muted);font-size:10px;letter-spacing:1px}
+.machinelabel{color:var(--muted);font-size:11px;letter-spacing:1px}
 .machine-header-copy strong{font-size:clamp(16px,2.2vw,25px)}
 .machine-cog-button{
   border:1px solid var(--line);
@@ -160,7 +160,7 @@ body{
   box-shadow:0 5px 14px #0002;
 }
 .staticon{font-size:29px}
-.statlabel{font-size:10px;color:var(--muted);letter-spacing:.45px}
+.statlabel{font-size:11px;color:var(--muted);letter-spacing:.45px}
 .statnum{font-size:30px}
 .faultpanel{
   padding:15px 16px 16px;
@@ -191,7 +191,7 @@ body{
 .rownum{font-size:17px;color:var(--yellow)}
 .faultname{font-size:16px}
 .description{font-size:14px;color:#b4c4d0}
-.priority-pill{border-width:1px;border-radius:9px;padding:4px 7px;font-size:10px}
+.priority-pill{border-width:1px;border-radius:9px;padding:4px 7px;font-size:11px}
 .priority-pill.high{color:#ff8c83;border-color:#a94b48;background:#321f25}
 .priority-pill.medium{color:#ffdc45;border-color:#a78a1c;background:#302a18}
 .priority-pill.low{color:#c2ccd4;border-color:#637382;background:#202d38}
@@ -252,7 +252,7 @@ body{
   .hero:after{right:16%;top:-20%;width:8px;height:140%;opacity:.9}
   .downtime-mark{font-size:16px}
   .hero-word{font-size:46px;letter-spacing:-2px;margin-top:8px}
-  .hero-tag{font-size:9px;letter-spacing:1.6px;margin-top:6px}
+  .hero-tag{font-size:11px;letter-spacing:1.6px;margin-top:6px}
   .hero-actions{gap:7px}
   .icon-button{height:40px;min-width:40px;font-size:19px}
   .session-label{font-size:11px;max-width:120px}
@@ -266,27 +266,27 @@ body{
   }
   .machineicon{height:65px}
   .machineicon img{width:52px;height:48px}
-  .machine-back{grid-column:2;justify-self:start;margin:0;padding:7px 9px;font-size:9px}
+  .machine-back{grid-column:2;justify-self:start;margin:0;padding:7px 9px;font-size:11px}
   .machine-header-copy strong{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
-  .machinelabel{font-size:9px}
+  .machinelabel{font-size:11px}
   .stats{gap:6px;margin-bottom:10px}
   .stat{min-height:70px;padding:8px 7px;gap:6px;border-radius:10px}
   .staticon{font-size:23px}
-  .statlabel{font-size:9px;letter-spacing:.2px}
+  .statlabel{font-size:11px;letter-spacing:.2px}
   .statnum{font-size:25px}
   .faultpanel{padding:11px 10px;border-radius:var(--ui-radius-md)}
   .panelhead{align-items:center;padding:0 2px 9px}
   .paneltitle{font-size:18px;gap:8px}
   .panel-slash{height:25px;width:6px}
-  .sort{font-size:9px;padding:5px 6px;gap:4px}
-  .sort select{font-size:9px;max-width:88px}
+  .sort{font-size:11px;padding:5px 6px;gap:4px}
+  .sort select{font-size:11px;max-width:88px}
   .faultrow{grid-template-columns:30px minmax(0,1fr) 78px;gap:6px;padding:8px 7px;min-height:55px}
   .faultrow .description{grid-column:2;grid-row:2;font-size:11px}
-  .faultrow .priority-pill{grid-column:3;grid-row:1/3;font-size:9px;padding:4px 3px}
+  .faultrow .priority-pill{grid-column:3;grid-row:1/3;font-size:11px;padding:4px 3px}
   .faultname{font-size:13px}
   .rownum{font-size:15px}
   .panel-actions{gap:7px;flex-wrap:wrap;margin-top:12px;padding-top:10px}
-  .btn{padding:9px 8px;min-height:42px;font-size:10px}
+  .btn{padding:9px 8px;min-height:42px;font-size:11px}
   .btn.add{flex:1 1 100%;font-size:13px}
   .panel-actions .btn:not(.add){flex:1}
   .dialog{padding:13px 12px 12px;border-width:1px;border-radius:var(--ui-radius-md);max-height:96dvh}
