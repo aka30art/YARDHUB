@@ -67,7 +67,7 @@ test("version marker sits under the status line and is filled from the bootstrap
   const markerAt = entry.indexOf('id="yardhubVersion"');
   assert.ok(authAt !== -1 && markerAt !== -1, "both #authMsg and #yardhubVersion exist");
   assert.ok(markerAt > authAt, "the marker sits under the status line");
-  assert.match(entry, /#yardhubVersion\{[^}]*font-size:10px/, "small and unobtrusive");
+  assert.match(entry, /#yardhubVersion\{[^}]*font-size:11px/, "small and unobtrusive");
   const bootstrap = await read("yardhub/runtime/github-bootstrap.js");
   assert.match(bootstrap, /new URL\(import\.meta\.url\)\.searchParams\.get\("v"\)/,
     "the token comes from this module's own ?v=, so the marker always shows the bootstrap file actually running");

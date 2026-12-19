@@ -94,11 +94,19 @@ function isVehiclesRoot(user){
 function vehiclesRights(){
  const offline=window.YARDHUB_GITHUB_OFFLINE===true;
  const user=sessionUser();
- const row=user&&typeof user==='object'&&user.yardRolePermissions&&typeof user.yardRolePermissions==='object'
-  ?(user.yardRolePermissions.Vehicles||{}):{};
+ const perms=user&&typeof user==='object'&&user.yardRolePermissions&&typeof user.yardRolePermissions==='object'
+  ?user.yardRolePermissions:{};
+ // Vehicles + Drivers rows both feed VEHICLE MANAGEMENT (server resolver
+ // merges them; hub tile already does). Merge flags here too, so a
+ // Drivers-only role is not dead inside the module it can open.
+ const vehicles=perms.Vehicles||{},drivers=perms.Drivers||{};
+ const row={view:vehicles.view===true||drivers.view===true,
+  enter:vehicles.enter===true||drivers.enter===true,
+  edit:vehicles.edit===true||drivers.edit===true,
+  manage:vehicles.manage===true||drivers.manage===true};
  const root=isVehiclesRoot(user);
- return {view:root||row.view===true,add:!offline&&(root||row.enter===true),
-  edit:!offline&&(root||row.edit===true),manage:!offline&&(root||row.manage===true),
+ return {view:root||row.view,add:!offline&&(root||row.enter),
+  edit:!offline&&(root||row.edit),manage:!offline&&(root||row.manage),
   root:root,offline:offline};
 }
 let lastMessage={text:'',error:false};

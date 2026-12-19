@@ -530,7 +530,7 @@ function sizesBodyHtml(rights){
 }
 
 function wireTypes(rights){
- if(!rights.manage)return;
+ if(!rights.manage)return; // body already shows the visible MANAGE refusal; alerting on wire fired on open
  const showAddType=$('skipsShowAddTypeBtn');
  if(showAddType)showAddType.onclick=()=>{presetAddOpen.types=!presetAddOpen.types;renderSettingModal('types');if(presetAddOpen.types){const el=$('skipsNewType');if(el)el.focus()}};
  const addType=$('skipsAddTypeBtn');
@@ -547,7 +547,7 @@ function wireTypes(rights){
  }});
 }
 function wireSizes(rights){
- if(!rights.manage)return;
+ if(!rights.manage)return; // body already shows the visible MANAGE refusal; alerting on wire fired on open
  const showAddSize=$('skipsShowAddSizeBtn');
  if(showAddSize)showAddSize.onclick=()=>{presetAddOpen.sizes=!presetAddOpen.sizes;renderSettingModal('sizes');if(presetAddOpen.sizes){const el=$('skipsNewSize');if(el)el.focus()}};
  const addSize=$('skipsAddSizeBtn');
@@ -594,7 +594,7 @@ function inventoryBodyHtml(rights){
   +(rowTiles?'<div class="gatelog-list">'+rowTiles+'</div>':'<p class="gatelog-muted">No inventory yet — tap ADD to add the first row.</p>');
 }
 function wireInventory(rights){
- if(!rights.manage)return;
+ if(!rights.manage)return; // body already shows the visible MANAGE refusal; alerting on wire fired on open
  const addBtn=$('skipsInventoryAddBtn');
  if(addBtn)addBtn.onclick=()=>{inventoryAddOpen=!inventoryAddOpen;renderSettingModal('inventory');if(inventoryAddOpen){const el=$('skipsOwnedInvType');if(el)el.focus()}};
  const editBtn=$('skipsInventoryEditBtn');
@@ -667,7 +667,7 @@ function statsBodyHtml(rights){
 // moves the counting baseline to now, and it is undone only by new
 // bookings being hired. MANAGE-only, same gate as the rest of settings.
 function wireStats(rights){
- if(!rights.manage)return;
+ if(!rights.manage)return; // body already shows the visible MANAGE refusal; alerting on wire fired on open
  const btn=$('skipsStatsResetBtn');
  if(!btn)return;
  btn.onclick=async()=>{
@@ -699,7 +699,7 @@ function openSettingsView(key){
 // already open. (Round 5 removed the summary's empty-state ADD button,
 // so the first row is added only from settings → INVENTORY → ADD.)
 async function openInventoryAdd(){
- if(!skipsRights().manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
+ if(!skipsRights().edit&&!skipsRights().manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
  inventoryAddOpen=true;
  openSettingsView('inventory');
@@ -765,12 +765,14 @@ function closeFilterPop(){
 // MARK REPAIRED only.
 function ownedBodyHtml(g){
  if(!g)return '<p class="gatelog-muted">No inventory row selected.</p>';
+ const manage=skipsRights().manage;
  return '<p class="gatelog-muted">Owned '+g.owned+' · Available '+g.available+' · Rented '+g.rented+' · Out of service '+g.outOfService+'</p>'
-  +'<div class="field"><label for="skipsOwnedEdit">Owned (how many of this size + type the yard owns)</label><input id="skipsOwnedEdit" type="text" inputmode="numeric" pattern="[0-9]*" value="'+g.owned+'"></div>'
+  +(manage?'':'<div class="gatelog-message" role="note">You can mark a skip repaired (EDIT). Changing owned counts or removing the row needs SKIP MANAGEMENT MANAGE — ask your manager.</div>')
+  +'<div class="field"><label for="skipsOwnedEdit">Owned (how many of this size + type the yard owns)</label><input id="skipsOwnedEdit" type="text" inputmode="numeric" pattern="[0-9]*" value="'+g.owned+'"'+(manage?'':' readonly')+'></div>'
   +'<div style="display:grid;gap:8px;margin-top:12px">'
-  +'<button type="button" class="gatelog-action gatelog-action-primary" id="skipsOwnedSaveBtn" style="width:100%;min-height:44px">SAVE</button>'
+  +(manage?'<button type="button" class="gatelog-action gatelog-action-primary" id="skipsOwnedSaveBtn" style="width:100%;min-height:44px">SAVE</button>':'')
   +(g.outOfService>0?'<button type="button" class="gatelog-action" id="skipsOwnedRepairedBtn" style="width:100%;min-height:44px">MARK REPAIRED</button>':'')
-  +'<button type="button" class="gatelog-action danger" id="skipsOwnedRemoveBtn" style="width:100%;min-height:44px;margin-top:8px">REMOVE</button>'
+  +(manage?'<button type="button" class="gatelog-action danger" id="skipsOwnedRemoveBtn" style="width:100%;min-height:44px;margin-top:8px">REMOVE</button>':'')
   +'</div>'
   +'<p class="gatelog-muted">MARK REPAIRED returns one out-of-service unit of that size + type to service. REMOVE deletes the inventory row for that size + type (refused while it is rented).</p>';
 }
@@ -786,7 +788,7 @@ function renderOwnedModal(){
  wireOwned(g);
 }
 async function openOwned(g){
- if(!skipsRights().manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
+ if(!skipsRights().edit&&!skipsRights().manage){window.yardhubAlert(window.YARDHUB_WORDING.SKIPS_MANAGE);return}
  if(!loaded){try{await load()}catch(e){/* load() already reports the failure */}}
  if(!g){await openInventoryAdd();return}
  ownedGroup={type:g.type,sizeYards:g.sizeYards};

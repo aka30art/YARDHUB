@@ -257,7 +257,7 @@ try {
   assert.equal(offlineRead.offline, true, "previously loaded central data must remain readable offline");
   assert.equal(offlineRead.tables.downtime_reports.some(row => row.id === probeId), true);
 
-  console.log("PASS: private repository access, empty 39-table bootstrap, independent-device refresh, stale-write conflict, binary object upload/read/delete and cached offline read.");
+  console.log("PASS: private repository access, empty 41-table bootstrap, independent-device refresh, stale-write conflict, binary object upload/read/delete and cached offline read.");
 } finally {
   // All probes live on a disposable branch. Deleting the branch removes every
   // temporary table row and binary object without touching operational data.
