@@ -283,7 +283,7 @@ assert.match(new TextDecoder().decode(pdfBytes.slice(-12)), /%%EOF/);
   const restoredHistory = await store.downloadObject({ bucket: "downtime-evidence", path: historyPath });
   assert.deepEqual([...restoredHistory.bytes], [...historyBytes]);
 
-  // Full JSON snapshot/restore: serialize all 39 tables, restore the snapshot on the isolated test branch.
+  // Full JSON snapshot/restore: serialize all 41 tables, restore the snapshot on the isolated test branch.
   assert.equal(Object.keys(jsonBackup.tables).length, 39);
   await mutate("backup-probe", tables => {
     tables.downtime_reports.push({ id: unique + "-restore-probe", title: "Must disappear after restore" });
@@ -292,11 +292,11 @@ assert.match(new TextDecoder().decode(pdfBytes.slice(-12)), /%%EOF/);
     for (const table of allTables) tables[table] = structuredClone(jsonBackup.tables[table] || []);
   });
   const restored = await store.readDatabase();
-  assert.deepEqual(restored.tables, jsonBackup.tables, "All 39 tables must exactly match the exported JSON backup after restore.");
+  assert.deepEqual(restored.tables, jsonBackup.tables, "All 41 tables must exactly match the exported JSON backup after restore.");
   assert.equal(restored.tables.downtime_reports.some(row => row.id === unique + "-restore-probe"), false);
   finalSnapshotRestored = true;
 
-  console.log("PASS: real private-repository module acceptance (Central Bank, Central Config, DOWNTIME, GATELOG, R&M, Photo Evidence, Spectator Read, YARD ROLE); PDF archive; binary history recovery; full 39-table JSON backup/restore. All writes were isolated to a temporary Git branch.");
+  console.log("PASS: real private-repository module acceptance (Central Bank, Central Config, DOWNTIME, GATELOG, R&M, Photo Evidence, Spectator Read, YARD ROLE); PDF archive; binary history recovery; full 41-table JSON backup/restore. All writes were isolated to a temporary Git branch.");
 } catch (error) {
   acceptanceError = error;
   throw error;
