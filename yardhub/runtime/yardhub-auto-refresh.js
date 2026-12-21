@@ -1,5 +1,5 @@
 // WS PILOT automatic refresh (GitHub only, not realtime).
-// While the page is visible it asks GitHub every 0.5 s whether the data branch moved, using a
+// While the page is visible it asks GitHub adaptively (5 s, backing off to 15 s unchanged) whether the data branch moved, using a
 // conditional request (304 when unchanged, no body, no data read, no re-render). Only when the
 // branch moved, and only when it is safe (no unsynced or in-flight local save, nobody typing in a
 // form or editing in an open dialog), it runs the page's normal refresh path silently.
@@ -8,7 +8,8 @@
 // Backs off on GitHub rate limits (Retry-After, else 30 s, 60 s, 120 s, 240 s, max 5 min).
 (() => {
   'use strict';
-  const DEFAULT_INTERVAL_MS = 500;
+  const DEFAULT_INTERVAL_MS = 5000;
+  const MAX_INTERVAL_MS = 15000;
   const FAILURE_NOTE = 'Refresh WS PILOT data · automatic check paused, retrying';
   const EDIT_OVERLAYS = ['.modalback.show', '#gatelogModal:not([hidden])', 'body.gatelog-modal-open', '.overlay.open', '#yardHubUserModal:not([hidden])', '#yardHubRoleModal:not([hidden])'];
   const TEXT_INPUT = /^(text|search|email|number|tel|url|password|date|time|datetime-local|month|week)$/i;
@@ -53,7 +54,7 @@
   function start({ store, apply, canApply = () => true } = {}) {
     if (!store || typeof store.getHeadSha !== 'function' || typeof apply !== 'function') return false;
     stop();
-    const self = { store, apply, canApply, appliedSha: store.cachedHeadSha?.() || null, timer: null, busy: false, failures: 0, lastCheck: 0, stopped: false };
+    const self = { store, apply, canApply, appliedSha: store.cachedHeadSha?.() || null, timer: null, busy: false, failures: 0, lastCheck: 0, stopped: false, currentIntervalMs: intervalMs() };
     run = self;
     // A change is "already here" when it is this device's own commit chain on top of what it applied.
     const ownChain = sha => {
@@ -73,7 +74,7 @@
       if (self.stopped || self.busy) return;
       if (!visible()) { schedule(0); return; }
       self.busy = true; self.lastCheck = Date.now();
-      let delay = intervalMs();
+      let delay = self.currentIntervalMs;
       try {
         stats.checks++;
         const head = await store.getHeadSha();
@@ -85,7 +86,10 @@
         if (head.sha === self.appliedSha || ownChain(head.sha)) {
           if (head.sha !== self.appliedSha && ownChain(head.sha)) stats.ownWrites++;
           self.appliedSha = head.sha;
+          self.currentIntervalMs = Math.min(MAX_INTERVAL_MS, Math.max(intervalMs(), self.currentIntervalMs * 1.5));
+          delay = self.currentIntervalMs;
         } else {
+          self.currentIntervalMs = intervalMs(); delay = self.currentIntervalMs;
           stats.changes++;
           if (globalThis.YARDHUB_GITHUB_OFFLINE === true || !self.canApply() || isEditing()) stats.deferred++;
           else if (await self.apply()) { stats.applies++; self.appliedSha = store.cachedHeadSha?.() || head.sha; }

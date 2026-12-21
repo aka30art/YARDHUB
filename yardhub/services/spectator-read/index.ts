@@ -29,6 +29,16 @@ async function sha256Hex(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+const attempts = new Map<string, { count: number; resetAt: number }>();
+function rateLimited(request: Request): boolean {
+  const key = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const now = Date.now();
+  const entry = attempts.get(key);
+  if (!entry || entry.resetAt <= now) { attempts.set(key, { count: 1, resetAt: now + 60000 }); return false; }
+  entry.count++;
+  return entry.count > 20;
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") {
     const origin = request.headers.get("origin");
@@ -45,6 +55,7 @@ Deno.serve(async (request: Request) => {
 
   const accessCode = typeof body.access_code === "string" ? body.access_code : "";
   if (!accessCode || accessCode.length > 128) return json({ error: "Access denied" }, 401);
+  if (rateLimited(request)) return json({ error: "Too many tries. Wait a minute and try again." }, 429);
   const suppliedHash = await sha256Hex(accessCode);
   if (!constantTimeEqual(suppliedHash, expectedAccessCodeHash)) return json({ error: "Access denied" }, 401);
 

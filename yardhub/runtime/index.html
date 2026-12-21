@@ -68,30 +68,30 @@ main{padding:24px;max-width:1700px;width:100%;margin:auto}
  .kpi strong{font-size:17px;white-space:nowrap;letter-spacing:-.3px}
  .days{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:9px 0}
  .day{min-width:0;min-height:60px;padding:8px 2px;border-radius:8px;font-size:11px;line-height:1.2}
- .day small{font-size:9px;margin-top:3px}
+ .day small{font-size:11px;margin-top:3px}
  .layout{display:block;width:100%;min-width:0}
  .panel{padding:11px;margin-bottom:9px;border-radius:11px;width:100%;min-width:0}
  .panel h2{font-size:14px;margin-bottom:10px}
  .panel h2:before{height:15px;width:5px;margin-right:7px;vertical-align:-3px}
  .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .field label{font-size:10px}
+ .field label{font-size:11px}
  .field input,.field select,.field textarea,.input{padding:9px;font-size:13px}
  .tablewrap{overflow-x:visible;margin-top:8px}
  #entriesBody tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid #29404e}
  #entriesBody td{display:block;padding:4px 6px;border:0;min-width:0;overflow-wrap:anywhere;font-size:12px}
  #entriesBody td:nth-child(1){display:none}
  #entriesBody td:nth-child(2){grid-column:1/-1;font-weight:800;color:#f5c400}
- #entriesBody td:nth-child(2):before{content:"AREA  ";color:#93aab9;font-size:9px;display:block;letter-spacing:.4px}
+ #entriesBody td:nth-child(2):before{content:"AREA  ";color:#93aab9;font-size:11px;display:block;letter-spacing:.4px}
  #entriesBody td:nth-child(3){grid-column:1/-1}
- #entriesBody td:nth-child(3):before{content:"REASON  ";color:#93aab9;font-size:9px;display:block;letter-spacing:.4px}
- #entriesBody td:nth-child(4):before{content:"DURATION  ";color:#93aab9;font-size:9px;display:block;letter-spacing:.4px}
+ #entriesBody td:nth-child(3):before{content:"REASON  ";color:#93aab9;font-size:11px;display:block;letter-spacing:.4px}
+ #entriesBody td:nth-child(4):before{content:"DURATION  ";color:#93aab9;font-size:11px;display:block;letter-spacing:.4px}
  #entriesBody td:nth-child(5){grid-column:1/-1}
  #entriesBody td[colspan="5"]{grid-column:1/-1;text-align:center}
  #entriesBody .rowactions button{padding:8px 14px}
  table{min-width:0}
  .weekly table{min-width:0}
  .weekly .tablewrap{overflow-x:auto}
- .weekly table th,.weekly table td{padding:7px 5px;font-size:10px;white-space:nowrap}
+ .weekly table th,.weekly table td{padding:7px 5px;font-size:11px;white-space:nowrap}
  .weekly table th:nth-child(2),.weekly table td:nth-child(2),
  .weekly table th:nth-child(3),.weekly table td:nth-child(3),
  .weekly table th:nth-child(4),.weekly table td:nth-child(4){display:none}
@@ -103,7 +103,7 @@ main{padding:24px;max-width:1700px;width:100%;margin:auto}
  .weekly-tap-hint{display:block}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .stat{padding:9px 8px;min-width:0}
- .stat small{font-size:9px;line-height:1.15}
+ .stat small{font-size:11px;line-height:1.15}
  .stat strong{font-size:18px;white-space:nowrap}
  .add{padding:12px;font-size:12px}
  .modalback{padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));align-items:end}
@@ -114,14 +114,14 @@ main{padding:24px;max-width:1700px;width:100%;margin:auto}
 }
 @media(max-width:380px){
  .kpi strong{font-size:15px}
- .day{font-size:10px}
+ .day{font-size:11px}
  .weeklabel{font-size:11px}
- .nav{font-size:10px;padding:7px 4px}
+ .nav{font-size:11px;padding:7px 4px}
  .panel{padding:9px}
 }
 /* Compact downtime entry tiles + detail view */ 
-.entrycompact td{padding:5px!important;border-bottom:0!important}.entrytile{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;background:linear-gradient(145deg,#162b39,#0b1a25);border:1px solid #304b5d;border-radius:10px;min-width:0}.entrynumber{color:#8ea6b6;font-size:10px;font-weight:800;flex-shrink:0}.entrymain{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.entrymain b{color:#ffd000;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entrymain small{color:#a9bdca;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entryduration{font-weight:900;font-size:14px;color:#54a8ff;white-space:nowrap}.entrychevron{color:#829baa;font-size:20px}.entrytile:active{border-color:var(--yellow);transform:scale(.99)}.detailsmodal{max-width:440px}.detailtop{display:flex;align-items:center;justify-content:space-between}.detailtop small{font-weight:900;letter-spacing:1px;color:var(--muted)}.detailtop button{padding:6px 10px}.detailsmodal h2{margin:14px 0 18px;color:var(--yellow);font-size:22px}.detailbox{background:#091822;border:1px solid #31495a;border-radius:10px;padding:13px;margin:9px 0}.detailbox label{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.7px}.detailbox p{margin:5px 0 0;font-size:15px}.detailbox strong{display:block;color:#4aa3ff;font-size:24px;margin-top:5px}.detailsmodal .modalfoot button{flex:1}
-@media(max-width:600px){.entrycompact td{padding:4px 0!important}.entrytile{padding:10px 9px;gap:8px;border-radius:9px}.entrymain b{font-size:12px}.entrymain small{font-size:10px}.entryduration{font-size:13px}.detailsmodal{width:100%}}
+.entrycompact td{padding:5px!important;border-bottom:0!important}.entrytile{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;background:linear-gradient(145deg,#162b39,#0b1a25);border:1px solid #304b5d;border-radius:10px;min-width:0}.entrynumber{color:#8ea6b6;font-size:11px;font-weight:800;flex-shrink:0}.entrymain{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.entrymain b{color:#ffd000;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entrymain small{color:#a9bdca;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entryduration{font-weight:900;font-size:14px;color:#54a8ff;white-space:nowrap}.entrychevron{color:#829baa;font-size:20px}.entrytile:active{border-color:var(--yellow);transform:scale(.99)}.detailsmodal{max-width:440px}.detailtop{display:flex;align-items:center;justify-content:space-between}.detailtop small{font-weight:900;letter-spacing:1px;color:var(--muted)}.detailtop button{padding:6px 10px}.detailsmodal h2{margin:14px 0 18px;color:var(--yellow);font-size:22px}.detailbox{background:#091822;border:1px solid #31495a;border-radius:10px;padding:13px;margin:9px 0}.detailbox label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.7px}.detailbox p{margin:5px 0 0;font-size:15px}.detailbox strong{display:block;color:#4aa3ff;font-size:24px;margin-top:5px}.detailsmodal .modalfoot button{flex:1}
+@media(max-width:600px){.entrycompact td{padding:4px 0!important}.entrytile{padding:10px 9px;gap:8px;border-radius:9px}.entrymain b{font-size:12px}.entrymain small{font-size:11px}.entryduration{font-size:13px}.detailsmodal{width:100%}}
 /* FIX: override legacy mobile table rules for compact clickable entry tiles */
 @media(max-width:600px){
  .tablewrap:has(#entriesBody) table thead{display:none!important}
@@ -190,13 +190,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .kpi strong{font-size:19px;letter-spacing:-.45px}
  .days{gap:5px;margin:10px 0 13px}
  .day{min-height:67px;padding:9px 3px;border-radius:10px}
- .day small{margin-top:3px;font-size:9px}
+ .day small{margin-top:3px;font-size:11px}
  .panel{padding:12px;border-radius:13px;margin-bottom:10px}
  .panel h2{margin-bottom:12px}
  .field label{letter-spacing:.4px}
  .entrytile{min-height:57px;padding:9px 10px}
  .entrymain b{font-size:12px;line-height:1.25}
- .entrymain small{font-size:10px;line-height:1.3}
+ .entrymain small{font-size:11px;line-height:1.3}
  .entryduration{padding:4px 6px;font-size:12px}
  .add{padding:12px 10px;border-width:2px}
  .stats{gap:6px}
@@ -206,7 +206,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
 .reportactions{display:flex;align-items:center;gap:8px}.reportdelete{padding:7px 9px;font-size:11px;border-radius:8px}.reportitem{display:flex;align-items:center;justify-content:space-between;gap:10px}.reportitem>div:first-child{min-width:0}@media(max-width:600px){.reportitem{gap:8px}.reportactions{flex-shrink:0}.reportdelete{padding:6px 8px}}
-#authGate{position:fixed;inset:0;z-index:20;background:#06111a;display:grid;place-items:center;padding:20px}#authGate .authbox{width:min(420px,100%);background:#132635;border:1px solid #344d60;border-radius:16px;padding:22px;box-shadow:0 20px 70px #0008}#authGate h2{margin-top:0;color:#ffc400}#authGate input{width:100%;margin:8px 0;background:#091721;border:1px solid #334b5c;border-radius:8px;padding:12px;color:white}#authGate button{width:100%;margin-top:10px}#authMsg{color:#9aafbd;margin-top:12px;min-height:22px}#yardhubVersion{color:#5f7a8c;font-size:10px;line-height:1.2;margin-top:2px;min-height:12px;text-align:center}#cloudStatus{font-size:11px;color:#9aafbd;margin-top:5px}#spectatorView{min-height:100vh;padding:clamp(12px,3vw,30px);background:radial-gradient(ellipse at 50% -20%,#1b3547 0,#07131c 58%);color:var(--text)}
+#authGate{position:fixed;inset:0;z-index:20;background:#06111a;display:grid;place-items:center;padding:20px}#authGate .authbox{width:min(420px,100%);background:#132635;border:1px solid #344d60;border-radius:16px;padding:22px;box-shadow:0 20px 70px #0008}#authGate h2{margin-top:0;color:#ffc400}#authGate input{width:100%;margin:8px 0;background:#091721;border:1px solid #334b5c;border-radius:8px;padding:12px;color:white}#authGate button{width:100%;margin-top:10px}#authMsg{color:#9aafbd;margin-top:12px;min-height:22px}#yardhubVersion{color:#5f7a8c;font-size:11px;line-height:1.2;margin-top:2px;min-height:12px;text-align:center}#cloudStatus{font-size:11px;color:#9aafbd;margin-top:5px}#spectatorView{min-height:100vh;padding:clamp(12px,3vw,30px);background:radial-gradient(ellipse at 50% -20%,#1b3547 0,#07131c 58%);color:var(--text)}
 .spectator-wrap{max-width:1500px;margin:0 auto}
 .spectator-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:3px 0 18px}
 .spectator-eyebrow{font-size:11px;font-weight:900;letter-spacing:1.2px;color:var(--yellow);margin:0 0 5px}
@@ -218,36 +218,36 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .spectator-weeklabel{font-size:12px;color:var(--muted);font-weight:800;letter-spacing:.7px;margin:0 0 9px}
 .spectator-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}
 .spectator-kpi{background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;padding:15px;min-width:0}
-.spectator-kpi span{display:block;color:var(--muted);font-size:10px;font-weight:850;letter-spacing:.6px}
+.spectator-kpi span{display:block;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.6px}
 .spectator-kpi strong{display:block;font-size:clamp(18px,3vw,25px);font-weight:950;margin-top:5px;white-space:nowrap}
 .spectator-kpi.blue{background:linear-gradient(145deg,#0c3760,#102638);border-color:#2163a3}
 .spectator-panel{background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #344d60;border-radius:14px;padding:16px;margin-bottom:14px;min-width:0;box-shadow:var(--shadow)}
 .spectator-panel h2{font-size:15px;margin:0 0 12px;font-weight:900}
 .spectator-today{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
 .spectator-today-item{background:#091822;border:1px solid #2c4353;border-radius:10px;padding:12px;min-width:0}
-.spectator-today-item small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:850}
+.spectator-today-item small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;font-weight:850}
 .spectator-today-item strong{display:block;font-size:18px;margin-top:5px;overflow-wrap:anywhere}
 .spectator-daygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .spectator-day{background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #344d60;border-radius:13px;padding:14px;min-width:0}
 .spectator-day.today{border-color:#b18c16;box-shadow:0 0 0 1px #b18c1633}
 .spectator-dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
 .spectator-dayhead h3{font-size:15px;margin:0;font-weight:900}
-.spectator-todaytag{font-size:9px;font-weight:900;letter-spacing:.7px;color:#ffd21b;background:#3d3213;border:1px solid #6e5a1b;border-radius:20px;padding:4px 7px}
+.spectator-todaytag{font-size:11px;font-weight:900;letter-spacing:.7px;color:#ffd21b;background:#3d3213;border:1px solid #6e5a1b;border-radius:20px;padding:4px 7px}
 .spectator-daymeta{font-size:11px;color:var(--muted);margin-bottom:11px}
 .spectator-daystats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .spectator-daystat{background:#091822;border:1px solid #293f4e;border-radius:8px;padding:8px;min-width:0}
-.spectator-daystat small{display:block;font-size:9px;color:var(--muted);font-weight:800;text-transform:uppercase}
+.spectator-daystat small{display:block;font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase}
 .spectator-daystat strong{display:block;font-size:13px;margin-top:4px;white-space:nowrap}
 .spectator-records{border-top:1px solid #29404e;margin-top:11px;padding-top:8px}
 .spectator-record{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #203645;font-size:11px}
 .spectator-record:last-child{border-bottom:0}
 .spectator-record b{display:block;color:#ffd21b;font-size:11px}
-.spectator-record small{color:var(--muted);font-size:10px}
+.spectator-record small{color:var(--muted);font-size:11px}
 .spectator-record strong{white-space:nowrap;color:#7ec4ff;font-size:11px}
 .spectator-empty{font-size:11px;color:var(--muted);padding:6px 0}
-.spectator-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:10px;padding:5px 2px 12px}
+.spectator-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px;padding:5px 2px 12px}
 .spectator-error{border:1px solid #80463d;background:#281a1b;color:#ffb0a6;padding:13px;border-radius:10px}
-@media(max-width:700px){.spectator-kpis{gap:6px}.spectator-kpi{padding:10px 8px}.spectator-kpi span{font-size:9px}.spectator-today{grid-template-columns:repeat(2,minmax(0,1fr))}.spectator-daygrid{grid-template-columns:1fr}.spectator-panel{padding:12px}.spectator-day{padding:12px}}
+@media(max-width:700px){.spectator-kpis{gap:6px}.spectator-kpi{padding:10px 8px}.spectator-kpi span{font-size:11px}.spectator-today{grid-template-columns:repeat(2,minmax(0,1fr))}.spectator-daygrid{grid-template-columns:1fr}.spectator-panel{padding:12px}.spectator-day{padding:12px}}
 @media(max-width:380px){.spectator-kpi strong{font-size:16px}.spectator-daystats{gap:4px}.spectator-daystat{padding:6px}.spectator-daystat strong{font-size:11px}} 
 #operatorAdminPanel>.field,#operatorAdminPanel>#addOperatorBtn,#operatorAdminPanel>#operatorAdminMsg,#operatorAdminPanel>#operatorRosterList{display:none!important}body.central-spectator .weeklyKpis,body.central-spectator .layout aside,body.central-spectator .weekly.wide{display:none!important}
 
@@ -267,7 +267,7 @@ body.overview-overlay-open{overflow:hidden}
 @media(max-width:600px){.side .logout-nav{grid-column:1/-1}}
 
 /* SETTINGS HUB — icon navigation and dedicated admin panels */
-.settings-shell{width:100%;max-width:1100px;margin:0 auto}.settings-hub{padding:2px 0 18px}.settings-hub-heading{padding:10px 2px 17px}.settings-eyebrow,.settings-detail-tag{font-size:10px;font-weight:900;letter-spacing:1.35px;color:#76baff}.settings-hub-heading h2{font-size:24px;font-weight:950;letter-spacing:-.5px;margin:5px 0 5px}.settings-hub-heading p{margin:0;font-size:13px}.settings-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}.settings-card[hidden]{display:none!important}.settings-card{appearance:none;position:relative;display:flex;align-items:center;gap:14px;width:100%;min-width:0;min-height:112px;padding:17px 16px;text-align:left;border:1px solid #2e4c61;border-radius:15px;background:linear-gradient(145deg,#172e3e,#0c1d29);box-shadow:0 9px 24px #0002,inset 0 1px 0 #ffffff08;transition:border-color .16s,transform .16s,background .16s,box-shadow .16s}.settings-card:hover{transform:translateY(-2px);border-color:#4c7692;box-shadow:0 12px 28px #0003}.settings-card:focus-visible{outline:2px solid #55a9ff;outline-offset:3px}.settings-card-icon{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border-radius:13px;background:#173d5c;border:1px solid #2b6590;color:#70bbff}.settings-card-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.settings-card-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.settings-card-copy strong{font-size:14px;line-height:1.2;font-weight:950;letter-spacing:.25px;color:#f4f7fa}.settings-card-copy small{font-size:11px;line-height:1.35;color:#afc1cd}.settings-card-copy em{font-size:9px;font-style:normal;font-weight:900;letter-spacing:.85px;color:#6e9ab9;margin-top:3px}.settings-card-arrow{font-size:27px;line-height:1;color:#8ba9bb;font-weight:400}.settings-accent-yellow .settings-card-icon{background:#3e3418;border-color:#806a20;color:#ffd12a}.settings-accent-yellow .settings-card-copy em{color:#e3bd43}.settings-accent-cyan .settings-card-icon{background:#153b42;border-color:#246875;color:#69d9e8}.settings-accent-cyan .settings-card-copy em{color:#65c3d0}.settings-accent-violet .settings-card-icon{background:#302a48;border-color:#5b4f87;color:#b5a5ff}.settings-accent-violet .settings-card-copy em{color:#a99bdc}.settings-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px;flex-wrap:wrap}.settings-back{display:inline-flex;align-items:center;gap:8px;border-color:#35556b;background:linear-gradient(180deg,#1b3547,#102331);padding:9px 12px;color:#e7eff4;font-size:11px;font-weight:900;letter-spacing:.3px}.settings-back:first-letter{color:#ffc928}.settings-content-panel{border-color:#2d4a5e}.settings-content-panel>h2{font-size:18px;margin-bottom:5px}.settings-content-panel>p{margin:0 0 14px;font-size:12px}.settings-empty{padding:18px;border:1px dashed #385568;border-radius:12px;text-align:center}.settings-hub-footnote{display:flex;align-items:center;gap:9px;margin:17px 2px 0;padding-top:13px;border-top:1px solid #243c4c;color:#8da4b3;font-size:11px}.settings-footnote-mark{display:inline-block;width:7px;height:7px;flex:0 0 7px;background:#ffc928;border-radius:50%;box-shadow:0 0 0 4px #ffc92818}.settings-panel[hidden],.settings-hub[hidden]{display:none!important}
+.settings-shell{width:100%;max-width:1100px;margin:0 auto}.settings-hub{padding:2px 0 18px}.settings-hub-heading{padding:10px 2px 17px}.settings-eyebrow,.settings-detail-tag{font-size:11px;font-weight:900;letter-spacing:1.35px;color:#76baff}.settings-hub-heading h2{font-size:24px;font-weight:950;letter-spacing:-.5px;margin:5px 0 5px}.settings-hub-heading p{margin:0;font-size:13px}.settings-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}.settings-card[hidden]{display:none!important}.settings-card{appearance:none;position:relative;display:flex;align-items:center;gap:14px;width:100%;min-width:0;min-height:112px;padding:17px 16px;text-align:left;border:1px solid #2e4c61;border-radius:15px;background:linear-gradient(145deg,#172e3e,#0c1d29);box-shadow:0 9px 24px #0002,inset 0 1px 0 #ffffff08;transition:border-color .16s,transform .16s,background .16s,box-shadow .16s}.settings-card:hover{transform:translateY(-2px);border-color:#4c7692;box-shadow:0 12px 28px #0003}.settings-card:focus-visible{outline:2px solid #55a9ff;outline-offset:3px}.settings-card-icon{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border-radius:13px;background:#173d5c;border:1px solid #2b6590;color:#70bbff}.settings-card-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.settings-card-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.settings-card-copy strong{font-size:14px;line-height:1.2;font-weight:950;letter-spacing:.25px;color:#f4f7fa}.settings-card-copy small{font-size:11px;line-height:1.35;color:#afc1cd}.settings-card-copy em{font-size:11px;font-style:normal;font-weight:900;letter-spacing:.85px;color:#6e9ab9;margin-top:3px}.settings-card-arrow{font-size:27px;line-height:1;color:#8ba9bb;font-weight:400}.settings-accent-yellow .settings-card-icon{background:#3e3418;border-color:#806a20;color:#ffd12a}.settings-accent-yellow .settings-card-copy em{color:#e3bd43}.settings-accent-cyan .settings-card-icon{background:#153b42;border-color:#246875;color:#69d9e8}.settings-accent-cyan .settings-card-copy em{color:#65c3d0}.settings-accent-violet .settings-card-icon{background:#302a48;border-color:#5b4f87;color:#b5a5ff}.settings-accent-violet .settings-card-copy em{color:#a99bdc}.settings-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px;flex-wrap:wrap}.settings-back{display:inline-flex;align-items:center;gap:8px;border-color:#35556b;background:linear-gradient(180deg,#1b3547,#102331);padding:9px 12px;color:#e7eff4;font-size:11px;font-weight:900;letter-spacing:.3px}.settings-back:first-letter{color:#ffc928}.settings-content-panel{border-color:#2d4a5e}.settings-content-panel>h2{font-size:18px;margin-bottom:5px}.settings-content-panel>p{margin:0 0 14px;font-size:12px}.settings-empty{padding:18px;border:1px dashed #385568;border-radius:12px;text-align:center}.settings-hub-footnote{display:flex;align-items:center;gap:9px;margin:17px 2px 0;padding-top:13px;border-top:1px solid #243c4c;color:#8da4b3;font-size:11px}.settings-footnote-mark{display:inline-block;width:7px;height:7px;flex:0 0 7px;background:#ffc928;border-radius:50%;box-shadow:0 0 0 4px #ffc92818}.settings-panel[hidden],.settings-hub[hidden]{display:none!important}
 .settings-owner-access{margin:18px 0 4px;padding:15px 0 2px;border-top:1px solid #294252}
 .settings-owner-access-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .settings-owner-access-head p{margin:4px 0 0;font-size:11px;color:#9fb4c2}
@@ -279,20 +279,20 @@ body.overview-overlay-open{overflow:hidden}
 .access-rights-tier{min-width:0;padding:14px;border:1px solid #304b5e;border-radius:12px;background:linear-gradient(145deg,#142a39,#0c1b26)}
 .access-rights-tier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .access-rights-tier-head strong{font-size:14px;font-weight:950;letter-spacing:.6px;color:#ffd12a}
-.access-rights-tier-head span{font-size:10px;color:#91a9b8}
+.access-rights-tier-head span{font-size:11px;color:#91a9b8}
 .access-rights-group{min-width:0;margin:10px 0 0;padding:9px 10px;border:1px solid #2a4354;border-radius:9px}
-.access-rights-group legend{padding:0 5px;color:#82b9e9;font-size:9px;font-weight:950;letter-spacing:.8px}
+.access-rights-group legend{padding:0 5px;color:#82b9e9;font-size:11px;font-weight:950;letter-spacing:.8px}
 .access-rights-row{display:flex;align-items:flex-start;gap:9px;padding:7px 2px;border-bottom:1px solid #203746;cursor:pointer}
 .access-rights-row:last-child{border-bottom:0}
 .access-rights-row input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:#ffc400}
 .access-rights-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
 .access-rights-copy strong{font-size:11px;color:#eef3f6}
-.access-rights-copy small{font-size:10px;line-height:1.35;color:#91a8b7}
+.access-rights-copy small{font-size:11px;line-height:1.35;color:#91a8b7}
 .access-rights-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
 #accessRightsStatus{min-height:22px;margin-top:10px;font-size:12px}
 @media(max-width:750px){.access-rights-grid{grid-template-columns:1fr}}
 #settingsAreasAdminControls{display:block}#settingsPanelAreas #areaPresetAdmin{margin-top:0!important;border-top:0!important;padding-top:0!important}#settingsPanelSchedule #shiftScheduleAdmin{margin-top:0!important;padding:0!important;border-top:0!important}#settingsPanelReasons #reasonPresetAdmin{margin-top:0!important;padding-top:0!important;border-top:0!important}#settingsPanelReasons #reasonPresetAdmin>h3{display:none}#settingsPanelSchedule #shiftScheduleAdmin>h3,#settingsPanelSchedule #shiftScheduleAdmin>p{display:none}
-@media(max-width:1050px){.settings-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.settings-card-grid{grid-template-columns:1fr;gap:9px}.settings-card{min-height:91px;padding:13px 12px;border-radius:12px;gap:12px}.settings-card-icon{width:46px;height:46px;flex-basis:46px}.settings-card-copy strong{font-size:13px}.settings-card-copy small{font-size:10px}.settings-hub-heading h2{font-size:21px}.settings-detail-head{align-items:flex-start}.settings-detail-tag{padding:10px 2px}}
+@media(max-width:1050px){.settings-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.settings-card-grid{grid-template-columns:1fr;gap:9px}.settings-card{min-height:91px;padding:13px 12px;border-radius:12px;gap:12px}.settings-card-icon{width:46px;height:46px;flex-basis:46px}.settings-card-copy strong{font-size:13px}.settings-card-copy small{font-size:11px}.settings-hub-heading h2{font-size:21px}.settings-detail-head{align-items:flex-start}.settings-detail-tag{padding:10px 2px}}
 
 /* UI migration · Stage 4: unified weekly analytics hierarchy */
 .weekly-collapse-content{display:grid;gap:13px}
@@ -315,11 +315,11 @@ body.overview-overlay-open{overflow:hidden}
  .weekly-analytics-subsection .stat strong{font-size:20px}
 }
 @media(max-width:420px){
- .weekly-controls .weeklabel{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.15;font-size:10px;padding:6px 2px;min-height:42px;display:flex;align-items:center;justify-content:center}
+ .weekly-controls .weeklabel{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.15;font-size:11px;padding:6px 2px;min-height:42px;display:flex;align-items:center;justify-content:center}
  .weekly-analytics-subsection{padding:11px 10px}
  .weekly-analytics-subsection .stats{gap:6px}
  .weekly-analytics-subsection .stat{padding:9px}
- .weekly-analytics-subsection .stat small{font-size:10px}
+ .weekly-analytics-subsection .stat small{font-size:11px}
  .weekly-analytics-subsection .stat strong{font-size:18px}
  #weeklyInsight{padding:9px 10px;font-size:11px}
 }
@@ -423,21 +423,21 @@ body.overview-overlay-open{overflow:hidden}
 #authGate .auth-brand{margin:0 auto clamp(4px,1vh,9px)!important}
 #authGate .auth-brand-wordmark{font-size:clamp(30px,5.2vh,48px)!important;line-height:.92}
 #authGate .auth-brand-wordmark:before{height:clamp(28px,4.6vh,43px)!important;flex-basis:clamp(12px,2vh,19px)!important}
-#authGate .auth-brand>p{margin-top:3px!important;font-size:9px!important;letter-spacing:3px!important}
+#authGate .auth-brand>p{margin-top:3px!important;font-size:11px!important;letter-spacing:3px!important}
 #authGate .auth-divider{margin:clamp(5px,1vh,9px) 0!important;gap:9px}
 #authGate .auth-divider span{height:3px}
 #authGate .auth-divider i{height:13px;width:42px}
 #authGate .authbox h2{font-size:clamp(18px,2.9vh,25px)!important;gap:11px!important;margin:0 0 5px!important;line-height:1.02}
 #authGate .authbox h2:before{flex-basis:20px!important;height:29px!important}
-#authGate .authbox>p.muted{font-size:10px!important;line-height:1.2;margin:0 0 8px!important;letter-spacing:.5px!important}
-#authGate .authbox label{font-size:9px!important;letter-spacing:1px!important;margin:0 0 4px!important}
+#authGate .authbox>p.muted{font-size:11px!important;line-height:1.2;margin:0 0 8px!important;letter-spacing:.5px!important}
+#authGate .authbox label{font-size:11px!important;letter-spacing:1px!important;margin:0 0 4px!important}
 #authGate #centralUsername{min-height:44px!important;height:44px!important;padding:7px 38px 7px 12px!important;border-radius:11px!important;font-size:14px!important;background-position:calc(100% - 20px) 17px,calc(100% - 13px) 17px!important;background-size:7px 7px!important}
 #authGate .auth-field-label{margin-top:9px!important}
 #authGate #teamPin{height:44px!important;min-height:44px!important;padding:7px 12px!important;border-radius:11px!important;font-size:19px!important}
 #authGate .pinpad{margin:7px 0 8px!important}
 #authGate .pinpad-grid{gap:5px!important}
 #authGate .pinpad-grid button{min-height:44px!important;height:44px!important;padding:4px!important;border-radius:10px!important;font-size:clamp(17px,2.6vh,22px)!important}
-#authGate .pinpad-grid button[data-key=clear],#authGate .pinpad-grid button[data-key=back]{font-size:10px!important}
+#authGate .pinpad-grid button[data-key=clear],#authGate .pinpad-grid button[data-key=back]{font-size:11px!important}
 #authGate #unlockBtn{min-height:44px!important;height:44px!important;border-radius:11px!important;font-size:17px!important}
 #authGate #unlockBtn:before{font-size:17px!important;margin-right:8px!important}
 #authGate #refreshAppBtn{min-height:44px!important;height:44px!important;margin-top:6px!important;padding:5px 8px!important;border-radius:10px!important;font-size:12px!important}
@@ -449,7 +449,7 @@ body.overview-overlay-open{overflow:hidden}
  #authGate .auth-brand-wordmark{font-size:clamp(28px,5vh,42px)!important}
  #authGate .auth-divider{margin:4px 0!important}
  #authGate .authbox h2{font-size:clamp(17px,2.8vh,22px)!important}
- #authGate .authbox>p.muted{font-size:9px!important;margin-bottom:6px!important}
+ #authGate .authbox>p.muted{font-size:11px!important;margin-bottom:6px!important}
  #authGate .auth-field-label{margin-top:7px!important}
  #authGate .pinpad{margin:6px 0!important}
  #authGate .pinpad-grid{gap:4px!important}
@@ -460,12 +460,12 @@ body.overview-overlay-open{overflow:hidden}
  #authGate .auth-brand{margin-bottom:3px!important}
  #authGate .auth-brand-wordmark{font-size:28px!important}
  #authGate .auth-brand-wordmark:before{height:26px!important}
- #authGate .auth-brand>p{font-size:8px!important;margin-top:1px!important}
+ #authGate .auth-brand>p{font-size:11px!important;margin-top:1px!important}
  #authGate .auth-divider{margin:3px 0!important}
  #authGate .auth-divider i{height:9px}
  #authGate .authbox h2{font-size:17px!important}
  #authGate .authbox h2:before{height:22px!important}
- #authGate .authbox>p.muted{font-size:9px!important;margin-bottom:4px!important}
+ #authGate .authbox>p.muted{font-size:11px!important;margin-bottom:4px!important}
  #authGate #centralUsername{height:44px!important;min-height:44px!important}
  #authGate .auth-field-label{margin-top:5px!important}
  #authGate #teamPin{height:44px!important;min-height:44px!important}
@@ -478,15 +478,15 @@ body.overview-overlay-open{overflow:hidden}
 
 
 .operator-duty-inline{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
-.operator-duty-status{font-size:10px;font-weight:900;letter-spacing:.7px;color:#a9bdca;border:1px solid #385366;border-radius:7px;padding:6px 8px;background:#0b1b26}
+.operator-duty-status{font-size:11px;font-weight:900;letter-spacing:.7px;color:#a9bdca;border:1px solid #385366;border-radius:7px;padding:6px 8px;background:#0b1b26}
 .operator-duty-status.locked{color:#7fe0a0;border-color:#34704c;background:#10291e}
-.operator-duty-button{padding:8px 11px;font-size:10px;letter-spacing:.6px;background:#263b4b;border-color:#5b7485;color:#fff}
+.operator-duty-button{padding:8px 11px;font-size:11px;letter-spacing:.6px;background:#263b4b;border-color:#5b7485;color:#fff}
 .daily-operator-modal{max-width:430px}
 .daily-operator-modal h2{color:var(--yellow);margin:13px 0}
 .daily-operator-modal .detailbox{font-size:12px;line-height:1.6}
 .daily-operator-modal .modalfoot{flex-wrap:wrap}
 .day-setup summary{gap:10px}
-@media(max-width:600px){.operator-duty-inline{width:100%;margin:5px 0 0;justify-content:space-between}.operator-duty-button{flex:1}.operator-duty-status{font-size:9px}.daily-operator-modal{width:100%}}
+@media(max-width:600px){.operator-duty-inline{width:100%;margin:5px 0 0;justify-content:space-between}.operator-duty-button{flex:1}.operator-duty-status{font-size:11px}.daily-operator-modal{width:100%}}
 </style><style>
 .day-setup-panel{position:relative}
 .daily-task-add{display:flex;gap:8px;align-items:stretch}
@@ -494,14 +494,14 @@ body.overview-overlay-open{overflow:hidden}
 .daily-task-preset-list{display:grid;gap:7px;margin-top:12px}
 .daily-task-preset-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#0a1a25;border:1px solid #2b4658;border-radius:9px}
 .daily-task-preset-row span{min-width:0;overflow-wrap:anywhere}
-.daily-task-preset-row button{flex:0 0 auto;padding:7px 9px;font-size:10px}
+.daily-task-preset-row button{flex:0 0 auto;padding:7px 9px;font-size:11px}
 .daily-tasks-modal{max-width:560px}
 .daily-tasks-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.daily-tasks-eyebrow{font-size:10px;font-weight:900;letter-spacing:1.1px;color:#8ca8b8}
+.daily-tasks-eyebrow{font-size:11px;font-weight:900;letter-spacing:1.1px;color:#8ca8b8}
 .daily-tasks-header h2{margin:4px 0 3px;color:var(--yellow);font-size:22px}
 .daily-tasks-header p{margin:0;font-size:12px}
 .daily-tasks-x{width:34px;height:34px;min-height:34px;padding:5px;flex:0 0 auto}
-.daily-tasks-progress{display:grid;gap:8px;margin:15px 0 12px;color:#a9bdca;font-size:10px;font-weight:900;letter-spacing:.65px}
+.daily-tasks-progress{display:grid;gap:8px;margin:15px 0 12px;color:#a9bdca;font-size:11px;font-weight:900;letter-spacing:.65px}
 .daily-tasks-progress-track{height:6px;background:#263d4d;border-radius:8px;overflow:hidden}
 .daily-tasks-progress-track span{display:block;height:100%;width:0;background:linear-gradient(90deg,#20a66a,#69d69b);border-radius:8px;transition:width .15s}
 .daily-tasks-list{display:grid;gap:8px;max-height:min(52dvh,430px);overflow-y:auto;padding:2px 2px 3px}
@@ -520,7 +520,7 @@ body.overview-overlay-open{overflow:hidden}
 }
 </style>
 <style id="staff-modal-upgrade-css">
-.staff-roster-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px}.staff-roster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px}.staff-roster-card{display:flex;align-items:center;gap:12px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;padding:12px;min-width:0}.staff-roster-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#091721;border:1px solid #526779;flex:0 0 52px}.staff-roster-info{flex:1;min-width:0}.staff-roster-name{font-weight:900;overflow-wrap:anywhere}.staff-roster-station{font-size:12px;color:var(--muted);margin-top:3px}.staff-roster-status{font-size:10px;font-weight:900;margin-top:5px;letter-spacing:.4px}.staff-roster-status.off{color:#ff9b8e}.staff-settings-icon{width:40px;height:40px;padding:0;flex:0 0 40px;font-size:19px}.staff-modal-backdrop{position:fixed;inset:0;z-index:10000;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}.staff-modal-backdrop[hidden]{display:none}.staff-modal{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #3b566a;border-radius:16px;box-shadow:0 24px 80px #0009}.staff-modal-head,.staff-modal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #334b5c}.staff-modal-head h2{margin:4px 0 0;font-size:20px}.staff-modal-body{padding:15px;display:grid;gap:13px}.staff-modal-photo{display:flex;align-items:center;gap:12px}.staff-modal-photo img{width:80px;height:80px;object-fit:cover;border-radius:50%;background:#091721;border:1px solid #526779}.staff-photo-tools{display:flex;gap:6px;flex-wrap:wrap}.staff-photo-tools button,.staff-file-label{font-size:12px;padding:8px;min-height:44px}.staff-file-label{display:inline-flex;position:relative;overflow:hidden;border:1px solid #334b5c;background:#203747;border-radius:8px;font-weight:800;cursor:pointer}.staff-file-label input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.staff-modal-body .field{margin:0}.staff-modal-body input:not([type=file]),.staff-modal-body select{width:100%;background:#091721;border:1px solid #334b5c;border-radius:8px;color:var(--text);padding:10px}.staff-modal-body select#smStation{box-sizing:border-box;min-width:0;max-width:100%;padding-right:42px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23b6c6d1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px;cursor:pointer}.staff-modal-body select#smStation:disabled{opacity:.65;cursor:not-allowed}.staff-modal-toggle{display:flex;gap:10px;align-items:flex-start;background:#0a1924;border:1px solid #30485a;border-radius:10px;padding:12px;cursor:pointer}.staff-modal-toggle input{width:18px;height:18px;margin:2px 0;flex:0 0 18px}.staff-modal-toggle strong,.staff-modal-toggle small{display:block}.staff-modal-toggle small{font-size:11px;color:var(--muted);margin-top:2px}.staff-modal-foot{border-top:1px solid #334b5c;border-bottom:0;flex-wrap:wrap}.staff-modal-foot #smRemove{margin-right:auto}@media(max-width:520px){.staff-modal-backdrop{padding:8px}.staff-modal{max-height:calc(100dvh - 16px)}.staff-modal-body{padding:12px}.staff-modal-head,.staff-modal-foot{padding:12px}.staff-photo-tools{gap:5px}.staff-photo-tools button,.staff-file-label{font-size:12px;padding:7px;min-height:44px}.staff-modal-foot #smRemove{flex:1 1 100%;margin-right:0}.staff-modal-foot #smCancel,.staff-modal-foot #smSave{flex:1 1 calc(50% - 5px)}}
+.staff-roster-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px}.staff-roster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px}.staff-roster-card{display:flex;align-items:center;gap:12px;background:linear-gradient(145deg,#192d3b,#0d1b26);border:1px solid #344d60;border-radius:12px;padding:12px;min-width:0}.staff-roster-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#091721;border:1px solid #526779;flex:0 0 52px}.staff-roster-info{flex:1;min-width:0}.staff-roster-name{font-weight:900;overflow-wrap:anywhere}.staff-roster-station{font-size:12px;color:var(--muted);margin-top:3px}.staff-roster-status{font-size:11px;font-weight:900;margin-top:5px;letter-spacing:.4px}.staff-roster-status.off{color:#ff9b8e}.staff-settings-icon{width:40px;height:40px;padding:0;flex:0 0 40px;font-size:19px}.staff-modal-backdrop{position:fixed;inset:0;z-index:10000;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}.staff-modal-backdrop[hidden]{display:none}.staff-modal{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #3b566a;border-radius:16px;box-shadow:0 24px 80px #0009}.staff-modal-head,.staff-modal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #334b5c}.staff-modal-head h2{margin:4px 0 0;font-size:20px}.staff-modal-body{padding:15px;display:grid;gap:13px}.staff-modal-photo{display:flex;align-items:center;gap:12px}.staff-modal-photo img{width:80px;height:80px;object-fit:cover;border-radius:50%;background:#091721;border:1px solid #526779}.staff-photo-tools{display:flex;gap:6px;flex-wrap:wrap}.staff-photo-tools button,.staff-file-label{font-size:12px;padding:8px;min-height:44px}.staff-file-label{display:inline-flex;position:relative;overflow:hidden;border:1px solid #334b5c;background:#203747;border-radius:8px;font-weight:800;cursor:pointer}.staff-file-label input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.staff-modal-body .field{margin:0}.staff-modal-body input:not([type=file]),.staff-modal-body select{width:100%;background:#091721;border:1px solid #334b5c;border-radius:8px;color:var(--text);padding:10px}.staff-modal-body select#smStation{box-sizing:border-box;min-width:0;max-width:100%;padding-right:42px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23b6c6d1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px;cursor:pointer}.staff-modal-body select#smStation:disabled{opacity:.65;cursor:not-allowed}.staff-modal-toggle{display:flex;gap:10px;align-items:flex-start;background:#0a1924;border:1px solid #30485a;border-radius:10px;padding:12px;cursor:pointer}.staff-modal-toggle input{width:18px;height:18px;margin:2px 0;flex:0 0 18px}.staff-modal-toggle strong,.staff-modal-toggle small{display:block}.staff-modal-toggle small{font-size:11px;color:var(--muted);margin-top:2px}.staff-modal-foot{border-top:1px solid #334b5c;border-bottom:0;flex-wrap:wrap}.staff-modal-foot #smRemove{margin-right:auto}@media(max-width:520px){.staff-modal-backdrop{padding:8px}.staff-modal{max-height:calc(100dvh - 16px)}.staff-modal-body{padding:12px}.staff-modal-head,.staff-modal-foot{padding:12px}.staff-photo-tools{gap:5px}.staff-photo-tools button,.staff-file-label{font-size:12px;padding:7px;min-height:44px}.staff-modal-foot #smRemove{flex:1 1 100%;margin-right:0}.staff-modal-foot #smCancel,.staff-modal-foot #smSave{flex:1 1 calc(50% - 5px)}}
 </style>
 <style id="staff-workspace-layout-corrections">
 /* STAFF workspace uses the same full-width WS PILOT administration canvas. */
@@ -547,7 +547,7 @@ body.overview-overlay-open{overflow:hidden}
 #settingsPanelStaff .yard-hub-staff-avatar{width:40px;height:40px;flex:0 0 40px;border:1px solid #526779;border-radius:50%;background:#091721;object-fit:cover}
 #settingsPanelStaff .yard-hub-staff-copy{display:grid;gap:3px;min-width:0}
 #settingsPanelStaff .yard-hub-staff-copy strong{overflow:hidden;color:#f5f7f9;font-size:13px;text-overflow:ellipsis}
-#settingsPanelStaff .yard-hub-staff-copy small{overflow:hidden;color:#91a4b5;font-size:10px;text-overflow:ellipsis}
+#settingsPanelStaff .yard-hub-staff-copy small{overflow:hidden;color:#91a4b5;font-size:11px;text-overflow:ellipsis}
 #settingsPanelStaff .yard-hub-staff-meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 #settingsPanelStaff .yard-hub-staff-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
 @media(max-width:700px){
@@ -568,7 +568,7 @@ body.overview-overlay-open{overflow:hidden}
 .crew-switchboard-backdrop[hidden]{display:none}
 .crew-switchboard-modal{width:min(560px,100%);max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(145deg,#142735,#0d1b26);border:1px solid #3b566a;border-radius:16px;box-shadow:0 24px 80px #0009}
 .crew-switchboard-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid #334b5c}
-.crew-switchboard-eyebrow{font-size:10px;font-weight:900;letter-spacing:1.1px;color:#8ca8b8}
+.crew-switchboard-eyebrow{font-size:11px;font-weight:900;letter-spacing:1.1px;color:#8ca8b8}
 .crew-switchboard-head h2{margin:4px 0 0;color:var(--yellow);font-size:21px}
 .crew-switchboard-close{width:44px;height:44px;min-width:44px;min-height:44px;padding:5px;flex:0 0 auto}
 .crew-switchboard-body{padding:14px;display:grid;gap:11px;overflow:auto}
@@ -589,7 +589,7 @@ body.overview-overlay-open{overflow:hidden}
 .crew-switch-toggle.off{background:#293541;border-color:#526273;color:#d2dce4}
 .crew-switch-toggle:disabled{opacity:.55}
 .crew-switchboard-message{min-height:16px;font-size:11px;color:#9aafbd}
-.crew-switchboard-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:11px 14px 13px;border-top:1px solid #334b5c;color:#9aafbd;font-size:10px;line-height:1.45}
+.crew-switchboard-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:11px 14px 13px;border-top:1px solid #334b5c;color:#9aafbd;font-size:11px;line-height:1.45}
 .crew-switchboard-foot .crew-switchboard-undo{flex:1 1 100%;font-size:12px;color:#c4d3dc}
 .crew-switchboard-foot .primary{min-height:44px;font-size:12px;margin-left:auto}
 @media(max-width:420px){
@@ -620,7 +620,7 @@ body.overview-overlay-open{overflow:hidden}
 .yard-hero-rule{width:58px;height:1px;margin:20px 0 0 34px;background:#8494a3}
 .yard-session{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;padding:10px 12px;border:1px solid #536579;border-radius:12px;background:#071522b8;backdrop-filter:blur(8px)}
 .yard-session-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
-.yard-session-copy span{font-size:9px;font-weight:850;letter-spacing:1px;color:#9eafbe}
+.yard-session-copy span{font-size:11px;font-weight:850;letter-spacing:1px;color:#9eafbe}
 .yard-session-copy strong{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:13px}
 .yard-logout{min-height:42px;padding:9px 13px;border-color:#ffd21a;background:transparent;color:#ffd21a;font-size:11px;letter-spacing:.5px}
 .yard-logout:hover{background:#ffd21a;color:#102033}
@@ -645,7 +645,7 @@ body.overview-overlay-open{overflow:hidden}
 .yard-tile-copy{min-width:0;padding-left:8px}
 .yard-tile-copy strong{display:block;color:#f7f8fa;font-size:clamp(21px,2.4vw,34px);line-height:1.08;font-weight:950;letter-spacing:.3px;overflow-wrap:anywhere}
 .yard-tile-copy small{display:block;margin-top:11px;color:#9eafbe;font-size:11px;line-height:1.4;font-weight:700;letter-spacing:.55px}
-.yard-tile-status{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:#ffdf42;font-size:9px;font-weight:950;letter-spacing:1.15px}
+.yard-tile-status{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:#ffdf42;font-size:11px;font-weight:950;letter-spacing:1.15px}
 .yard-tile-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#ffd21a;box-shadow:0 0 10px #ffd21a99}
 .yard-tile-locked .yard-tile-status{color:#91a1b2}
 .yard-tile-locked .yard-tile-status:before{background:#8291a0;box-shadow:none}
@@ -718,15 +718,15 @@ button.gatelog-kpi:focus-visible{outline:2px solid #55a9ff;outline-offset:3px}
 .bulletin-empty-icon{font-size:22px;line-height:1}
 .bulletin-message{min-height:20px;margin:8px 0;color:#9eafbe;font-size:12px}
 .bulletin-message.error{color:#ff9b8e}
-.yard-hub-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:23px;padding:12px 3px;border-top:1px solid #2a4155;color:#8295a7;font-size:10px;letter-spacing:.5px}
+.yard-hub-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:23px;padding:12px 3px;border-top:1px solid #2a4155;color:#8295a7;font-size:11px;letter-spacing:.5px}
 .yard-return-button{width:100%;margin:0 0 10px;text-align:left;border-color:#856d1d;color:#ffd21a;background:#1c2b35}
 @media(max-width:760px){.yard-hero{align-items:flex-start;flex-direction:column;min-height:0;padding:27px 22px}.yard-session{align-self:stretch;justify-content:space-between}.yard-hero:before{inset:0 0 0 40%}.yard-grid{gap:12px}.yard-tile{min-height:200px;padding:26px 18px;grid-template-columns:minmax(90px,.75fr) 1fr;gap:12px}.yard-tile-icon svg{height:82px}.yard-tile-divider{left:39%;height:90px}.yard-tile-copy{padding-left:5px}.yard-tile-copy strong{font-size:clamp(19px,3.2vw,26px)}}
 @media(max-width:540px){.yard-hub{padding:10px}.yard-hero{gap:20px;padding:23px 16px;margin-bottom:18px}.yard-wordmark{font-size:48px;gap:10px;letter-spacing:-2px}.yard-wordmark:before{width:12px;height:40px}.yard-tagline{margin:10px 0 0 24px;font-size:11px;letter-spacing:3px}.yard-hero-rule{margin:15px 0 0 24px}.yard-grid{grid-template-columns:1fr;gap:10px}.yard-tile{grid-template-columns:92px minmax(0,1fr);min-height:145px;padding:21px 17px}.yard-tile-icon svg{width:68px;height:68px}.yard-tile-divider{left:31%;height:70px}.yard-tile-copy{padding-left:8px}.yard-tile-copy strong{font-size:22px}.yard-tile-copy small{margin-top:6px;font-size:11px}.yard-tile-status{margin-top:8px;font-size:11px}.yard-tile:after{width:75px;height:68px}.yard-modules-heading{margin-bottom:10px}.yard-modules-heading span{font-size:11px}.yard-hub-footer{font-size:11px;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.yard-tile{transition:none}.yard-tile-active:hover{transform:none}}
 
 </style>
-<link rel="stylesheet" href="yard-hub-settings.css?v=20261123-1">
-<link rel="stylesheet" href="shared-ui-system.css?v=20261124-1">
+<link rel="stylesheet" href="yard-hub-settings.css?v=20261219-1">
+<link rel="stylesheet" href="shared-ui-system.css?v=20261219-1">
 <style id="phase-08-operator-friendly-navigation">
 /* Phase 08 · Main application navigation: simple, obvious and touch-first. */
 .side .yard-return-button{min-height:50px;display:flex;align-items:center;justify-content:flex-start;padding:13px 14px;font-size:14px;border-radius:11px}
@@ -1400,7 +1400,7 @@ body.section-page-open #returnMainMenu{display:inline-flex;align-items:center;ga
 <script>window.DOWNTIME_CENTRAL_API='https://github-native.invalid/functions/v1/central-bank';window.DOWNTIME_CENTRAL_API_KEY='github-native';window.YARD_HUB_SETTINGS_API='https://github-native.invalid/functions/v1/yard-hub-settings-api';window.CENTRAL_CONFIG_ADMIN_API='https://github-native.invalid/functions/v1/central-config-admin';window.GATELOG_API='https://github-native.invalid/functions/v1/gatelog-api';</script>
 <script src="central-bank-client.js?v=20261205-3"></script>
 <script src="pdf-download.js?v=20261207-2"></script>
-<script src="yardhub-auto-refresh.js?v=20261129-1"></script>
+<script src="yardhub-auto-refresh.js?v=20261219-1"></script>
 <script src="assets/staff/staff-image-library.js"></script>
 <script>
 (()=>{
@@ -1545,7 +1545,7 @@ function canAccessSkipsModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthorit
 function syncSkipsModuleAccess(){const tile=$('launchSkipsBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('SKIPS');const allowed=canAccessSkipsModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
 function canAccessBookingModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthority()))return true;if(canManageUsersRoot())return true;return hasAnyDepartmentPermission('Booking')}
 function syncBookingModuleAccess(){const tile=$('launchBookingBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('BOOKING');const allowed=canAccessBookingModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
-function canAccessVehiclesModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthority()))return true;if(canManageUsersRoot())return true;return hasAnyDepartmentPermission('Vehicles')}
+function canAccessVehiclesModule(){if(['DEV','DEV1','ADMIN'].includes(rootsAuthority()))return true;if(canManageUsersRoot())return true;return hasAnyDepartmentPermission('Vehicles')||hasAnyDepartmentPermission('Drivers')}
 function syncVehiclesModuleAccess(){const tile=$('launchVehiclesBtn');if(!tile)return;const platformOff=isPlatformModuleDisabled('VEHICLES');const allowed=canAccessVehiclesModule()&&!platformOff,status=tile.querySelector('.yard-tile-status');tile.disabled=!allowed;tile.classList.toggle('yard-tile-active',allowed);tile.classList.toggle('yard-tile-locked',!allowed);if(status)status.textContent=platformOff?'DISABLED BY PLATFORM ADMIN':(allowed?'LIVE APPLICATION':'RESTRICTED ACCESS')}
 function canManageUsersRoot(){
  // Permanent staff/user removal is a ROOTS action: any ROOTS authority
@@ -1582,7 +1582,7 @@ function permission(name){
  if(window.YARDHUB_GITHUB_OFFLINE===true&&/^(canManage|canEnter|canEdit|canDelete|canCreate|canAssign|canUnlock|canReset|canPublish|canControl|canUpload|canWipe)/.test(name))return false;
  if(['canViewBulletin','canAddBulletin','canManageBulletin','canApproveBulletin'].includes(name)&&canBulletinRoot())return name==='canViewBulletin'?true:window.YARDHUB_GITHUB_OFFLINE!==true;
  if(['canViewSkips','canAddSkips','canEditSkips','canManageSkips','canViewBooking','canCreateBooking','canEditBooking','canManageBooking','canViewVehicles','canAddVehicles','canEditVehicles','canManageVehicles'].includes(name)&&canSkipsBookingRoot())return (name==='canViewSkips'||name==='canViewBooking'||name==='canViewVehicles')?true:window.YARDHUB_GITHUB_OFFLINE!==true;
- const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management,bulletin=departments.Bulletin||(Object.keys(departments).length?{view:true,enter:true,edit:false,manage:false}:undefined),skips=departments.Skips,booking=departments.Booking,vehicles=departments.Vehicles;
+ const root=rootsAuthority(),departments=centralUser?.yardRolePermissions||{},downtime=departments.SCPL,management=departments.Management,bulletin=departments.Bulletin||(Object.keys(departments).length?{view:true,enter:true,edit:false,manage:false}:undefined),skips=departments.Skips,booking=departments.Booking,vehicles=(()=>{const v=departments.Vehicles||{},d=departments.Drivers||{};return{view:v.view===true||d.view===true,enter:v.enter===true||d.enter===true,edit:v.edit===true||d.edit===true,manage:v.manage===true||d.manage===true}})();
  if(name==='canManageUsers'||name==='canViewUsers')return canManageUsersRoot();
 
  if(['DEV','DEV1','ADMIN'].includes(root)){
@@ -1599,7 +1599,7 @@ function permission(name){
    case 'canDeleteRecords':return downtime?.manage===true;
    case 'canExportReports':case 'canViewPlantOverview':case 'canViewDashboards':case 'canViewReports':return downtime?.view===true;
    case 'canControlPlantPower':return false;
-   case 'canAccessYardHub':return ['SCPL','R&M','Management','Traffic','Skips','Booking','Vehicles'].some(hasAnyDepartmentPermission);
+   case 'canAccessYardHub':return ['SCPL','R&M','Management','Traffic','Skips','Booking','Vehicles','Drivers'].some(hasAnyDepartmentPermission);
    case 'canAccessDowntime':return hasAnyDepartmentPermission('SCPL');
    case 'canAccessRepairMaintenance':return hasAnyDepartmentPermission('R&M');
    case 'canEditRepairMaintenance':return departments['R&M']?.edit===true;
@@ -1870,8 +1870,8 @@ async function openDailyOperatorDialog(date=day()?.date){if(!date)return;$('dail
 $('openDailyOperator')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!centralReady){window.yardhubAlert('The central data is still connecting. Wait a moment and try again.');return}if(!canManageDailyOperator()){window.yardhubAlert('This record is view-only. Only a supervisor can change the daily operator.');return}openDailyOperatorDialog();});
 $('closeDailyOperator')?.addEventListener('click',()=>$('dailyOperatorModal').classList.remove('show')); $('cancelDailyOperator')?.addEventListener('click',()=>$('dailyOperatorModal').classList.remove('show'));
 $('dailyOperatorDate')?.addEventListener('change',async()=>{const date=$('dailyOperatorDate').value;if(date)await loadDailyOperatorRange(date,date);renderDailyOperatorDialog()});
-$('confirmDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyOperator())return;const date=$('dailyOperatorDate').value,operator=$('dailyOperatorSelect').value,button=$('confirmDailyOperator');if(!date||!operator)return;button.disabled=true;button.textContent='SAVING…';try{const result=await window.DowntimeCentral.assignDailyOperator(date,operator,$('dailyOperatorReason').value);if(result.record)mergeDailyOperatorRecords([result.record]);await loadDailyOperatorRange(date,date);$('dailyOperatorModal').classList.remove('show');render();cloudStatus('OFFICIAL DAILY OPERATOR LOCKED · '+operator.toUpperCase()+' · '+prettyDate(date));}catch(error){await window.yardhubAlert(error.message||'The daily operator could not be locked. Try again.')}finally{button.textContent='CONFIRM & LOCK';renderDailyOperatorDialog()}});
-$('unlockDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyOperator())return;const date=$('dailyOperatorDate').value,reason=$('dailyOperatorReason').value.trim(),button=$('unlockDailyOperator');if(reason.length<4){await window.yardhubAlert('Write a reason for unlocking this assignment first.');return}button.disabled=true;try{await window.DowntimeCentral.unlockDailyOperator(date,reason);await loadDailyOperatorRange(date,date);renderDailyOperatorDialog();render();}catch(error){await window.yardhubAlert(error.message||'The daily operator could not be unlocked. Try again.')}finally{button.disabled=false}});
+$('confirmDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyOperator()){window.yardhubAlert('Only a supervisor can lock the daily operator. Ask your manager.');return}const date=$('dailyOperatorDate').value,operator=$('dailyOperatorSelect').value,button=$('confirmDailyOperator');if(!date||!operator)return;button.disabled=true;button.textContent='SAVING…';try{const result=await window.DowntimeCentral.assignDailyOperator(date,operator,$('dailyOperatorReason').value);if(result.record)mergeDailyOperatorRecords([result.record]);await loadDailyOperatorRange(date,date);$('dailyOperatorModal').classList.remove('show');render();cloudStatus('OFFICIAL DAILY OPERATOR LOCKED · '+operator.toUpperCase()+' · '+prettyDate(date));}catch(error){await window.yardhubAlert(error.message||'The daily operator could not be locked. Try again.')}finally{button.textContent='CONFIRM & LOCK';renderDailyOperatorDialog()}});
+$('unlockDailyOperator')?.addEventListener('click',async()=>{if(!canManageDailyOperator()){window.yardhubAlert('Only a supervisor can unlock the daily operator. Ask your manager.');return}const date=$('dailyOperatorDate').value,reason=$('dailyOperatorReason').value.trim(),button=$('unlockDailyOperator');if(reason.length<4){await window.yardhubAlert('Write a reason for unlocking this assignment first.');return}button.disabled=true;try{await window.DowntimeCentral.unlockDailyOperator(date,reason);await loadDailyOperatorRange(date,date);renderDailyOperatorDialog();render();}catch(error){await window.yardhubAlert(error.message||'The daily operator could not be unlocked. Try again.')}finally{button.disabled=false}});
 $('dailyOperatorModal')?.addEventListener('click',event=>{if(event.target===$('dailyOperatorModal'))$('dailyOperatorModal').classList.remove('show')});
 function render(){renderActiveAccountIndicator();renderDailyOperatorSummary();renderPlantOperatorControl();renderCrewSwitchboardTrigger();weekLabel();$('dayTabs').innerHTML=DAYS.map((n,i)=>{let d=week().days[i],c=calc(d);return '<button class="day '+(i===selected?'selected':'')+'" data-day="'+i+'">'+n.slice(0,3).toUpperCase()+'<small>'+prettyDate(d.date)+'</small><small>'+fmt(c.down)+'</small></button>'}).join('');
 document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.day);render()});
@@ -2315,11 +2315,11 @@ async function refreshSpectator(){if(!spectatorMode||!spectatorClient||!spectato
 function shiftConfig(dayName){return state.shiftSchedule?.[dayName]||STANDARD_SHIFT[dayName]}
 function renderShiftSchedule(){const box=$('shiftScheduleAdmin'),host=$('shiftScheduleEditor');if(!box||!host)return;const canEdit=canManageSettingsSection('schedule');box.style.display=settingsAccess('schedule')?'block':'none';if(!settingsAccess('schedule'))return;const disabled=canEdit?'':' disabled';host.innerHTML=DAYS.map(dayName=>{const c=shiftConfig(dayName);return '<div class="panel" style="padding:10px;margin:8px 0"><strong>'+dayName+'</strong><div class="fields" style="margin-top:8px"><div class="field"><label>Shift start</label><input type="time" data-shift="'+dayName+'" data-key="start" value="'+c.start+'"'+disabled+'></div><div class="field"><label>Machine start</label><input type="time" data-shift="'+dayName+'" data-key="machine" value="'+c.machine+'"'+disabled+'></div><div class="field"><label>Shift finish</label><input type="time" data-shift="'+dayName+'" data-key="stop" value="'+c.stop+'"'+disabled+'></div><div class="field"><label>Break 1 (minutes)</label><input type="number" min="0" max="240" data-shift="'+dayName+'" data-key="break1" value="'+c.break1+'"'+disabled+'></div><div class="field"><label>Break 2 (minutes)</label><input type="number" min="0" max="240" data-shift="'+dayName+'" data-key="break2" value="'+c.break2+'"'+disabled+'></div></div></div>'}).join('');['saveShiftSchedule','resetShiftSchedule','saveShiftPreset','applyShiftPreset'].forEach(id=>{const el=$(id);if(el)el.disabled=!canEdit});const nm=$('shiftPresetName'),sel=$('shiftPresetSelect');if(nm)nm.disabled=!canEdit;if(sel)sel.disabled=!canEdit;if(sel)sel.innerHTML='<option value="">Select saved preset…</option>'+(state.shiftPresets||[]).map((p,i)=>'<option value="'+i+'">'+safe(p.name)+'</option>').join('')}
 function readShiftSchedule(){const next={};DAYS.forEach(n=>next[n]={...shiftConfig(n)});const hostInputs=document.querySelectorAll('[data-shift][data-key]');hostInputs.forEach(el=>{const n=el.dataset.shift,k=el.dataset.key;if(k==='break1'||k==='break2')next[n][k]=Math.max(0,Math.min(240,Number(el.value)||0));else next[n][k]=el.value||next[n][k]});return next}
-async function applyScheduleToFutureDays(){if(!canManageSettingsSection('schedule'))return;const next=readShiftSchedule();$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftSchedule'],()=>{state.shiftSchedule=next});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Schedule saved centrally. New days use these settings; existing days are unchanged.':'Schedule'+' — not saved. Check your connection, tap Refresh data and try again.'}
+async function applyScheduleToFutureDays(){if(!canManageSettingsSection('schedule')){$('shiftScheduleStatus').textContent='Only a supervisor can change the shift schedule. Ask your manager.';return}const next=readShiftSchedule();$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftSchedule'],()=>{state.shiftSchedule=next});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Schedule saved centrally. New days use these settings; existing days are unchanged.':'Schedule'+' — not saved. Check your connection, tap Refresh data and try again.'}
 $('saveShiftSchedule')?.addEventListener('click',applyScheduleToFutureDays);
-$('resetShiftSchedule')?.addEventListener('click',async()=>{if(!canManageSettingsSection('schedule'))return;$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftSchedule'],()=>{state.shiftSchedule=scheduleDefaults()});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Standard shift preset restored.':'Standard shift'+' — not saved. Check your connection, tap Refresh data and try again.'});
-$('saveShiftPreset')?.addEventListener('click',async()=>{if(!canManageSettingsSection('schedule'))return;const name=$('shiftPresetName').value.trim();if(!name){$('shiftScheduleStatus').textContent='Enter a preset name first.';return}const cfg=readShiftSchedule();$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftPresets'],()=>{state.shiftPresets=[...(Array.isArray(state.shiftPresets)?state.shiftPresets:[]),{name,config:cfg}]});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Preset saved.':'Preset'+' — not saved. Check your connection, tap Refresh data and try again.'});
-$('applyShiftPreset')?.addEventListener('click',async()=>{if(!canManageSettingsSection('schedule'))return;const i=Number($('shiftPresetSelect').value),p=state.shiftPresets[i];if(!p)return;$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftSchedule'],()=>{state.shiftSchedule=JSON.parse(JSON.stringify(p.config))});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Preset applied.':'Preset'+' — not saved. Check your connection, tap Refresh data and try again.'});
+$('resetShiftSchedule')?.addEventListener('click',async()=>{if(!canManageSettingsSection('schedule')){$('shiftScheduleStatus').textContent='Only a supervisor can change the shift schedule. Ask your manager.';return}if(!(await window.yardhubConfirm({title:'Reset shift schedule?',body:'Put the standard shift times back? This changes new days.',confirmLabel:'RESET SCHEDULE',danger:true})))return;$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftSchedule'],()=>{state.shiftSchedule=scheduleDefaults()});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Standard shift preset restored.':'Standard shift'+' — not saved. Check your connection, tap Refresh data and try again.'});
+$('saveShiftPreset')?.addEventListener('click',async()=>{if(!canManageSettingsSection('schedule')){$('shiftScheduleStatus').textContent='Only a supervisor can save shift presets. Ask your manager.';return}const name=$('shiftPresetName').value.trim();if(!name){$('shiftScheduleStatus').textContent='Enter a preset name first.';return}const cfg=readShiftSchedule();$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftPresets'],()=>{state.shiftPresets=[...(Array.isArray(state.shiftPresets)?state.shiftPresets:[]),{name,config:cfg}]});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Preset saved.':'Preset'+' — not saved. Check your connection, tap Refresh data and try again.'});
+$('applyShiftPreset')?.addEventListener('click',async()=>{if(!canManageSettingsSection('schedule')){$('shiftScheduleStatus').textContent='Only a supervisor can apply shift presets. Ask your manager.';return}const i=Number($('shiftPresetSelect').value),p=state.shiftPresets[i];if(!p)return;$('shiftScheduleStatus').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['shiftSchedule'],()=>{state.shiftSchedule=JSON.parse(JSON.stringify(p.config))});renderShiftSchedule();$('shiftScheduleStatus').textContent=ok?'Preset applied.':'Preset'+' — not saved. Check your connection, tap Refresh data and try again.'});
 
 function renderDailyTaskSettings(){
  const list=$('dailyTaskPresetList');if(!list)return;list.replaceChildren();
@@ -2330,12 +2330,12 @@ function renderDailyTaskSettings(){
   const name=document.createElement('span');name.textContent=task;row.appendChild(name);
   if(!canEdit)return;
   const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='REMOVE';remove.setAttribute('aria-label','Remove daily task '+task);
-  remove.onclick=async()=>{if(!canManageSettingsSection('dailyTasks'))return;$('dailyTaskPresetMsg').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['dailyTaskPresets','weeks'],()=>{state.dailyTaskPresets=state.dailyTaskPresets.filter((item,i)=>i!==index);Object.values(state.weeks||{}).forEach(w=>(w?.days||[]).forEach(d=>{if(d.dailyTasksLocked)return;d.dailyTasksDone=(Array.isArray(d.dailyTasksDone)?d.dailyTasksDone:[]).filter(value=>value!==task)}))});if(!ok){renderDailyTaskSettings();$('dailyTaskPresetMsg').textContent='Unable to save the change'+' — not saved. Check your connection, tap Refresh data and try again.';return}renderDailyTaskSettings();$('dailyTaskPresetMsg').textContent='Removed '+task+'.'};
+  remove.onclick=async()=>{if(!canManageSettingsSection('dailyTasks')){window.yardhubAlert('Only a supervisor can remove daily tasks. Ask your manager.');return}if(!(await window.yardhubConfirm({title:'Remove this daily task?',body:'Remove '+task+'? It will also come off unfinished days.',confirmLabel:'REMOVE TASK',danger:true})))return;$('dailyTaskPresetMsg').textContent='Saving to the central data bank…';const ok=await commitSettingsChange(['dailyTaskPresets','weeks'],()=>{state.dailyTaskPresets=state.dailyTaskPresets.filter((item,i)=>i!==index);Object.values(state.weeks||{}).forEach(w=>(w?.days||[]).forEach(d=>{if(d.dailyTasksLocked)return;d.dailyTasksDone=(Array.isArray(d.dailyTasksDone)?d.dailyTasksDone:[]).filter(value=>value!==task)}))});if(!ok){renderDailyTaskSettings();$('dailyTaskPresetMsg').textContent='Unable to save the change'+' — not saved. Check your connection, tap Refresh data and try again.';return}renderDailyTaskSettings();$('dailyTaskPresetMsg').textContent='Removed '+task+'.'};
   row.appendChild(remove);list.appendChild(row);
  });
 }
 async function addDailyTaskPreset(){
- if(!canManageSettingsSection('dailyTasks'))return;
+ if(!canManageSettingsSection('dailyTasks')){$('dailyTaskPresetMsg').textContent='Only a supervisor can add daily tasks. Ask your manager.';return}
  const input=$('dailyTaskPresetInput'),task=String(input?.value||'').trim();
  if(!task)return;
  if(task.length>100){$('dailyTaskPresetMsg').textContent='Daily tasks must be 100 characters or fewer.';return}
@@ -2394,7 +2394,7 @@ function renderReasonPresetSettings(){
   const label=document.createElement("span");label.textContent=value;chip.appendChild(label);
   if(canManage){
    const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remove "+value;remove.setAttribute("aria-label","Remove "+value);remove.className="apex-preset-delete";
-   remove.onclick=async()=>{if(!canManageSettingsSection('reasons'))return;$("reasonPresetAdminMsg").textContent="Saving to the central data bank…";if(!await commitSettingsChange(['reasons'],()=>{state.reasons=(Array.isArray(state.reasons)?state.reasons:[]).filter((item,i)=>i!==index)})){renderReasonPresetSettings();$("reasonPresetAdminMsg").textContent="Unable to save the removal"+' — not saved. Check your connection, tap Refresh data and try again.';return}renderReasonPresetSettings();$("reasonPresetAdminMsg").textContent="Removed "+value+"."};
+   remove.onclick=async()=>{if(!canManageSettingsSection('reasons')){window.yardhubAlert('Only a supervisor can remove reasons. Ask your manager.');return}if(!(await window.yardhubConfirm({title:'Remove this reason?',body:'Remove '+value+'? It cannot be picked for new downtime entries.',confirmLabel:'REMOVE REASON',danger:true})))return;$("reasonPresetAdminMsg").textContent="Saving to the central data bank…";if(!await commitSettingsChange(['reasons'],()=>{state.reasons=(Array.isArray(state.reasons)?state.reasons:[]).filter((item,i)=>i!==index)})){renderReasonPresetSettings();$("reasonPresetAdminMsg").textContent="Unable to save the removal"+' — not saved. Check your connection, tap Refresh data and try again.';return}renderReasonPresetSettings();$("reasonPresetAdminMsg").textContent="Removed "+value+"."};
    chip.appendChild(remove);
   }
   el.appendChild(chip);
@@ -2403,7 +2403,7 @@ function renderReasonPresetSettings(){
 }
 async function addReasonPreset(key,inputId){
  const canManage=canManageSettingsSection('reasons'),canAddReasons=canManage||permission('canAddDowntimeReasons');
- if(key!=="reasons"||!canAddReasons)return;
+ if(key!=="reasons"||!canAddReasons){$("reasonPresetAdminMsg").textContent='Only a supervisor can add reasons. Ask your manager.';return}
  const input=$(inputId),value=String(input?.value||"").trim();if(!value)return;
  if(value.length>60){$("reasonPresetAdminMsg").textContent="Reason must be 60 characters or fewer.";return}
  state.reasons=Array.isArray(state.reasons)?state.reasons:[];
@@ -2451,7 +2451,7 @@ function renderAreaReasonPage(){
 function setAreaReasons(area,list){const map={...areaReasonMap()};const k=areaReasonKey(area);map[k!==undefined?k:String(area).trim()]=list;state.areaReasons=map}
 async function addAreaReason(){
  const area=reasonAreaOpen;if(area===null||area==='__default__')return;
- const canManage=canManageSettingsSection('reasons'),canAdd=canManage||permission('canAddDowntimeReasons');if(!canAdd)return;
+ const canManage=canManageSettingsSection('reasons'),canAdd=canManage||permission('canAddDowntimeReasons');if(!canAdd){$('areaReasonMsg').textContent='Only a supervisor can add reasons. Ask your manager.';return}
  const input=$('newAreaReason'),msg=$('areaReasonMsg'),value=String(input?.value||'').trim();if(!value)return;
  if(value.length>60){msg.textContent='Reason must be 60 characters or fewer.';return}
  const current=reasonsForArea(area).slice();
@@ -2461,7 +2461,7 @@ async function addAreaReason(){
  input.value='';renderAreaReasonPage();renderReasonAreaTiles();msg.textContent='Added '+value+' to '+String(area).toUpperCase()+'.';
 }
 async function removeAreaReason(area,index,value){
- if(!canManageSettingsSection('reasons'))return;const msg=$('areaReasonMsg');
+ if(!canManageSettingsSection('reasons')){window.yardhubAlert('Only a supervisor can remove reasons. Ask your manager.');return}if(!(await window.yardhubConfirm({title:'Remove this reason?',body:'Remove '+value+' from '+String(area).toUpperCase()+'?',confirmLabel:'REMOVE REASON',danger:true})))return;const msg=$('areaReasonMsg');
  const current=reasonsForArea(area).slice();
  msg.textContent='Saving to the central data bank…';
  if(!await commitSettingsChange(['areaReasons'],()=>{setAreaReasons(area,current.filter((item,i)=>i!==index))})){renderAreaReasonPage();msg.textContent='Unable to save the removal — not saved. Check your connection, tap Refresh data and try again.';return}
@@ -2524,7 +2524,7 @@ function renderAreaPresetSettings(){
    remove.setAttribute("aria-label","Remove area "+value);
    remove.className="apex-preset-delete";
    remove.onclick=async()=>{
-    if(!canManageSettingsSection('areas'))return;
+    if(!canManageSettingsSection('areas')){window.yardhubAlert('Only a supervisor can remove areas. Ask your manager.');return}if(!(await window.yardhubConfirm({title:'Remove this area?',body:'Remove '+value+'? It cannot be picked for new downtime entries.',confirmLabel:'REMOVE AREA',danger:true})))return;
     const previous=Array.isArray(state.areas)?state.areas.slice():[];
     if(message)message.textContent="Saving to the central data bank…";
     if(!await commitSettingsChange(['areas'],()=>{state.areas=previous.filter((item,i)=>i!==index)})){
@@ -2549,7 +2549,7 @@ function renderAreaPresetSettings(){
  }
 }
 async function addAreaPreset(){
- if(!canManageSettingsSection('areas'))return;
+ if(!canManageSettingsSection('areas')){window.yardhubAlert('Only a supervisor can remove areas. Ask your manager.');return}if(!(await window.yardhubConfirm({title:'Remove this area?',body:'Remove '+value+'? It cannot be picked for new downtime entries.',confirmLabel:'REMOVE AREA',danger:true})))return;
  const input=$("newAreaPreset"),message=$("areaPresetAdminMsg");
  const value=String(input?.value||"").trim();
  if(!value)return;
@@ -2615,7 +2615,7 @@ let crewSwitchboardHistoryPushed=false;
 function crewSwitchboardClose(restoreFocus=true){const modal=$('crewSwitchboardBackdrop');if(modal){modal.hidden=true;if(crewSwitchboardHistoryPushed){crewSwitchboardHistoryPushed=false;if(window.YARDHUB_MODAL_HISTORY)window.YARDHUB_MODAL_HISTORY.back()}}const trigger=$('crewSwitchboardBtn');if(trigger){trigger.setAttribute('aria-expanded','false');if(restoreFocus&&trigger.style.display!=='none')trigger.focus()}}
 function crewSwitchboardEnsureModal(){let modal=$('crewSwitchboardBackdrop');if(modal)return modal;modal=document.createElement('div');modal.id='crewSwitchboardBackdrop';modal.className='crew-switchboard-backdrop';modal.hidden=true;modal.innerHTML='<section class="crew-switchboard-modal" role="dialog" aria-modal="true" aria-labelledby="crewSwitchboardTitle"><header class="crew-switchboard-head"><div><div class="crew-switchboard-eyebrow">DAY TO DAY · CREW CONTROL</div><h2 id="crewSwitchboardTitle">CREW SWITCHBOARD</h2></div><button id="crewSwitchboardClose" class="crew-switchboard-close" type="button" aria-label="Close Crew Switchboard">✕</button></header><div class="crew-switchboard-body"><div class="crew-switchboard-summary"><strong id="crewSwitchboardCount" class="crew-switchboard-count" aria-live="polite"></strong><span id="crewSwitchboardSubcount" class="crew-switchboard-count-sub"></span><div class="crew-switchboard-progress" role="progressbar" aria-label="STAFF on plant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="crewSwitchboardProgress"></span></div></div><div id="crewSwitchboardRows" class="crew-switchboard-rows"></div><div id="crewSwitchboardMsg" class="crew-switchboard-message" role="status" aria-live="polite"></div></div><footer class="crew-switchboard-foot"><span>ON / OFF PLANT controls today\'s crew availability only. A locked station remains permanently assigned and is never changed here.</span><span class="crew-switchboard-undo">Tapped the wrong switch? Tap it again to change it back — changes save straight away.</span><button id="crewSwitchboardDone" type="button" class="primary">DONE</button></footer></section>';document.body.appendChild(modal);modal.querySelector('#crewSwitchboardClose').onclick=()=>crewSwitchboardClose();modal.querySelector('#crewSwitchboardDone').onclick=()=>crewSwitchboardClose();modal.addEventListener('click',event=>{if(event.target===modal)crewSwitchboardClose()});modal.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();crewSwitchboardClose()}});return modal}
 function crewSwitchboardRender(){const modal=$('crewSwitchboardBackdrop');if(!modal)return;const rows=$('crewSwitchboardRows');if(!rows)return;const entries=crewSwitchboardEntries(),onCount=entries.filter(({profile})=>profile.onSite!==false).length,offCount=entries.length-onCount,percent=entries.length?Math.round(onCount/entries.length*100):0;$('crewSwitchboardCount').textContent=onCount+'/'+entries.length+' STAFF ON PLANT';$('crewSwitchboardSubcount').textContent=onCount+' active · '+offCount+' off plant';$('crewSwitchboardProgress').style.width=percent+'%';const progress=modal.querySelector('[role="progressbar"]');progress.setAttribute('aria-valuenow',String(percent));rows.innerHTML='';if(!entries.length){const empty=document.createElement('div');empty.className='crew-switchboard-empty';empty.textContent='NO SCPL STAFF · Add a team member to the SCPL department in STAFF settings to include them here.';rows.appendChild(empty);return}entries.forEach(({name,profile})=>{const row=document.createElement('div');row.className='crew-switchboard-row';row.dataset.crewName=name;const photo=document.createElement('img');photo.className='crew-switchboard-photo';photo.alt=name+' photo';if(window.DowntimeStaffImages)window.DowntimeStaffImages.apply(photo,name,profile);else if(profile.photo)photo.src=profile.photo;else if(profile.photoPath)window.DowntimeCentral.signedStaffPhotoRead(profile.photoPath).then(result=>{if(photo.isConnected)photo.src=result.url}).catch(()=>{});const identity=document.createElement('div');identity.className='crew-switchboard-person';const title=document.createElement('strong');title.textContent=name;const station=document.createElement('span');station.textContent=String(profile.station||profile.assignedStation||'').trim()?resolveStationLabel(profile.station||profile.assignedStation||''):(profile.onSiteRole||'SCPL');identity.append(title,station);const isOn=profile.onSite!==false,toggle=document.createElement('button');toggle.type='button';toggle.className='crew-switch-toggle '+(isOn?'on':'off');toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(isOn));toggle.setAttribute('aria-label',name+' '+(isOn?'ON PLANT':'OFF PLANT'));toggle.textContent=isOn?'ON PLANT':'OFF PLANT';toggle.disabled=crewSwitchboardSaving;toggle.onclick=()=>setCrewSwitchboardStatus(name,!isOn);row.append(photo,identity,toggle);rows.appendChild(row)})}
-function crewSwitchboardOpen(){if(!canManageCrewSwitchboard())return;const modal=crewSwitchboardEnsureModal();if(window.YARDHUB_MODAL_HISTORY&&!crewSwitchboardHistoryPushed){window.YARDHUB_MODAL_HISTORY.push();crewSwitchboardHistoryPushed=true}const trigger=$('crewSwitchboardBtn');if(trigger)trigger.setAttribute('aria-expanded','true');$('crewSwitchboardMsg').textContent='';crewSwitchboardRender();modal.hidden=false;$('crewSwitchboardClose').focus()}
+function crewSwitchboardOpen(){if(!canManageCrewSwitchboard()){window.yardhubAlert('Only a supervisor can open the crew switchboard. Ask your manager.');return}const modal=crewSwitchboardEnsureModal();if(window.YARDHUB_MODAL_HISTORY&&!crewSwitchboardHistoryPushed){window.YARDHUB_MODAL_HISTORY.push();crewSwitchboardHistoryPushed=true}const trigger=$('crewSwitchboardBtn');if(trigger)trigger.setAttribute('aria-expanded','true');$('crewSwitchboardMsg').textContent='';crewSwitchboardRender();modal.hidden=false;$('crewSwitchboardClose').focus()}
 async function setCrewSwitchboardStatus(name,nextOnSite){if(crewSwitchboardSaving||!canManageCrewSwitchboard())return;const profile=state.operatorProfiles?.[name];if(!profile||!(profile.department==='SCPL'||(profile.stationLocked===true&&String(profile.station||profile.assignedStation||'').trim())))return;const hadOnSite=Object.prototype.hasOwnProperty.call(profile,'onSite'),previous=profile.onSite;profile.onSite=!!nextOnSite;crewSwitchboardSaving=true;crewSwitchboardRender();try{if(!await persistSettingsConfirmed())throw new Error('Central Data Bank did not confirm the change');$('crewSwitchboardMsg').textContent='Saved · synced to Central Data Bank'}catch(error){if(hadOnSite)profile.onSite=previous;else delete profile.onSite;restoreLocalSettingsSnapshot();$('crewSwitchboardMsg').textContent='SAVE FAILED · status restored. '+(error.message||'Try again')}finally{crewSwitchboardSaving=false;crewSwitchboardRender();renderCrewSwitchboardTrigger()}}
 function manageStaffRoles(){
  if(!permission('canManageStaff'))return;
@@ -2824,7 +2824,7 @@ async function logoutCentralSession(){try{window.YARDHUB_RM_HOST?.reset?.()}catc
 $('logoutBtn')?.addEventListener('click',logoutCentralSession);
 $('yardHubLogoutBtn')?.addEventListener('click',logoutCentralSession);
 $('launchDowntimeBtn')?.addEventListener('click',launchDowntime);
-function launchBulletin(){if(!centralUser?.username||!canAccessBulletinModule()||isPlatformModuleDisabled('BULLETIN'))return;if(window.YARDHUB_GITHUB_OFFLINE===true){window.yardhubAlert('You are offline — the Bulletin Board is read-only until you reconnect.');return}const openBulletin=()=>{if(window.BULLETIN&&typeof window.BULLETIN.open==='function')window.BULLETIN.open()};if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('bulletin',openBulletin).catch(error=>console.warn('BULLETIN could not open.',error));else openBulletin()}
+function launchBulletin(){if(!centralUser?.username||!canAccessBulletinModule()||isPlatformModuleDisabled('BULLETIN'))return;/* Offline: open read-only; permission() blocks add/manage/approve offline. */const openBulletin=()=>{if(window.BULLETIN&&typeof window.BULLETIN.open==='function')window.BULLETIN.open()};if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('bulletin',openBulletin).catch(error=>console.warn('BULLETIN could not open.',error));else openBulletin()}
 $('launchBulletinBtn')?.addEventListener('click',launchBulletin);
 function launchSkips(){if(!centralUser?.username||!canAccessSkipsModule()||isPlatformModuleDisabled('SKIPS'))return;const openSkips=()=>{if(window.SKIPS&&typeof window.SKIPS.open==='function')window.SKIPS.open()};if(typeof window.YARDHUB_OPEN_MODULE==='function')window.YARDHUB_OPEN_MODULE('skips',openSkips).catch(error=>console.warn('SKIP MANAGEMENT could not open.',error));else openSkips()}
 $('launchSkipsBtn')?.addEventListener('click',launchSkips);
@@ -3244,15 +3244,15 @@ window.addEventListener('yardhub:github-connected',()=>{
  const launch=window.launchDowntime;
  if(typeof launch==='function')window.launchDowntime=function(){document.body.classList.remove('section-page-open');return launch.apply(this,arguments)};
 })();
-</script><link rel="stylesheet" href="yard-hub-structure.css?v=phase09-1">
+</script><link rel="stylesheet" href="yard-hub-structure.css?v=20261219-1">
 <script src="yard-hub-structure.js?v=phase09-1"></script>
-<link rel="stylesheet" href="gatelog-app.css?v=20261129-3">
+<link rel="stylesheet" href="gatelog-app.css?v=20261219-1">
 <link rel="stylesheet" href="yard-hub-visual-system.css?v=20261125-1">
 <script src="gatelog-app.js?v=20261129-4"></script>
 <script src="bulletin-board-app.js?v=20261203-2"></script>
-<script src="skips-app.js?v=20261205-6"></script>
+<script src="skips-app.js?v=20261219-1"></script>
 <script src="booking-app.js?v=20261205-5"></script>
-<script src="vehicle-management-app.js?v=20261205-2"></script>
+<script src="vehicle-management-app.js?v=20261219-1"></script>
 <script src="gatelog-day-management.js?v=20261126-2"></script>
 <script src="gatelog-settings.js?v=20261126-1"></script>
 <div id="yardhub-github-connect-overlay" role="dialog" aria-modal="true" aria-labelledby="yardhub-github-connect-title">
@@ -3295,7 +3295,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .menu-utilities{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px;padding-top:10px;border-top:1px solid #294252;min-width:0}
 .menu-status,.menu-sync{min-width:0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 .menu-action{width:100%;min-width:0;min-height:40px;padding:9px 10px;font-size:11px}
-.menu-duty{display:block;text-align:center;overflow-wrap:anywhere;white-space:normal;font-size:10px;line-height:1.3;padding:7px 9px}
+.menu-duty{display:block;text-align:center;overflow-wrap:anywhere;white-space:normal;font-size:11px;line-height:1.3;padding:7px 9px}
 .weeklyKpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 .day-setup-panel{padding:14px 16px}
 .day-setup{width:100%}
@@ -3308,7 +3308,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .day-picker-wrap{padding-top:12px;margin-top:10px;border-top:1px solid #294252}
 .day-picker-wrap .days{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:0 0 12px}
 .day-picker-wrap .day{min-width:0;min-height:66px;padding:8px 5px;border-radius:9px;font-size:11px}
-.day-picker-wrap .day small{font-size:9px;margin-top:3px}
+.day-picker-wrap .day small{font-size:11px;margin-top:3px}
 .day-setup .fields{padding-top:12px;border-top:1px solid #294252;margin-top:0}
 .day-setup-fields{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:9px}
 .day-setup .field{min-width:0;overflow:hidden}
@@ -3377,7 +3377,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
  .stats .stat strong{font-size:20px}
  .entrytile{min-height:57px;padding:9px 10px}
  .entrymain b{font-size:12px;line-height:1.25}
- .entrymain small{font-size:10px;line-height:1.3}
+ .entrymain small{font-size:11px;line-height:1.3}
  .entryduration{padding:4px 6px;font-size:12px}
  .entry-actions .add,.entry-actions #undoBtn{flex-basis:calc(50% - 4px);font-size:12px;letter-spacing:.1px}
 }
@@ -3393,7 +3393,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 <style>
 /* UI migration · Stage 4 final cascade correction: keep the weekly date range readable on narrow screens */
 @media(max-width:420px){
- .weekly-collapse .weekly-controls .weeklabel{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.15;font-size:10px;padding:6px 2px;min-height:42px;display:flex;align-items:center;justify-content:center}
+ .weekly-collapse .weekly-controls .weeklabel{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.15;font-size:11px;padding:6px 2px;min-height:42px;display:flex;align-items:center;justify-content:center}
 }
 </style>
 
@@ -3405,7 +3405,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 
 /* DOWNTIME mobile dashboard/menu refinement */
 .menu-account{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin-bottom:3px;border:1px solid #3c596b;border-radius:9px;background:linear-gradient(135deg,#132b3b,#0c1a25);grid-column:1/-1;min-width:0}
-.menu-account span{font-size:10px;font-weight:850;letter-spacing:.65px;color:var(--muted)}
+.menu-account span{font-size:11px;font-weight:850;letter-spacing:.65px;color:var(--muted)}
 .menu-account strong{font-size:13px;font-weight:950;letter-spacing:.5px;color:var(--yellow);overflow-wrap:anywhere;text-align:right}
 .menu-account[hidden]{display:none!important}
 .daily-stats{margin:0}
@@ -3756,8 +3756,8 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .ws-admin-brand-name{display:block;color:#f3f6f8;font-size:21px;font-weight:950;letter-spacing:-.5px;line-height:1.15}
 .ws-admin-brand-rule{display:block;width:54px;height:5px;margin-top:5px;background:#ffc400}
 .yard-hub-settings-heading .yardhub-heading-refresh{overflow:visible}
-.yard-hub-settings-heading .ws-admin-icon-word{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);color:#9aafbd;font-size:9px;font-weight:900;letter-spacing:.6px;line-height:1;white-space:nowrap;pointer-events:none}
-@media(max-width:600px){.ws-admin-brand-name{font-size:16px}.yard-hub-settings-heading>.ws-admin-brand{min-height:40px}.yard-hub-settings-heading .ws-admin-icon-word{font-size:8px}}
+.yard-hub-settings-heading .ws-admin-icon-word{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);color:#9aafbd;font-size:11px;font-weight:900;letter-spacing:.6px;line-height:1;white-space:nowrap;pointer-events:none}
+@media(max-width:600px){.ws-admin-brand-name{font-size:16px}.yard-hub-settings-heading>.ws-admin-brand{min-height:40px}.yard-hub-settings-heading .ws-admin-icon-word{font-size:11px}}
 /* One title and one sentence per screen: the toolbar repeats the page title, so it is kept for
    screen readers but not shown; the general sentence is only shown on the Staff Management home. */
 #yardHubSettingsScreen .yard-hub-view-toolbar h2,#settingsPanelStaff .yard-hub-view-toolbar h2{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -3771,7 +3771,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .yard-hub-danger-details>summary::after{content:"⌄";font-size:16px;transition:transform .15s}
 .yard-hub-danger-details[open]>summary::after{transform:rotate(180deg)}
 .yard-hub-danger-details>h3{margin-top:10px}
-.yard-hub-danger-button{min-height:44px;padding:9px 13px;border:1px solid #e0605a;border-radius:8px;background:#b3261e;color:#fff;font-size:10px;font-weight:950;letter-spacing:.6px;white-space:normal}
+.yard-hub-danger-button{min-height:44px;padding:9px 13px;border:1px solid #e0605a;border-radius:8px;background:#b3261e;color:#fff;font-size:11px;font-weight:950;letter-spacing:.6px;white-space:normal}
 .yard-hub-danger-button:hover{background:#c8352c}
 .yard-hub-danger-button:disabled{opacity:.6;cursor:not-allowed}
 /* Add User: old tier fields under a closed Advanced section. */
@@ -3859,7 +3859,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .downtime-hero-stripe{position:absolute;top:-20%;right:28%;width:10px;height:140%;transform:rotate(36deg);background:#ffc400;opacity:.9;box-shadow:0 0 0 10px #ffc40016}
 .shell:not(.staff-workspace-active)>.side>.brand{grid-area:brand;display:block;width:auto;margin:0;font-size:inherit;line-height:normal;letter-spacing:0;position:relative;z-index:2}
 .downtime-brand-name{display:block;font-size:21px;font-weight:950;letter-spacing:-.5px;color:#f3f6fa;line-height:1.15}
-.downtime-brand-name sup{font-size:8px}
+.downtime-brand-name sup{font-size:11px}
 .downtime-brand-rule{display:block;height:5px;width:54px;background:#ffc400;margin-top:5px}
 .shell:not(.staff-workspace-active)>.side>#backToYardHub,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary{box-sizing:border-box;width:46px;height:46px;min-width:46px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:1px solid #334b5d;border-radius:9px;background:linear-gradient(145deg,#1b2d3b,#0d1b26);color:#ffc400;box-shadow:none;font-size:0;line-height:1;position:relative;z-index:2}
 .shell:not(.staff-workspace-active)>.side>#backToYardHub{grid-area:home}
@@ -3874,14 +3874,14 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:48px;margin:0;padding:11px 13px;border:1px solid #40596d;border-radius:9px;background:linear-gradient(180deg,#263e50,#152735);color:#f3f6f8;text-align:left;font-size:12px;font-weight:900;letter-spacing:.55px;line-height:1.25;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;box-shadow:none;grid-column:auto}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav:hover,.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav:focus-visible{border-color:#ffd21a;color:#ffd21a;background:#1a3447;outline:none}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav.active{border-color:#ffd21a;color:#ffd21a;background:#1a3447;box-shadow:inset 4px 0 0 #ffd21a}
-.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-account{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border:1px solid #2a4155;border-radius:9px;background:#0a1d2b;font-size:10px;font-weight:850;letter-spacing:.7px;color:#d6e0e8}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-account{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border:1px solid #2a4155;border-radius:9px;background:#0a1d2b;font-size:11px;font-weight:850;letter-spacing:.7px;color:#d6e0e8}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-account[hidden]{display:none}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-account strong{color:#ffd21a;font-size:13px}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-utilities{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:2px 0 0;padding:9px 0 0;border-top:1px solid #2a4155}
-.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-status,.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-sync{grid-column:auto;color:#9aafbd;font-size:10px;font-weight:800;letter-spacing:.45px;overflow-wrap:anywhere}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-status,.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-sync{grid-column:auto;color:#9aafbd;font-size:11px;font-weight:800;letter-spacing:.45px;overflow-wrap:anywhere}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-action{box-sizing:border-box;width:100%;min-height:46px;padding:12px 15px;border:1px solid #63768a;border-radius:10px;background:linear-gradient(145deg,#10273d,#0a1d30);color:#f4f7fa;font-size:11px;font-weight:950;letter-spacing:.6px}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-action:hover{border-color:#ffd21a;background:#142b40}
-.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-duty{grid-column:auto;border-radius:9px;font-size:10px;font-weight:850;letter-spacing:.5px;padding:9px 11px}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-duty{grid-column:auto;border-radius:9px;font-size:11px;font-weight:850;letter-spacing:.5px;padding:9px 11px}
 .shell:not(.staff-workspace-active)>.side>.downtime-hero-title{grid-area:title;position:relative;z-index:1;margin-top:45px;min-width:0}
 .downtime-hero-title h1{display:flex;align-items:baseline;gap:0;margin:0;font-size:clamp(58px,8vw,100px);line-height:.93;font-weight:1000;font-style:italic;letter-spacing:-5px;color:#f3f6f8}
 .downtime-title-slash,.downtime-title-main{color:#ffd21a}
@@ -3910,7 +3910,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
  .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav{min-height:46px;font-size:11px}
  .shell:not(.staff-workspace-active)>.side>.downtime-hero-title,body.section-page-open .shell:not(.staff-workspace-active)>.side>.downtime-hero-title{margin-top:8px}
  .downtime-hero-title h1,body.section-page-open .shell:not(.staff-workspace-active)>.side .downtime-hero-title h1{font-size:46px;letter-spacing:-2px}
- .downtime-hero-title p{max-width:100%;margin:6px 0 0 4px;font-size:9px;line-height:1.35;letter-spacing:1.6px;overflow-wrap:anywhere}
+ .downtime-hero-title p{max-width:100%;margin:6px 0 0 4px;font-size:11px;line-height:1.35;letter-spacing:1.6px;overflow-wrap:anywhere}
 }
 @media(max-width:600px){
  .shell:not(.staff-workspace-active)>.side.downtime-hero{margin:10px 10px 0}
@@ -3922,7 +3922,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
  .downtime-brand-name{font-size:15px}
  .downtime-menu-panel{right:-40px}
  .downtime-hero-title h1,body.section-page-open .shell:not(.staff-workspace-active)>.side .downtime-hero-title h1{font-size:42px}
- .downtime-hero-title p{font-size:8px;letter-spacing:.7px}
+ .downtime-hero-title p{font-size:11px;letter-spacing:.7px}
 }
 @media(prefers-reduced-motion:reduce){.shell .downtime-menu-panel .nav{transition:none!important}}
 </style>
@@ -3977,7 +3977,7 @@ details[open]>summary .disclosure-chevron{transform:rotate(180deg)}
  .shell:not(.staff-workspace-active)>.side>.downtime-hero-title,body.section-page-open .shell:not(.staff-workspace-active)>.side>.downtime-hero-title{margin-top:22px}
 }
 @media(max-width:380px){.shell:not(.staff-workspace-active)>.side>#backToYardHub .downtime-hero-word,.shell:not(.staff-workspace-active)>.side>.nav-menu>summary .downtime-hero-word,.shell:not(.staff-workspace-active)>.side>.downtime-refresh-icon .downtime-hero-word{font-size:11px;letter-spacing:.3px}}
-.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-group-heading{margin:5px 0 0;padding:10px 3px 2px;border-top:1px solid #2a4155;color:#ffc400;font-size:10px;font-weight:950;letter-spacing:1.4px;line-height:1.2}
+.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .menu-group-heading{margin:5px 0 0;padding:10px 3px 2px;border-top:1px solid #2a4155;color:#ffc400;font-size:11px;font-weight:950;letter-spacing:1.4px;line-height:1.2}
 .shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav-items>.menu-action{display:flex;align-items:center;justify-content:flex-start;min-height:48px;padding:11px 13px;border-color:#40596d;border-radius:9px;background:linear-gradient(180deg,#263e50,#152735);color:#f3f6f8;text-align:left;font-size:12px;font-weight:900;letter-spacing:.55px;line-height:1.25}
 @media(max-width:620px){.shell:not(.staff-workspace-active)>.side .downtime-menu-panel .nav-items>.menu-action{min-height:46px;font-size:11px}}
 .day-setup .day-tools{display:flex;gap:8px;min-width:0;margin:12px 0 2px}
@@ -4061,13 +4061,13 @@ body.settings-subpage-open #returnMainMenu{display:none!important}
  html body #authGate .auth-brand{grid-row:1;margin:0 auto clamp(2px,.6dvh,8px)!important}
  html body #authGate .auth-brand-wordmark{font-size:clamp(20px,4.2dvh,40px)!important;line-height:.92!important}
  html body #authGate .auth-brand-wordmark img.wspilot-logo{width:5.54em!important;max-width:78vw!important;height:auto!important}
- html body #authGate .auth-brand>p{margin:2px 0 0!important;font-size:9px!important;line-height:1.15!important;letter-spacing:3px!important}
+ html body #authGate .auth-brand>p{margin:2px 0 0!important;font-size:11px!important;line-height:1.15!important;letter-spacing:3px!important}
  html body #authGate .auth-divider{grid-row:2;margin:clamp(3px,.8dvh,9px) 0!important;gap:9px!important}
  html body #authGate .auth-divider i{height:11px!important;width:44px!important}
  html body #authGate .authbox h2{grid-row:3;font-size:clamp(17px,2.8dvh,26px)!important;line-height:1.05!important;margin:0 0 clamp(2px,.6dvh,6px)!important;gap:11px!important}
  html body #authGate .authbox h2:before{flex-basis:20px!important;height:clamp(20px,3.4dvh,34px)!important}
- html body #authGate .authbox>p.muted{grid-row:4;font-size:10px!important;line-height:1.2!important;margin:0 0 clamp(4px,.9dvh,10px)!important}
- html body #authGate .authbox label{font-size:9px!important;line-height:1.2!important;letter-spacing:1px!important;margin:0 0 3px!important}
+ html body #authGate .authbox>p.muted{grid-row:4;font-size:11px!important;line-height:1.2!important;margin:0 0 clamp(4px,.9dvh,10px)!important}
+ html body #authGate .authbox label{font-size:11px!important;line-height:1.2!important;letter-spacing:1px!important;margin:0 0 3px!important}
  html body #authGate label[for="centralUsername"]{grid-row:5}
  html body #authGate #centralUsername{grid-row:6;height:clamp(44px,6.5dvh,58px)!important;min-height:44px!important;margin:0!important;padding:8px 40px 8px 12px!important;font-size:16px!important;border-radius:13px!important;background-position:calc(100% - 22px) 50%,calc(100% - 14px) 50%!important}
  html body #authGate label[for="teamPin"]{grid-row:7;margin-top:clamp(5px,1dvh,12px)!important}
@@ -4117,6 +4117,6 @@ body.settings-subpage-open #returnMainMenu{display:none!important}
  html body #authGate .authbox.authbox-central:has(#firstDevBootstrapPanel:not([hidden])) .pinpad{min-height:190px!important}
 }
 </style>
-<link rel="stylesheet" href="apex-ui-fixes.css?v=20261217-1"><script src="apex-ui-fixes.js?v=20261217-1"></script></body>
+<link rel="stylesheet" href="apex-ui-fixes.css?v=20261219-2"><script src="apex-ui-fixes.js?v=20261219-2"></script></body>
 
 </html>

@@ -25,7 +25,7 @@ The app holds no data itself. On first open it shows **Connect YARDHUB to GitHub
    - **Repository access:** only the data repository.
    - **Permissions:** *Contents: Read and write* (*Metadata: Read* is added automatically).
 3. In the app, enter the owner, the repository name, the branch (`main`) and the token, then press **CONNECT DATA REPOSITORY**.
-4. The first connection creates the empty schema: 39 tables under `database/yardhub-primary/tables/`. It also shows a one-time **DEV bootstrap code**, valid for 15 minutes. Use it to create the first DEV account and PIN, then sign in with the PIN pad.
+4. The first connection creates the empty schema: 41 tables under `database/yardhub-primary/tables/`. It also shows a one-time **DEV bootstrap code**, valid for 15 minutes. Use it to create the first DEV account and PIN, then sign in with the PIN pad.
 5. Set up the rest inside the app:
    - Users, staff and roles in Staff Management.
    - DOWNTIME areas, reasons, shifts and daily tasks in DOWNTIME → Settings.

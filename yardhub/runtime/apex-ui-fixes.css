@@ -190,3 +190,7 @@ body .reportdelete,body .weekly-collapse>summary{min-height:44px;min-width:44px}
   body .yardhub-heading-refresh{min-width:44px;min-height:44px}
 }
 body .apex-preset-delete{flex:0 0 auto;justify-self:start}
+
+/* P1 2026-12-19: true floors win over late inline styles. */
+body button,body [role="button"]{min-height:44px!important}
+body sup{font-size:11px!important}

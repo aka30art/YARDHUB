@@ -50,6 +50,9 @@ function mirrorStatus(text,isError,sourceNode){
   return true;
 }
 window.YardhubApex={mirrorStatus:mirrorStatus,openModals:openModals};
+/* Pages without the shared dialog still get a confirm, never a silent remove. */
+if(!window.yardhubConfirm)window.yardhubConfirm=function(o){return Promise.resolve(window.confirm((o&&o.body)||(o&&o.title)||'Are you sure?'))};
+if(!window.yardhubAlert)window.yardhubAlert=function(m){window.alert(String(m));return Promise.resolve()};
 
 /* Mirror any status node written behind an open pop-up (class fix). */
 var lastSeen=new WeakMap();
